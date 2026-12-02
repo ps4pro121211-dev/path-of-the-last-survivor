@@ -73,6 +73,8 @@ th{color:var(--mute);font-weight:600;font-size:13px;background:#f8fafc}
 .drop.hover{background:#dbeafe}
 #modal{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
 #modal.show{display:flex}
+.dlg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;z-index:70;padding:16px}
+.dlg .box{background:#fff;border-radius:14px;padding:18px;width:100%;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #modal .box{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
 @media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:16px}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
@@ -152,7 +154,13 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 function fmtN(n) { n = Number(n) || 0; return n.toLocaleString('th-TH'); }
 function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 function toast(msg, err) { var d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err'; $('toast').appendChild(d); setTimeout(function () { d.remove(); }, err ? 5000 : 2800); }
-function go(h) { if (location.hash === h) route(); else location.hash = h; }
+var curRoute = '#/';
+/** เปลี่ยนหน้าภายในแอป (ไม่พึ่ง URL เพื่อให้ทำงานได้ทั้งใน Apps Script และหน้าทดลอง) */
+function go(h) { curRoute = h || '#/'; window.scrollTo(0, 0); route(); }
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="#/"]');
+  if (a) { e.preventDefault(); go(a.getAttribute('href')); }
+});
 function dept(code) { return S.depts.filter(function (d) { return d.code === code; })[0] || { code: code, name: code, color: '#64748b', kind: 'general', subtypes: '', unit: '' }; }
 function deptName(code) { return dept(code).name; }
 function isAdmin() { return S.user && S.user.role === 'admin'; }
@@ -190,14 +198,31 @@ function routeHtml(steps) {
 }
 function setSession(token, user) { S.token = token; S.user = user; store('pt_token', token); }
 function clearSession() { S.token = null; S.user = null; S.ai = null; chat.msgs = []; store('pt_token', null); renderChrome(); renderChat(); }
+/** กล่องยืนยันในหน้าเว็บ (แทน confirm/prompt ของเบราว์เซอร์) */
+function ask(msg, opts) {
+  opts = opts || {};
+  return new Promise(function (resolve) {
+    var d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = '<div class="box"><p style="margin:0 0 12px;font-size:16px">' + esc(msg) + '</p>' +
+      (opts.input ? '<input id="dlgIn" type="' + (opts.input === 'password' ? 'text' : 'text') + '" autocomplete="off">' : '') +
+      '<div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-v="0">ยกเลิก</button><button class="btn ' + (opts.danger ? 'bad' : 'pri') + '" data-v="1">' + esc(opts.ok || 'ตกลง') + '</button></div></div>';
+    function close(v) { var inp = d.querySelector('#dlgIn'); d.remove(); resolve(opts.input ? (v ? inp.value : null) : v); }
+    d.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) close(b.getAttribute('data-v') === '1'); else if (e.target === d) close(false); });
+    document.body.appendChild(d);
+    var f = d.querySelector('#dlgIn') || d.querySelector('[data-v="1"]'); f.focus();
+    if (opts.input) f.addEventListener('keydown', function (e) { if (e.key === 'Enter') close(true); });
+  });
+}
 function openModal(html) { $('modalBox').innerHTML = html; $('modal').classList.add('show'); }
 function closeModal() { $('modal').classList.remove('show'); $('modalBox').innerHTML = ''; }
 function val(id) { var e = $(id); return e ? e.value.trim() : ''; }
 
 /* ===================== Router ===================== */
-window.addEventListener('hashchange', route);
+
+var routeSeq = 0;
 function route() {
-  var h = location.hash || '#/';
+  routeSeq++;
+  var h = curRoute || '#/';
   var parts = h.replace(/^#\/?/, '').split('/');
   if (!S.token) {
     renderChrome();
@@ -215,6 +240,7 @@ function route() {
   if (p === 'settings' && isAdmin()) return viewSettings();
   if (p === 'account') return viewAccount();
   if (p === 'jobs') return viewDashboard();
+  curRoute = '#/';
   if (isAdmin()) return viewDashboard();
   return viewDept(S.user.dept);
 }
@@ -225,7 +251,7 @@ function renderChrome(parts) {
   $('who').innerHTML = esc(S.user.displayName) + '<br><span style="opacity:.8">' + esc(deptName(S.user.dept)) + (isAdmin() ? ' · admin' : '') + '</span>';
   $('logoutBtn').style.display = '';
   nav.style.display = 'flex';
-  var h = location.hash || '#/';
+  var h = curRoute || '#/';
   var items = [];
   if (isAdmin()) {
     items.push(['#/', '📊 ภาพรวมงาน']);
@@ -294,8 +320,9 @@ function boot() {
 /* ===================== ภาพรวม (Dashboard) ===================== */
 var dashFilter = { status: 'open', q: '' };
 function viewDashboard() {
+  var seq = routeSeq;
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
-  Promise.all([call('listJobs', S.token, { status: 'all' }), call('overview', S.token)]).then(function (r) {
+  Promise.all([call('listJobs', S.token, { status: 'all' }), call('overview', S.token)]).then(function (r) { if (seq !== routeSeq) return;
     S.jobsCache = r[0];
     var counts = r[1];
     var tiles = S.depts.filter(function (d) { return d.active && d.kind !== 'plan'; }).map(function (d) {
@@ -337,14 +364,18 @@ function renderJobList() {
     }).join('') + '</tbody></table></div>';
 }
 function seedDemo() {
-  if (!confirm('สร้างผู้ใช้ทดสอบของทุกแผนก (รหัสผ่าน 1234) และงานตัวอย่าง 3 งาน?')) return;
-  call('seedDemo', S.token).then(function (r) { toast('สร้างแล้ว: ' + (r.length ? r.join(', ') : 'มีข้อมูลอยู่แล้ว')); return boot(); }).then(route).catch(function (e) { toast(e.message, true); });
+  ask('สร้างผู้ใช้ทดสอบของทุกแผนก (รหัสผ่าน 1234) และงานตัวอย่าง 3 งาน?', { ok: 'สร้างข้อมูล' }).then(function (ok) {
+    if (!ok) return;
+    call('seedDemo', S.token).then(function (r) { toast('สร้างแล้ว: ' + (r.length ? r.join(', ') : 'มีข้อมูลอยู่แล้ว')); return boot(); }).then(route).catch(function (e) { toast(e.message, true); });
+  });
 }
 
 /* ===================== รายละเอียดงาน ===================== */
 function viewJob(id) {
+  if (curRoute.indexOf('#/job/') !== 0) return; // ผู้ใช้เปลี่ยนไปหน้าอื่นแล้ว
+  var seq = routeSeq;
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
-  call('getJob', S.token, id).then(function (j) {
+  call('getJob', S.token, id).then(function (j) { if (seq !== routeSeq) return;
     var stepsHtml = j.steps.map(function (s) {
       var d = dept(s.dept);
       var pct = s.targetQty ? Math.min(100, Math.round(s.goodQty * 100 / s.targetQty)) : (s.stage === 'done' ? 100 : 0);
@@ -389,16 +420,17 @@ function stepSpecHtml(s, d) {
   return parts.join('') || '<span class="muted">-</span>';
 }
 function setJobStatus(id, st) { if (!st) return; call('setJobStatus', S.token, id, st).then(function () { toast('บันทึกแล้ว'); viewJob(id); }).catch(function (e) { toast(e.message, true); }); }
-function deleteJob(id) { if (!confirm('ลบงานนี้รวมถึงขั้นตอนและประวัติทั้งหมด?')) return; call('deleteJob', S.token, id).then(function () { toast('ลบแล้ว'); go('#/'); }).catch(function (e) { toast(e.message, true); }); }
+function deleteJob(id) { ask('ลบงานนี้รวมถึงขั้นตอนและประวัติทั้งหมด?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('deleteJob', S.token, id).then(function () { toast('ลบแล้ว'); go('#/'); }).catch(function (e) { toast(e.message, true); });  }); }
 function skipStep(id, skip, jobId) { call('skipStep', S.token, id, skip).then(function () { viewJob(jobId); }).catch(function (e) { toast(e.message, true); }); }
-function reopenStep(id, jobId) { if (!confirm('เปิดขั้นตอนนี้ให้กลับไปผลิตใหม่?')) return; call('reopenStep', S.token, id).then(function () { jobId ? viewJob(jobId) : route(); }).catch(function (e) { toast(e.message, true); }); }
+function reopenStep(id, jobId) { ask('เปิดขั้นตอนนี้ให้กลับไปผลิตใหม่?').then(function (ok) { if (ok) call('reopenStep', S.token, id).then(function () { jobId ? viewJob(jobId) : route(); }).catch(function (e) { toast(e.message, true); });  }); }
 
 /* ===================== เปิดงานใหม่ / แก้ไข (PPC) ===================== */
 function emptyJob() { return { jobId: '', jobNo: '', jobName: '', customer: '', openDate: new Date().toISOString().slice(0, 10), dueDate: '', qty: '', unit: '', size: '', pages: '', paper: '', colors: '', note: '', priority: '', rawText: '' }; }
 function viewJobEdit(id) {
   if (!id) { S.draft = { job: emptyJob(), steps: [] }; return renderJobEdit(); }
+  var seq = routeSeq;
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
-  call('getJob', S.token, id).then(function (j) { var steps = j.steps; delete j.steps; delete j.logs; S.draft = { job: j, steps: steps }; renderJobEdit(); }).catch(function (e) { toast(e.message, true); });
+  call('getJob', S.token, id).then(function (j) { if (seq !== routeSeq) return; var steps = j.steps; delete j.steps; delete j.logs; S.draft = { job: j, steps: steps }; renderJobEdit(); }).catch(function (e) { toast(e.message, true); });
 }
 function renderJobEdit() {
   var j = S.draft.job, isNew = !j.jobId;
@@ -460,7 +492,11 @@ function addStep() {
   S.draft.steps.push({ seq: last ? Number(last.seq) + 1 : 1, dept: d.code, unit: d.unit, subtype: '', detail: '' });
   renderSteps();
 }
-function delStep(i) { var s = S.draft.steps[i]; if (s.stepId && (s.goodQty || s.wasteQty) && !confirm('ขั้นตอนนี้มียอดผลิตแล้ว ต้องการลบ?')) return; S.draft.steps.splice(i, 1); renderSteps(); }
+function delStep(i) {
+  var s = S.draft.steps[i];
+  var need = s.stepId && (s.goodQty || s.wasteQty);
+  (need ? ask('ขั้นตอนนี้มียอดผลิตแล้ว ต้องการลบ?', { ok: 'ลบ', danger: true }) : Promise.resolve(true)).then(function (ok) { if (ok) { S.draft.steps.splice(i, 1); renderSteps(); } });
+}
 function dupStep(i) { var c = JSON.parse(JSON.stringify(S.draft.steps[i])); delete c.stepId; delete c.stage; c.goodQty = c.wasteQty = c.doneSigs = 0; S.draft.steps.splice(i + 1, 0, c); renderSteps(); }
 function moveStep(i, dir) {
   var a = S.draft.steps, k = i + dir; if (k < 0 || k >= a.length) return;
@@ -478,9 +514,11 @@ function sortSteps() {
 function saveJob() {
   var j = S.draft.job;
   if (!j.jobNo && !j.jobName) return toast('กรุณากรอกเลขที่งานหรือชื่องาน', true);
-  if (!S.draft.steps.length && !confirm('ยังไม่มีขั้นตอนการผลิต บันทึกต่อหรือไม่?')) return;
-  call('saveJob', S.token, j, S.draft.steps).then(function (saved) { toast('บันทึกงาน ' + (saved.jobNo || saved.jobName) + ' แล้ว'); S.draft = null; go('#/job/' + saved.jobId); })
-    .catch(function (e) { toast(e.message, true); });
+  (S.draft.steps.length ? Promise.resolve(true) : ask('ยังไม่มีขั้นตอนการผลิต บันทึกต่อหรือไม่?', { ok: 'บันทึก' })).then(function (ok) {
+    if (!ok) return;
+    call('saveJob', S.token, j, S.draft.steps).then(function (saved) { toast('บันทึกงาน ' + (saved.jobNo || saved.jobName) + ' แล้ว'); S.draft = null; go('#/job/' + saved.jobId); })
+      .catch(function (e) { toast(e.message, true); });
+  });
 }
 
 /* ---------- อ่าน PDF ---------- */
@@ -574,8 +612,10 @@ function reparse() {
   var keepId = S.draft.job.jobId, keepPdf = S.draft.job.pdfBase64;
   Object.keys(r.job).forEach(function (k) { if (r.job[k]) S.draft.job[k] = r.job[k]; });
   S.draft.job.rawText = text; S.draft.job.jobId = keepId; S.draft.job.pdfBase64 = keepPdf;
-  if (!S.draft.steps.some(function (s) { return s.stepId; }) || confirm('แทนที่ขั้นตอนเดิมด้วยขั้นตอนที่อ่านได้ใหม่?')) S.draft.steps = r.steps;
-  renderJobEdit(); toast('อ่านข้อมูลใหม่แล้ว');
+  (S.draft.steps.some(function (s) { return s.stepId; }) ? ask('แทนที่ขั้นตอนเดิมด้วยขั้นตอนที่อ่านได้ใหม่?', { ok: 'แทนที่' }) : Promise.resolve(true)).then(function (ok) {
+    if (ok) S.draft.steps = r.steps;
+    renderJobEdit(); toast('อ่านข้อมูลใหม่แล้ว');
+  });
 }
 
 /* PARSER-START */
@@ -735,10 +775,12 @@ function parseThaiDate(s) {
 /* ===================== คิวงานแผนก ===================== */
 var deptTab = 'ready';
 function viewDept(code) {
+  if (!(/^#\/dept\//.test(curRoute) || curRoute === '#/')) return; // ผู้ใช้เปลี่ยนไปหน้าอื่นแล้ว
   if (!isAdmin() && code !== S.user.dept) return go('#/dept/' + S.user.dept);
   var d = dept(code);
+  var seq = routeSeq;
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
-  call('deptQueue', S.token, code).then(function (items) {
+  call('deptQueue', S.token, code).then(function (items) { if (seq !== routeSeq) return;
     S.queue = items; S.queueDept = code;
     var groups = { upcoming: [], ready: [], in_progress: [], done: [] };
     items.forEach(function (it) { if (groups[it.step.stage]) groups[it.step.stage].push(it); });
@@ -794,7 +836,9 @@ function openLog(stepId, complete) {
 }
 function submitLog(stepId) {
   var data = { good: val('lg'), waste: val('lw'), sigs: val('ls'), note: val('ln'), complete: $('lc').checked };
-  if (data.complete && !confirm('ยืนยันปิดขั้นตอนนี้และส่งต่อแผนกถัดไป?')) return;
+  (data.complete ? ask('ยืนยันปิดขั้นตอนนี้และส่งต่อแผนกถัดไป?', { ok: 'ปิดงาน ส่งต่อ' }) : Promise.resolve(true)).then(function (ok) { if (ok) doLog(stepId, data); });
+}
+function doLog(stepId, data) {
   call('logProduction', S.token, stepId, data).then(function () {
     closeModal(); toast(data.complete ? 'ปิดงานและส่งต่อแล้ว' : 'บันทึกยอดแล้ว'); if (data.complete) deptTab = 'done'; viewDept(S.queueDept);
   }).catch(function (e) { toast(e.message, true); });
@@ -802,8 +846,10 @@ function submitLog(stepId) {
 
 /* ===================== ผู้ใช้ (admin) ===================== */
 function viewUsers() {
+  if (!/^#\/users/.test(curRoute)) return; // ผู้ใช้เปลี่ยนไปหน้าอื่นแล้ว
+  var seq = routeSeq;
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
-  call('listUsers', S.token).then(function (users) {
+  call('listUsers', S.token).then(function (users) { if (seq !== routeSeq) return;
     S.pendingUsers = users.filter(function (u) { return u.status === 'pending'; }).length; renderChrome();
     users.sort(function (a, b) { return (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || a.dept.localeCompare(b.dept); });
     var deptOpts = function (cur) { return S.depts.map(function (d) { return '<option value="' + d.code + '"' + (d.code === cur ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join(''); };
@@ -822,8 +868,12 @@ function viewUsers() {
   }).catch(function (e) { toast(e.message, true); });
 }
 function updUser(u, patch) { call('updateUser', S.token, u, patch).then(function () { toast('บันทึกแล้ว'); viewUsers(); }).catch(function (e) { toast(e.message, true); viewUsers(); }); }
-function resetPw(u) { var p = prompt('ตั้งรหัสผ่านใหม่ให้ ' + u + ' (อย่างน้อย 4 ตัว)'); if (!p) return; if (p.length < 4) return toast('รหัสผ่านสั้นเกินไป', true); updUser(u, { resetPassword: p }); }
-function delUser(u) { if (confirm('ลบผู้ใช้ ' + u + '?')) call('deleteUser', S.token, u).then(viewUsers).catch(function (e) { toast(e.message, true); }); }
+function resetPw(u) {
+  ask('ตั้งรหัสผ่านใหม่ให้ ' + u + ' (อย่างน้อย 4 ตัว)', { input: true, ok: 'บันทึก' }).then(function (p) {
+    if (!p) return; if (p.length < 4) return toast('รหัสผ่านสั้นเกินไป', true); updUser(u, { resetPassword: p });
+  });
+}
+function delUser(u) { ask('ลบผู้ใช้ ' + u + '?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('deleteUser', S.token, u).then(viewUsers).catch(function (e) { toast(e.message, true); });  }); }
 
 /* ===================== ตั้งค่าแผนก (admin) ===================== */
 function viewDepartments() {
@@ -874,7 +924,7 @@ function aiSettingsHtml() {
     '<div class="grid"><label class="f">Gemini API key<input id="aiKey" type="password" autocomplete="off" placeholder="' + (ai.enabled ? 'ตั้งค่าแล้ว — ใส่ใหม่เพื่อเปลี่ยน' : 'AIza...') + '"></label>' +
     '<label class="f">รุ่นโมเดล<input id="aiModel" value="' + esc(ai.model || '') + '" placeholder="gemini-2.5-flash"></label></div>' +
     '<div class="row" style="margin-top:10px"><button class="btn ok" onclick="saveAi()">💾 บันทึก</button><button class="btn" onclick="testAi()">🔌 ทดสอบการเชื่อมต่อ</button>' +
-    (ai.enabled ? '<button class="btn bad sm" onclick="if(confirm(\'ลบ API key?\'))saveAi(true)">ลบ key</button>' : '') + '</div>' +
+    (ai.enabled ? '<button class="btn bad sm" onclick="ask(\'ลบ API key?\',{ok:\'ลบ\',danger:true}).then(function(ok){if(ok)saveAi(true)})">ลบ key</button>' : '') + '</div>' +
     '<p class="muted" style="margin-top:10px">🔒 key ถูกเก็บฝั่งเซิร์ฟเวอร์ (Script Properties) ไม่ถูกส่งไปที่เครื่องพนักงาน · ⚠️ บัญชีฟรีของ Gemini มีโควตาจำกัดต่อนาที/ต่อวัน และ Google อาจนำข้อมูลที่ส่งไปใช้ปรับปรุงบริการ — หากใบสั่งมีข้อมูลลับของลูกค้า ควรพิจารณาใช้แบบเสียเงิน</p></div>';
 }
 function saveAi(clear) {
@@ -930,7 +980,7 @@ function changePw() { call('changePassword', S.token, $('op').value, $('np').val
 
 /* ===================== เริ่มต้น ===================== */
 (function init() {
-  if (window.DemoBackend) $('demoBanner').innerHTML = '<div class="demo-banner">🧪 โหมดทดลอง — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น (เวอร์ชันจริงเก็บใน Google Sheets) · <a href="#" onclick="if(confirm(\'ล้างข้อมูลทดลองทั้งหมด?\')){DemoBackend.reset();location.hash=\'\';location.reload()}return false">ล้างข้อมูล</a></div>';
+  if (window.DemoBackend) $('demoBanner').innerHTML = '<div class="demo-banner">🧪 โหมดทดลอง — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น (เวอร์ชันจริงเก็บใน Google Sheets) · <a href="#" onclick="ask(\'ล้างข้อมูลทดลองทั้งหมด?\',{ok:\'ล้างข้อมูล\',danger:true}).then(function(ok){if(ok){DemoBackend.reset();clearSession();go(\'#/login\');}});return false">ล้างข้อมูล</a></div>';
   S.token = store('pt_token');
   if (!S.token) return route();
   boot().then(route).catch(function () { clearSession(); route(); });

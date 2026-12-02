@@ -559,6 +559,7 @@ function createCore(store) {
     var res = store.httpPost(url, { 'x-goog-api-key': cfg.key }, body);
     var data = {};
     try { data = JSON.parse(res.text || '{}'); } catch (e) { data = {}; }
+    if (!res.status) fail('เชื่อมต่อ Google Gemini ไม่ได้ (หน้าทดลองบางแห่งไม่อนุญาตให้ติดต่อเว็บภายนอก — AI จะใช้ได้เมื่อติดตั้งบน Google Apps Script)');
     if (res.status === 429) fail('โควตา AI ฟรีเต็มชั่วคราว กรุณารอสักครู่ (ประมาณ 1 นาที) แล้วลองใหม่');
     if (res.status === 400 && /API key/i.test(res.text || '')) fail('Gemini API key ไม่ถูกต้อง');
     if (res.status === 403) fail('API key ไม่มีสิทธิ์ใช้งาน Gemini (ตรวจสอบที่ Google AI Studio)');

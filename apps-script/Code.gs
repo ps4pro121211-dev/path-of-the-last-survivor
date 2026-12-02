@@ -8,11 +8,11 @@
  *  4) Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone)
  */
 
-/** เมธอดที่มีการเขียนข้อมูล ต้องล็อกเพื่อกันการบันทึกชนกัน */
+/** เมธอดที่มีการเขียนข้อมูล ต้องล็อกเพื่อกันการบันทึกชนกัน (aiChat / aiParsePdf ไม่ล็อก เพราะใช้เวลานานและอ่านอย่างเดียว) */
 var WRITE_METHODS = {
   register: 1, login: 1, logout: 1, changePassword: 1, updateUser: 1, deleteUser: 1, saveDepartments: 1,
   saveSettings: 1, saveJob: 1, setJobStatus: 1, deleteJob: 1, startStep: 1, logProduction: 1,
-  completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1
+  completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1
 };
 
 function doGet() {
@@ -159,6 +159,21 @@ function SheetStore(ss) {
   this.hash = function (text) {
     var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8);
     return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+  };
+
+  /** ค่าลับ (เช่น Gemini API key) เก็บใน Script Properties — ไม่อยู่ในชีต และไม่ถูกส่งไปที่หน้าเว็บ */
+  this.getSecret = function (name) { return PropertiesService.getScriptProperties().getProperty(name) || ''; };
+  this.setSecret = function (name, value) {
+    var props = PropertiesService.getScriptProperties();
+    if (value) props.setProperty(name, value); else props.deleteProperty(name);
+  };
+
+  this.httpPost = function (url, headers, body) {
+    var res = UrlFetchApp.fetch(url, {
+      method: 'post', contentType: 'application/json', headers: headers,
+      payload: JSON.stringify(body), muteHttpExceptions: true
+    });
+    return { status: res.getResponseCode(), text: res.getContentText() };
   };
 
   /** บันทึกไฟล์ PDF ใบสั่งงานลง Google Drive โฟลเดอร์ "ใบสั่งงาน-PDF" */

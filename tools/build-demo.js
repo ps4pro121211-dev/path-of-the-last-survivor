@@ -50,6 +50,17 @@ function LocalStore(prefix) {
   this.uuid = function () { return (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); };
   this.hash = sha256;
   this.saveFile = function () { return ''; };
+  // โหมดทดลอง: เก็บ API key ใน localStorage ของเบราว์เซอร์นี้ และเรียก Gemini ตรงจากเบราว์เซอร์ (แบบ synchronous)
+  this.getSecret = function (n) { try { return localStorage.getItem(prefix + 'secret_' + n) || ''; } catch (e) { return ''; } };
+  this.setSecret = function (n, v) { try { if (v) localStorage.setItem(prefix + 'secret_' + n, v); else localStorage.removeItem(prefix + 'secret_' + n); } catch (e) {} };
+  this.httpPost = function (url, headers, body) {
+    var x = new XMLHttpRequest();
+    x.open('POST', url, false);
+    x.setRequestHeader('Content-Type', 'application/json');
+    Object.keys(headers || {}).forEach(function (h) { x.setRequestHeader(h, headers[h]); });
+    try { x.send(JSON.stringify(body)); } catch (e) { return { status: 0, text: String(e) }; }
+    return { status: x.status, text: x.responseText };
+  };
   this.reset = function () { Object.keys(SCHEMA).forEach(function (t) { localStorage.removeItem(key(t)); }); mem = {}; };
 }
 (function () {

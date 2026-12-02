@@ -3,7 +3,8 @@
  * ใช้ร่วมกันทั้งบน Google Apps Script (SheetStore) และโหมดทดลองในเบราว์เซอร์ (LocalStore)
  *
  * store ต้องมีเมธอด: read(table), insert(table,obj), update(table,key,val,patch),
- *                    remove(table,key,val), uuid(), hash(text), saveFile(name,mime,base64)
+ *                    remove(table,key,val), uuid(), hash(text), saveFile(name,mime,base64),
+ *                    getSecret(name), setSecret(name,value), httpPost(url,headers,body) -> {status,text}
  */
 
 var SCHEMA = {
@@ -52,6 +53,9 @@ var DEFAULT_PARSER = {
   colors: 'จำนวนสี,สีพิมพ์,Colors',
   paperBrands: 'Double A,SCG,IK,Idea,APP,Sun Paper,Hansol,Chenming,Green Read,Advance,Nippon,Oji'
 };
+
+/** รุ่นโมเดล Gemini เริ่มต้น (เปลี่ยนได้ในหน้าตั้งค่า AI) */
+var DEFAULT_AI_MODEL = 'gemini-2.5-flash';
 
 function createCore(store) {
   var SESSION_DAYS = 7;
@@ -233,7 +237,8 @@ function createCore(store) {
 
   api.bootstrap = function (token) {
     var u = auth(token);
-    return { user: publicUser(u), departments: departments(), settings: settings() };
+    var ai = aiConfig();
+    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model } };
   };
 
   api.changePassword = function (token, oldPw, newPw) {
@@ -529,6 +534,190 @@ function createCore(store) {
       });
     });
     return counts;
+  };
+
+  // ----- AI (Google Gemini — ใช้ API key ฟรีจาก Google AI Studio) -----
+  function aiConfig() {
+    return {
+      key: str(store.getSecret('GEMINI_API_KEY')),
+      model: str(store.getSecret('GEMINI_MODEL')) || DEFAULT_AI_MODEL
+    };
+  }
+
+  /** เรียก Gemini generateContent คืนค่าข้อความคำตอบ */
+  function gemini(parts, opts) {
+    opts = opts || {};
+    var cfg = aiConfig();
+    if (!cfg.key) fail('ยังไม่ได้ตั้งค่า Gemini API key (admin ตั้งได้ที่เมนู "ตั้งค่าการอ่าน PDF / AI")');
+    var body = {
+      contents: opts.contents || [{ role: 'user', parts: parts }],
+      generationConfig: { temperature: opts.temperature === undefined ? 0.2 : opts.temperature }
+    };
+    if (opts.system) body.systemInstruction = { parts: [{ text: opts.system }] };
+    if (opts.json) body.generationConfig.responseMimeType = 'application/json';
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent';
+    var res = store.httpPost(url, { 'x-goog-api-key': cfg.key }, body);
+    var data = {};
+    try { data = JSON.parse(res.text || '{}'); } catch (e) { data = {}; }
+    if (res.status === 429) fail('โควตา AI ฟรีเต็มชั่วคราว กรุณารอสักครู่ (ประมาณ 1 นาที) แล้วลองใหม่');
+    if (res.status === 400 && /API key/i.test(res.text || '')) fail('Gemini API key ไม่ถูกต้อง');
+    if (res.status === 403) fail('API key ไม่มีสิทธิ์ใช้งาน Gemini (ตรวจสอบที่ Google AI Studio)');
+    if (res.status === 404) fail('ไม่พบรุ่นโมเดล "' + cfg.model + '" — แก้ชื่อรุ่นในหน้าตั้งค่า AI');
+    if (res.status !== 200) fail('AI ตอบกลับผิดพลาด (' + res.status + '): ' + ((data.error && data.error.message) || '').slice(0, 200));
+    var cand = data.candidates && data.candidates[0];
+    var text = cand && cand.content && cand.content.parts ? cand.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+    if (!text) fail('AI ไม่ได้ให้คำตอบ' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : ''));
+    return text;
+  }
+
+  function parseJsonLoose(text) {
+    var t = String(text).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+    try { return JSON.parse(t); } catch (e) {
+      var m = t.match(/\{[\s\S]*\}/);
+      if (m) return JSON.parse(m[0]);
+      throw e;
+    }
+  }
+
+  function isoDate(v) {
+    v = str(v);
+    var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return '';
+    var y = Number(m[1]); if (y > 2400) y -= 543;
+    return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  }
+
+  api.aiStatus = function (token) {
+    auth(token);
+    var cfg = aiConfig();
+    return { enabled: !!cfg.key, model: cfg.model, keyHint: cfg.key ? '••••' + cfg.key.slice(-4) : '' };
+  };
+
+  api.saveAiConfig = function (token, cfg) {
+    auth(token, { admin: true });
+    if (cfg.apiKey !== undefined && str(cfg.apiKey)) store.setSecret('GEMINI_API_KEY', str(cfg.apiKey));
+    if (cfg.clearKey) store.setSecret('GEMINI_API_KEY', '');
+    if (cfg.model !== undefined) store.setSecret('GEMINI_MODEL', str(cfg.model));
+    return api.aiStatus(token);
+  };
+
+  api.aiTest = function (token) {
+    auth(token, { admin: true });
+    var t = gemini([{ text: 'ตอบสั้นๆ ว่า "เชื่อมต่อสำเร็จ"' }], { temperature: 0 });
+    return { ok: true, reply: t.slice(0, 200), model: aiConfig().model };
+  };
+
+  /** ให้ AI อ่านใบสั่ง PDF (รองรับไฟล์สแกน) แล้วคืนข้อมูลงาน + ขั้นตอนแยกแผนก */
+  api.aiParsePdf = function (token, pdfBase64, extractedText) {
+    auth(token, { admin: true });
+    if (!pdfBase64 && !str(extractedText)) fail('ไม่มีไฟล์ให้อ่าน');
+    var depts = departments().filter(function (d) { return d.active && d.kind !== 'plan'; });
+    var deptList = depts.map(function (d) {
+      return '- ' + d.code + ': ' + d.name + ' (ชนิด ' + d.kind + (d.subtypes ? '; ตัวเลือกย่อย: ' + d.subtypes : '') +
+        (d.keywords ? '; คำที่มักพบ: ' + d.keywords : '') + '; หน่วย ' + (d.unit || '-') + ')';
+    }).join('\n');
+    var prompt = [
+      'คุณเป็นผู้ช่วย PPC ของโรงพิมพ์ อ่านใบสั่งผลิตที่แนบมา แล้วตอบเป็น JSON เท่านั้น ตามโครงสร้างนี้:',
+      '{"job":{"jobNo":"","jobName":"","customer":"","openDate":"YYYY-MM-DD","dueDate":"YYYY-MM-DD","qty":0,"unit":"","size":"","pages":"","paper":"","colors":"","note":""},',
+      ' "steps":[{"seq":1,"dept":"รหัสแผนก","subtype":"","detail":"","targetQty":0,"targetSigs":0,"wasteAllow":0,"unit":"","paperType":"","paperBrand":"","paperSize":"","reams":0}]}',
+      'กติกา:',
+      '- jobNo = เลขที่ใบสั่ง/เลขที่งาน (Job No.), openDate = วันที่เปิดใบสั่ง, dueDate = วันกำหนดส่งลูกค้า',
+      '- วันที่ให้แปลงเป็น ค.ศ. รูปแบบ YYYY-MM-DD (ถ้าเป็น พ.ศ. ให้ลบ 543) ถ้าไม่พบให้เป็น ""',
+      '- steps = แผนกที่งานนี้ต้องผ่าน เรียงตามลำดับการผลิตจริง seq เริ่มที่ 1; แผนกที่ทำพร้อมกันได้ให้ใช้ seq เดียวกัน (เช่น ออดิมา กับ เพลท หลังกราฟฟิค)',
+      '- dept ต้องเป็นรหัสจากรายการนี้เท่านั้น:', deptList,
+      '- subtype ต้องเลือกจาก "ตัวเลือกย่อย" ของแผนกนั้น (ถ้าไม่ชัดเจนให้เป็น "")',
+      '- detail = คำสั่งงาน/รายละเอียดที่เกี่ยวกับแผนกนั้นจากใบสั่ง (ภาษาไทย สั้นกระชับ)',
+      '- แผนกพิมพ์: targetSigs = จำนวนยกพิมพ์, targetQty = ยอดดีที่ต้องพิมพ์ (แผ่น), wasteAllow = จำนวนเผื่อเสีย',
+      '- แผนกพับ: targetSigs = จำนวนยกพับ',
+      '- แผนกจัดซื้อ: paperType (ชนิด+แกรม), paperBrand (ยี่ห้อ), paperSize (ขนาดที่สั่ง เช่น 31x43), reams (จำนวนรีม)',
+      '- ตัวเลขที่ไม่ทราบให้เป็น 0 ห้ามเดาข้อมูลที่ไม่มีในเอกสาร'
+    ].join('\n');
+    var parts = [];
+    if (pdfBase64) parts.push({ inline_data: { mime_type: 'application/pdf', data: pdfBase64 } });
+    if (str(extractedText)) parts.push({ text: 'ข้อความที่ดึงได้จาก PDF (อาจมีวรรณยุกต์เพี้ยน):\n' + str(extractedText).slice(0, 20000) });
+    parts.push({ text: prompt });
+    var raw = gemini(parts, { json: true, temperature: 0.1 });
+    var out;
+    try { out = parseJsonLoose(raw); } catch (e) { fail('AI ตอบกลับในรูปแบบที่อ่านไม่ได้ กรุณาลองใหม่'); }
+    var j = out.job || {};
+    var job = {
+      jobNo: str(j.jobNo), jobName: str(j.jobName), customer: str(j.customer), openDate: isoDate(j.openDate),
+      dueDate: isoDate(j.dueDate), qty: num(j.qty) || '', unit: str(j.unit), size: str(j.size), pages: str(j.pages),
+      paper: str(j.paper), colors: str(j.colors), note: str(j.note)
+    };
+    var byCode = byKey(depts, 'code');
+    var steps = (out.steps || []).filter(function (s) { return byCode[str(s.dept).toUpperCase()]; }).map(function (s, i) {
+      var d = byCode[str(s.dept).toUpperCase()];
+      var subs = d.subtypes ? d.subtypes.split(',').map(function (x) { return x.trim(); }) : [];
+      function n0(v) { return num(v) || ''; }
+      return {
+        seq: num(s.seq) || i + 1, dept: d.code, subtype: subs.indexOf(str(s.subtype)) >= 0 ? str(s.subtype) : '',
+        detail: str(s.detail), unit: str(s.unit) || d.unit, targetQty: n0(s.targetQty), targetSigs: n0(s.targetSigs),
+        wasteAllow: n0(s.wasteAllow), paperType: str(s.paperType), paperBrand: str(s.paperBrand), paperSize: str(s.paperSize), reams: n0(s.reams)
+      };
+    });
+    steps.sort(function (a, b) { return a.seq - b.seq; });
+    return { job: job, steps: steps, model: aiConfig().model };
+  };
+
+  /** สรุปข้อมูลงานเป็นข้อความสั้นๆ ให้ AI ใช้ตอบ — จำกัดตามสิทธิ์ผู้ใช้ */
+  function chatContext(user) {
+    var deptMap = byKey(departments(), 'code');
+    function dn(c) { return (deptMap[c] && deptMap[c].name) || c; }
+    var stageTh = { upcoming: 'รอขั้นก่อนหน้า', ready: 'พร้อมผลิต', in_progress: 'กำลังผลิต', done: 'เสร็จ', skipped: 'ข้าม' };
+    var statusTh = { active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก' };
+    var steps = stepsByJob();
+    var recent = Date.now() - 14 * 864e5;
+    var jobs = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) {
+      if (j.status === 'completed' || j.status === 'cancelled') return new Date(j.updatedAt || 0).getTime() > recent;
+      return true;
+    });
+    if (user.role !== 'admin') {
+      jobs = jobs.filter(function (j) { return (steps[j.jobId] || []).some(function (s) { return s.dept === user.dept; }); });
+    }
+    jobs.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
+    jobs = jobs.slice(0, 150);
+    return jobs.map(function (j) {
+      var lines = ['งาน ' + (j.jobNo || '-') + ' | ' + j.jobName + ' | ลูกค้า: ' + j.customer + ' | เปิดใบสั่ง: ' + (j.openDate || '-') +
+        ' | กำหนดส่ง: ' + (j.dueDate || '-') + ' | จำนวน: ' + j.qty + ' ' + j.unit + ' | สถานะงาน: ' + (statusTh[j.status] || j.status) +
+        (num(j.priority) > 0 ? ' | ด่วน' : '') + (j.paper ? ' | กระดาษ: ' + j.paper : '') + (j.note ? ' | หมายเหตุ: ' + j.note : '')];
+      (steps[j.jobId] || []).forEach(function (s) {
+        var own = user.role === 'admin' || s.dept === user.dept;
+        var t = '  ' + s.seq + '. ' + dn(s.dept) + (s.subtype ? ' (' + s.subtype + ')' : '') + ': ' + (stageTh[s.stage] || s.stage);
+        if (own) {
+          t += ' | ดี ' + s.goodQty + (s.targetQty ? '/' + s.targetQty : '') + ' ' + (s.unit || '') + ' เสีย ' + s.wasteQty +
+            (s.targetSigs ? ' | ยก ' + s.doneSigs + '/' + s.targetSigs : '') + (s.wasteAllow ? ' | เผื่อเสีย ' + s.wasteAllow : '') +
+            (s.reams ? ' | กระดาษ ' + s.paperType + ' ' + s.paperBrand + ' ' + s.paperSize + ' ' + s.reams + ' รีม' : '') +
+            (s.assignee ? ' | ผู้รับงาน ' + s.assignee : '') + (s.detail ? ' | รายละเอียด: ' + s.detail.replace(/\s+/g, ' ').slice(0, 150) : '');
+        }
+        lines.push(t);
+      });
+      return lines.join('\n');
+    }).join('\n');
+  }
+
+  /** แชทถาม AI เกี่ยวกับงาน — messages = [{role:'user'|'model', text:''}] */
+  api.aiChat = function (token, messages) {
+    var user = auth(token);
+    messages = (messages || []).filter(function (m) { return m && str(m.text); }).slice(-12);
+    if (!messages.length || messages[messages.length - 1].role !== 'user') fail('กรุณาพิมพ์คำถาม');
+    var deptMap = byKey(departments(), 'code');
+    var today = new Date();
+    var system = [
+      'คุณคือผู้ช่วย AI ของระบบติดตามและวางแผนงานพิมพ์ในโรงพิมพ์ ตอบเป็นภาษาไทย กระชับ เข้าใจง่าย',
+      'วันนี้คือ ' + today.toISOString().slice(0, 10) + ' (ค.ศ.) — เวลาแสดงวันที่ให้ใช้รูปแบบ วัน/เดือน/ปี พ.ศ.',
+      'ผู้ถาม: ' + user.displayName + ' แผนก ' + ((deptMap[user.dept] && deptMap[user.dept].name) || user.dept) + (user.role === 'admin' ? ' (PPC/ผู้ดูแล เห็นทุกงาน)' : ' (เห็นเฉพาะงานที่เกี่ยวกับแผนกตัวเอง)'),
+      'ตอบโดยอ้างอิงจากข้อมูลงานด้านล่างเท่านั้น ระบุเลขที่งานเสมอ ถ้าข้อมูลไม่มีให้บอกตรงๆ ว่าไม่พบ ห้ามแต่งข้อมูล',
+      'คุณแก้ไขข้อมูลในระบบไม่ได้ ถ้าผู้ใช้ขอให้บันทึกหรือแก้ ให้แนะนำวิธีทำในหน้าเว็บ (เช่น ปุ่ม "บันทึกยอดผลิต", "ปิดงาน ส่งต่อ")',
+      'ความหมายสถานะ: "รอขั้นก่อนหน้า" = งานที่จะเข้ามา, "พร้อมผลิต" = ขั้นก่อนหน้าเสร็จแล้ว ดึงเข้าผลิตได้',
+      '',
+      '===== ข้อมูลงานปัจจุบัน =====',
+      chatContext(user) || '(ไม่มีงาน)'
+    ].join('\n');
+    var contents = messages.map(function (m) {
+      return { role: m.role === 'model' ? 'model' : 'user', parts: [{ text: str(m.text).slice(0, 4000) }] };
+    });
+    return { text: gemini(null, { contents: contents, system: system, temperature: 0.3 }) };
   };
 
   // ----- ข้อมูลจำลองสำหรับทดสอบ -----

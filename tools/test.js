@@ -153,7 +153,6 @@ t('แปลงวันที่', () => {
   assert.strictEqual(ctx.parseThaiDate('5 กุมภาพันธ 2570'), '2027-02-05');
   n++; console.log('✓ PDF ที่วรรณยุกต์หาย');
 }
-console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);
 {
   // ตัวอักษร PUA จาก PDF (U+F70B = ไม้โท เลื่อนตำแหน่ง) + "ํา"
   const raw = 'ลูกค' + String.fromCharCode(0xF70B) + 'า: บริษัท ทดสอบ จ' + String.fromCharCode(0x0E4D) + 'ากัด\nก' + String.fromCharCode(0x0E4D) + 'าหนดส' + String.fromCharCode(0xF70A) + 'ง: 18/12/2569';
@@ -162,3 +161,62 @@ console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`)
   assert.deepStrictEqual([r.job.customer, r.job.dueDate], ['บริษัท ทดสอบ จำกัด', '2026-12-18']);
   console.log('✓ แปลงอักษร PUA ของ PDF ภาษาไทย');
 }
+
+// ---------- AI (Gemini) — จำลองเซิร์ฟเวอร์ด้วย XMLHttpRequest ปลอม ----------
+{
+  const calls = [];
+  let reply = { status: 200, body: {} };
+  ctx.XMLHttpRequest = class {
+    open(m, url, sync) { this.url = url; this.headers = {}; assert.strictEqual(sync, false); }
+    setRequestHeader(k, v) { this.headers[k] = v; }
+    send(b) { calls.push({ url: this.url, headers: this.headers, body: JSON.parse(b) }); this.status = reply.status; this.responseText = JSON.stringify(reply.body); }
+  };
+  const answer = t => ({ status: 200, body: { candidates: [{ content: { parts: [{ text: t }] } }] } });
+  const user = api('login', 'prn', '1234').token;
+
+  t('AI: ยังไม่ตั้ง key -> แจ้งเตือน, ผู้ใช้ทั่วไปตั้ง key ไม่ได้', () => {
+    assert.strictEqual(api('bootstrap', tok).ai.enabled, false);
+    assert.throws(() => api('aiChat', tok, [{ role: 'user', text: 'สวัสดี' }]), /ยังไม่ได้ตั้งค่า Gemini/);
+    assert.throws(() => api('saveAiConfig', user, { apiKey: 'x' }), /ผู้ดูแล/);
+    const st = api('saveAiConfig', tok, { apiKey: 'AIzaTESTKEY1234', model: '' });
+    assert.deepStrictEqual([st.enabled, st.keyHint, st.model], [true, '••••1234', 'gemini-2.5-flash']);
+    assert.ok(!JSON.stringify(api('bootstrap', user)).includes('AIzaTESTKEY'), 'key must not leak to client');
+  });
+  t('AI: อ่าน PDF -> JSON ถูกทำความสะอาด (รหัสแผนก/ตัวเลือกย่อย/พ.ศ.)', () => {
+    reply = answer('```json\n' + JSON.stringify({
+      job: { jobNo: 'JO-77', jobName: 'แคตตาล็อก', customer: 'บ.ทดสอบ', openDate: '2569-12-01', dueDate: '2026-12-18', qty: '2,000', unit: 'เล่ม' },
+      steps: [{ seq: 1, dept: 'gra' }, { seq: 2, dept: 'ODM' }, { seq: 2, dept: 'PLT' },
+        { seq: 3, dept: 'PRN', subtype: 'เครื่องพิมพ์ 2', targetSigs: 6, wasteAllow: 250 }, { seq: 4, dept: 'XXX' }, { seq: 4, dept: 'BND', subtype: 'มั่ว' }]
+    }) + '\n```');
+    const r = api('aiParsePdf', tok, 'JVBERi0=', 'ข้อความ');
+    const c = calls[calls.length - 1];
+    assert.ok(c.url.includes('models/gemini-2.5-flash:generateContent'));
+    assert.strictEqual(c.headers['x-goog-api-key'], 'AIzaTESTKEY1234');
+    assert.strictEqual(c.body.contents[0].parts[0].inline_data.mime_type, 'application/pdf');
+    assert.strictEqual(c.body.generationConfig.responseMimeType, 'application/json');
+    assert.deepStrictEqual([r.job.jobNo, r.job.openDate, r.job.dueDate, r.job.qty], ['JO-77', '2026-12-01', '2026-12-18', 2000]);
+    assert.deepStrictEqual(Array.from(r.steps, s => s.seq + s.dept + (s.subtype ? ':' + s.subtype : '')), ['1GRA', '2ODM', '2PLT', '3PRN:เครื่องพิมพ์ 2', '4BND']);
+    assert.throws(() => api('aiParsePdf', user, 'JVBERi0='), /ผู้ดูแล/);
+  });
+  t('AI แชท: admin เห็นทุกงาน / แผนกเห็นเฉพาะงานของตัวเอง', () => {
+    reply = answer('งาน DEMO-6912-002 อยู่ที่แผนกพิมพ์');
+    const r = api('aiChat', tok, [{ role: 'user', text: 'งานไหนด่วน?' }]);
+    assert.strictEqual(r.text, 'งาน DEMO-6912-002 อยู่ที่แผนกพิมพ์');
+    let sys = calls[calls.length - 1].body.systemInstruction.parts[0].text;
+    assert.ok(sys.includes('DEMO-6912-001') && sys.includes('DEMO-6912-002') && sys.includes('ยก'));
+    api('saveJob', tok, { jobNo: 'ONLY-GRA', jobName: 'งานเฉพาะกราฟฟิค' }, [{ seq: 1, dept: 'GRA' }]);
+    api('aiChat', user, [{ role: 'user', text: 'ถามก่อน' }, { role: 'model', text: 'ตอบ' }, { role: 'user', text: 'งานฉัน?' }]);
+    const body = calls[calls.length - 1].body;
+    sys = body.systemInstruction.parts[0].text;
+    assert.ok(!sys.includes('ONLY-GRA'), 'dept user must not see other departments\' jobs');
+    assert.ok(sys.includes('DEMO-6912-002'));
+    assert.deepStrictEqual(Array.from(body.contents, x => x.role), ['user', 'model', 'user']);
+  });
+  t('AI: ข้อความผิดพลาดที่เข้าใจง่าย (โควตาเต็ม / โมเดลไม่พบ)', () => {
+    reply = { status: 429, body: { error: { message: 'quota' } } };
+    assert.throws(() => api('aiChat', tok, [{ role: 'user', text: 'x' }]), /โควตา/);
+    reply = { status: 404, body: {} };
+    assert.throws(() => api('aiTest', tok), /ไม่พบรุ่นโมเดล/);
+  });
+}
+console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

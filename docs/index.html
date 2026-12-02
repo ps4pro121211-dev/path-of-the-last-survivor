@@ -21,7 +21,7 @@ nav#nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#fff;bo
 nav#nav a{flex:none;text-decoration:none;color:var(--ink);padding:7px 12px;border-radius:999px;background:#f1f5f9;font-size:14px;white-space:nowrap}
 nav#nav a.on{background:var(--pri2);color:#fff}
 .badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:12px;text-align:center;margin-left:4px}
-main{max-width:1200px;margin:0 auto;padding:14px}
+main{max-width:1200px;margin:0 auto;padding:14px 14px 90px}
 .demo-banner{background:#fef3c7;color:#92400e;text-align:center;font-size:13px;padding:6px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px;margin-bottom:12px}
 .card h2,.card h3{margin:0 0 10px}
@@ -85,6 +85,19 @@ th{color:var(--mute);font-weight:600;font-size:13px;background:#f8fafc}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle}
 details summary{cursor:pointer;color:var(--pri2);font-weight:600}
 .hide-sm{}
+.chat-fab{position:fixed;right:16px;bottom:16px;z-index:40;border:0;border-radius:999px;background:var(--pri2);color:#fff;padding:12px 16px;font-size:18px;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.4);display:flex;gap:6px;align-items:center}
+.chat-fab span{font-size:14px;font-weight:600}
+.chat-panel{position:fixed;right:16px;bottom:16px;z-index:45;width:400px;max-width:calc(100vw - 32px);height:560px;max-height:calc(100vh - 90px);background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;overflow:hidden}
+.chat-head{background:var(--pri);color:#fff;padding:10px 12px;display:flex;gap:8px;align-items:center}
+.chat-head button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:6px;padding:4px 8px;cursor:pointer}
+.chat-body{flex:1;overflow-y:auto;padding:12px;background:#f8fafc}
+.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:88%;line-height:1.5;font-size:14px;word-wrap:break-word}
+.msg.me{background:var(--pri2);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+.msg.ai{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.err{background:#fef2f2;color:#991b1b}
+.chat-sugg{display:block;width:100%;text-align:left;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:10px;padding:8px 10px;margin:5px 0;cursor:pointer;font-size:14px}
+.chat-in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+@media(max-width:640px){.chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:85vh;max-height:85vh;border-radius:16px 16px 0 0}.chat-fab span{display:none}}
 @media(max-width:640px){.hide-sm{display:none}main{padding:10px}.topbar h1{font-size:15px}}
 </style>
 </head>
@@ -100,6 +113,7 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
 <main id="view"></main>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
 <div id="toast"></div>
+<div id="chatHost"></div>
 
 <script>
 /* ===== Core.gs (สร้างอัตโนมัติจาก apps-script/Core.gs) ===== */
@@ -108,7 +122,8 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
  * ใช้ร่วมกันทั้งบน Google Apps Script (SheetStore) และโหมดทดลองในเบราว์เซอร์ (LocalStore)
  *
  * store ต้องมีเมธอด: read(table), insert(table,obj), update(table,key,val,patch),
- *                    remove(table,key,val), uuid(), hash(text), saveFile(name,mime,base64)
+ *                    remove(table,key,val), uuid(), hash(text), saveFile(name,mime,base64),
+ *                    getSecret(name), setSecret(name,value), httpPost(url,headers,body) -> {status,text}
  */
 
 var SCHEMA = {
@@ -157,6 +172,9 @@ var DEFAULT_PARSER = {
   colors: 'จำนวนสี,สีพิมพ์,Colors',
   paperBrands: 'Double A,SCG,IK,Idea,APP,Sun Paper,Hansol,Chenming,Green Read,Advance,Nippon,Oji'
 };
+
+/** รุ่นโมเดล Gemini เริ่มต้น (เปลี่ยนได้ในหน้าตั้งค่า AI) */
+var DEFAULT_AI_MODEL = 'gemini-2.5-flash';
 
 function createCore(store) {
   var SESSION_DAYS = 7;
@@ -338,7 +356,8 @@ function createCore(store) {
 
   api.bootstrap = function (token) {
     var u = auth(token);
-    return { user: publicUser(u), departments: departments(), settings: settings() };
+    var ai = aiConfig();
+    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model } };
   };
 
   api.changePassword = function (token, oldPw, newPw) {
@@ -636,6 +655,190 @@ function createCore(store) {
     return counts;
   };
 
+  // ----- AI (Google Gemini — ใช้ API key ฟรีจาก Google AI Studio) -----
+  function aiConfig() {
+    return {
+      key: str(store.getSecret('GEMINI_API_KEY')),
+      model: str(store.getSecret('GEMINI_MODEL')) || DEFAULT_AI_MODEL
+    };
+  }
+
+  /** เรียก Gemini generateContent คืนค่าข้อความคำตอบ */
+  function gemini(parts, opts) {
+    opts = opts || {};
+    var cfg = aiConfig();
+    if (!cfg.key) fail('ยังไม่ได้ตั้งค่า Gemini API key (admin ตั้งได้ที่เมนู "ตั้งค่าการอ่าน PDF / AI")');
+    var body = {
+      contents: opts.contents || [{ role: 'user', parts: parts }],
+      generationConfig: { temperature: opts.temperature === undefined ? 0.2 : opts.temperature }
+    };
+    if (opts.system) body.systemInstruction = { parts: [{ text: opts.system }] };
+    if (opts.json) body.generationConfig.responseMimeType = 'application/json';
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent';
+    var res = store.httpPost(url, { 'x-goog-api-key': cfg.key }, body);
+    var data = {};
+    try { data = JSON.parse(res.text || '{}'); } catch (e) { data = {}; }
+    if (res.status === 429) fail('โควตา AI ฟรีเต็มชั่วคราว กรุณารอสักครู่ (ประมาณ 1 นาที) แล้วลองใหม่');
+    if (res.status === 400 && /API key/i.test(res.text || '')) fail('Gemini API key ไม่ถูกต้อง');
+    if (res.status === 403) fail('API key ไม่มีสิทธิ์ใช้งาน Gemini (ตรวจสอบที่ Google AI Studio)');
+    if (res.status === 404) fail('ไม่พบรุ่นโมเดล "' + cfg.model + '" — แก้ชื่อรุ่นในหน้าตั้งค่า AI');
+    if (res.status !== 200) fail('AI ตอบกลับผิดพลาด (' + res.status + '): ' + ((data.error && data.error.message) || '').slice(0, 200));
+    var cand = data.candidates && data.candidates[0];
+    var text = cand && cand.content && cand.content.parts ? cand.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+    if (!text) fail('AI ไม่ได้ให้คำตอบ' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : ''));
+    return text;
+  }
+
+  function parseJsonLoose(text) {
+    var t = String(text).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+    try { return JSON.parse(t); } catch (e) {
+      var m = t.match(/\{[\s\S]*\}/);
+      if (m) return JSON.parse(m[0]);
+      throw e;
+    }
+  }
+
+  function isoDate(v) {
+    v = str(v);
+    var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return '';
+    var y = Number(m[1]); if (y > 2400) y -= 543;
+    return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  }
+
+  api.aiStatus = function (token) {
+    auth(token);
+    var cfg = aiConfig();
+    return { enabled: !!cfg.key, model: cfg.model, keyHint: cfg.key ? '••••' + cfg.key.slice(-4) : '' };
+  };
+
+  api.saveAiConfig = function (token, cfg) {
+    auth(token, { admin: true });
+    if (cfg.apiKey !== undefined && str(cfg.apiKey)) store.setSecret('GEMINI_API_KEY', str(cfg.apiKey));
+    if (cfg.clearKey) store.setSecret('GEMINI_API_KEY', '');
+    if (cfg.model !== undefined) store.setSecret('GEMINI_MODEL', str(cfg.model));
+    return api.aiStatus(token);
+  };
+
+  api.aiTest = function (token) {
+    auth(token, { admin: true });
+    var t = gemini([{ text: 'ตอบสั้นๆ ว่า "เชื่อมต่อสำเร็จ"' }], { temperature: 0 });
+    return { ok: true, reply: t.slice(0, 200), model: aiConfig().model };
+  };
+
+  /** ให้ AI อ่านใบสั่ง PDF (รองรับไฟล์สแกน) แล้วคืนข้อมูลงาน + ขั้นตอนแยกแผนก */
+  api.aiParsePdf = function (token, pdfBase64, extractedText) {
+    auth(token, { admin: true });
+    if (!pdfBase64 && !str(extractedText)) fail('ไม่มีไฟล์ให้อ่าน');
+    var depts = departments().filter(function (d) { return d.active && d.kind !== 'plan'; });
+    var deptList = depts.map(function (d) {
+      return '- ' + d.code + ': ' + d.name + ' (ชนิด ' + d.kind + (d.subtypes ? '; ตัวเลือกย่อย: ' + d.subtypes : '') +
+        (d.keywords ? '; คำที่มักพบ: ' + d.keywords : '') + '; หน่วย ' + (d.unit || '-') + ')';
+    }).join('\n');
+    var prompt = [
+      'คุณเป็นผู้ช่วย PPC ของโรงพิมพ์ อ่านใบสั่งผลิตที่แนบมา แล้วตอบเป็น JSON เท่านั้น ตามโครงสร้างนี้:',
+      '{"job":{"jobNo":"","jobName":"","customer":"","openDate":"YYYY-MM-DD","dueDate":"YYYY-MM-DD","qty":0,"unit":"","size":"","pages":"","paper":"","colors":"","note":""},',
+      ' "steps":[{"seq":1,"dept":"รหัสแผนก","subtype":"","detail":"","targetQty":0,"targetSigs":0,"wasteAllow":0,"unit":"","paperType":"","paperBrand":"","paperSize":"","reams":0}]}',
+      'กติกา:',
+      '- jobNo = เลขที่ใบสั่ง/เลขที่งาน (Job No.), openDate = วันที่เปิดใบสั่ง, dueDate = วันกำหนดส่งลูกค้า',
+      '- วันที่ให้แปลงเป็น ค.ศ. รูปแบบ YYYY-MM-DD (ถ้าเป็น พ.ศ. ให้ลบ 543) ถ้าไม่พบให้เป็น ""',
+      '- steps = แผนกที่งานนี้ต้องผ่าน เรียงตามลำดับการผลิตจริง seq เริ่มที่ 1; แผนกที่ทำพร้อมกันได้ให้ใช้ seq เดียวกัน (เช่น ออดิมา กับ เพลท หลังกราฟฟิค)',
+      '- dept ต้องเป็นรหัสจากรายการนี้เท่านั้น:', deptList,
+      '- subtype ต้องเลือกจาก "ตัวเลือกย่อย" ของแผนกนั้น (ถ้าไม่ชัดเจนให้เป็น "")',
+      '- detail = คำสั่งงาน/รายละเอียดที่เกี่ยวกับแผนกนั้นจากใบสั่ง (ภาษาไทย สั้นกระชับ)',
+      '- แผนกพิมพ์: targetSigs = จำนวนยกพิมพ์, targetQty = ยอดดีที่ต้องพิมพ์ (แผ่น), wasteAllow = จำนวนเผื่อเสีย',
+      '- แผนกพับ: targetSigs = จำนวนยกพับ',
+      '- แผนกจัดซื้อ: paperType (ชนิด+แกรม), paperBrand (ยี่ห้อ), paperSize (ขนาดที่สั่ง เช่น 31x43), reams (จำนวนรีม)',
+      '- ตัวเลขที่ไม่ทราบให้เป็น 0 ห้ามเดาข้อมูลที่ไม่มีในเอกสาร'
+    ].join('\n');
+    var parts = [];
+    if (pdfBase64) parts.push({ inline_data: { mime_type: 'application/pdf', data: pdfBase64 } });
+    if (str(extractedText)) parts.push({ text: 'ข้อความที่ดึงได้จาก PDF (อาจมีวรรณยุกต์เพี้ยน):\n' + str(extractedText).slice(0, 20000) });
+    parts.push({ text: prompt });
+    var raw = gemini(parts, { json: true, temperature: 0.1 });
+    var out;
+    try { out = parseJsonLoose(raw); } catch (e) { fail('AI ตอบกลับในรูปแบบที่อ่านไม่ได้ กรุณาลองใหม่'); }
+    var j = out.job || {};
+    var job = {
+      jobNo: str(j.jobNo), jobName: str(j.jobName), customer: str(j.customer), openDate: isoDate(j.openDate),
+      dueDate: isoDate(j.dueDate), qty: num(j.qty) || '', unit: str(j.unit), size: str(j.size), pages: str(j.pages),
+      paper: str(j.paper), colors: str(j.colors), note: str(j.note)
+    };
+    var byCode = byKey(depts, 'code');
+    var steps = (out.steps || []).filter(function (s) { return byCode[str(s.dept).toUpperCase()]; }).map(function (s, i) {
+      var d = byCode[str(s.dept).toUpperCase()];
+      var subs = d.subtypes ? d.subtypes.split(',').map(function (x) { return x.trim(); }) : [];
+      function n0(v) { return num(v) || ''; }
+      return {
+        seq: num(s.seq) || i + 1, dept: d.code, subtype: subs.indexOf(str(s.subtype)) >= 0 ? str(s.subtype) : '',
+        detail: str(s.detail), unit: str(s.unit) || d.unit, targetQty: n0(s.targetQty), targetSigs: n0(s.targetSigs),
+        wasteAllow: n0(s.wasteAllow), paperType: str(s.paperType), paperBrand: str(s.paperBrand), paperSize: str(s.paperSize), reams: n0(s.reams)
+      };
+    });
+    steps.sort(function (a, b) { return a.seq - b.seq; });
+    return { job: job, steps: steps, model: aiConfig().model };
+  };
+
+  /** สรุปข้อมูลงานเป็นข้อความสั้นๆ ให้ AI ใช้ตอบ — จำกัดตามสิทธิ์ผู้ใช้ */
+  function chatContext(user) {
+    var deptMap = byKey(departments(), 'code');
+    function dn(c) { return (deptMap[c] && deptMap[c].name) || c; }
+    var stageTh = { upcoming: 'รอขั้นก่อนหน้า', ready: 'พร้อมผลิต', in_progress: 'กำลังผลิต', done: 'เสร็จ', skipped: 'ข้าม' };
+    var statusTh = { active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก' };
+    var steps = stepsByJob();
+    var recent = Date.now() - 14 * 864e5;
+    var jobs = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) {
+      if (j.status === 'completed' || j.status === 'cancelled') return new Date(j.updatedAt || 0).getTime() > recent;
+      return true;
+    });
+    if (user.role !== 'admin') {
+      jobs = jobs.filter(function (j) { return (steps[j.jobId] || []).some(function (s) { return s.dept === user.dept; }); });
+    }
+    jobs.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
+    jobs = jobs.slice(0, 150);
+    return jobs.map(function (j) {
+      var lines = ['งาน ' + (j.jobNo || '-') + ' | ' + j.jobName + ' | ลูกค้า: ' + j.customer + ' | เปิดใบสั่ง: ' + (j.openDate || '-') +
+        ' | กำหนดส่ง: ' + (j.dueDate || '-') + ' | จำนวน: ' + j.qty + ' ' + j.unit + ' | สถานะงาน: ' + (statusTh[j.status] || j.status) +
+        (num(j.priority) > 0 ? ' | ด่วน' : '') + (j.paper ? ' | กระดาษ: ' + j.paper : '') + (j.note ? ' | หมายเหตุ: ' + j.note : '')];
+      (steps[j.jobId] || []).forEach(function (s) {
+        var own = user.role === 'admin' || s.dept === user.dept;
+        var t = '  ' + s.seq + '. ' + dn(s.dept) + (s.subtype ? ' (' + s.subtype + ')' : '') + ': ' + (stageTh[s.stage] || s.stage);
+        if (own) {
+          t += ' | ดี ' + s.goodQty + (s.targetQty ? '/' + s.targetQty : '') + ' ' + (s.unit || '') + ' เสีย ' + s.wasteQty +
+            (s.targetSigs ? ' | ยก ' + s.doneSigs + '/' + s.targetSigs : '') + (s.wasteAllow ? ' | เผื่อเสีย ' + s.wasteAllow : '') +
+            (s.reams ? ' | กระดาษ ' + s.paperType + ' ' + s.paperBrand + ' ' + s.paperSize + ' ' + s.reams + ' รีม' : '') +
+            (s.assignee ? ' | ผู้รับงาน ' + s.assignee : '') + (s.detail ? ' | รายละเอียด: ' + s.detail.replace(/\s+/g, ' ').slice(0, 150) : '');
+        }
+        lines.push(t);
+      });
+      return lines.join('\n');
+    }).join('\n');
+  }
+
+  /** แชทถาม AI เกี่ยวกับงาน — messages = [{role:'user'|'model', text:''}] */
+  api.aiChat = function (token, messages) {
+    var user = auth(token);
+    messages = (messages || []).filter(function (m) { return m && str(m.text); }).slice(-12);
+    if (!messages.length || messages[messages.length - 1].role !== 'user') fail('กรุณาพิมพ์คำถาม');
+    var deptMap = byKey(departments(), 'code');
+    var today = new Date();
+    var system = [
+      'คุณคือผู้ช่วย AI ของระบบติดตามและวางแผนงานพิมพ์ในโรงพิมพ์ ตอบเป็นภาษาไทย กระชับ เข้าใจง่าย',
+      'วันนี้คือ ' + today.toISOString().slice(0, 10) + ' (ค.ศ.) — เวลาแสดงวันที่ให้ใช้รูปแบบ วัน/เดือน/ปี พ.ศ.',
+      'ผู้ถาม: ' + user.displayName + ' แผนก ' + ((deptMap[user.dept] && deptMap[user.dept].name) || user.dept) + (user.role === 'admin' ? ' (PPC/ผู้ดูแล เห็นทุกงาน)' : ' (เห็นเฉพาะงานที่เกี่ยวกับแผนกตัวเอง)'),
+      'ตอบโดยอ้างอิงจากข้อมูลงานด้านล่างเท่านั้น ระบุเลขที่งานเสมอ ถ้าข้อมูลไม่มีให้บอกตรงๆ ว่าไม่พบ ห้ามแต่งข้อมูล',
+      'คุณแก้ไขข้อมูลในระบบไม่ได้ ถ้าผู้ใช้ขอให้บันทึกหรือแก้ ให้แนะนำวิธีทำในหน้าเว็บ (เช่น ปุ่ม "บันทึกยอดผลิต", "ปิดงาน ส่งต่อ")',
+      'ความหมายสถานะ: "รอขั้นก่อนหน้า" = งานที่จะเข้ามา, "พร้อมผลิต" = ขั้นก่อนหน้าเสร็จแล้ว ดึงเข้าผลิตได้',
+      '',
+      '===== ข้อมูลงานปัจจุบัน =====',
+      chatContext(user) || '(ไม่มีงาน)'
+    ].join('\n');
+    var contents = messages.map(function (m) {
+      return { role: m.role === 'model' ? 'model' : 'user', parts: [{ text: str(m.text).slice(0, 4000) }] };
+    });
+    return { text: gemini(null, { contents: contents, system: system, temperature: 0.3 }) };
+  };
+
   // ----- ข้อมูลจำลองสำหรับทดสอบ -----
   api.seedDemo = function (token) {
     auth(token, { admin: true });
@@ -752,6 +955,17 @@ function LocalStore(prefix) {
   this.uuid = function () { return (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); };
   this.hash = sha256;
   this.saveFile = function () { return ''; };
+  // โหมดทดลอง: เก็บ API key ใน localStorage ของเบราว์เซอร์นี้ และเรียก Gemini ตรงจากเบราว์เซอร์ (แบบ synchronous)
+  this.getSecret = function (n) { try { return localStorage.getItem(prefix + 'secret_' + n) || ''; } catch (e) { return ''; } };
+  this.setSecret = function (n, v) { try { if (v) localStorage.setItem(prefix + 'secret_' + n, v); else localStorage.removeItem(prefix + 'secret_' + n); } catch (e) {} };
+  this.httpPost = function (url, headers, body) {
+    var x = new XMLHttpRequest();
+    x.open('POST', url, false);
+    x.setRequestHeader('Content-Type', 'application/json');
+    Object.keys(headers || {}).forEach(function (h) { x.setRequestHeader(h, headers[h]); });
+    try { x.send(JSON.stringify(body)); } catch (e) { return { status: 0, text: String(e) }; }
+    return { status: x.status, text: x.responseText };
+  };
   this.reset = function () { Object.keys(SCHEMA).forEach(function (t) { localStorage.removeItem(key(t)); }); mem = {}; };
 }
 (function () {
@@ -841,7 +1055,7 @@ function routeHtml(steps) {
   return '<div class="route">' + out.join('') + '</div>';
 }
 function setSession(token, user) { S.token = token; S.user = user; store('pt_token', token); }
-function clearSession() { S.token = null; S.user = null; store('pt_token', null); renderChrome(); }
+function clearSession() { S.token = null; S.user = null; S.ai = null; chat.msgs = []; store('pt_token', null); renderChrome(); renderChat(); }
 function openModal(html) { $('modalBox').innerHTML = html; $('modal').classList.add('show'); }
 function closeModal() { $('modal').classList.remove('show'); $('modalBox').innerHTML = ''; }
 function val(id) { var e = $(id); return e ? e.value.trim() : ''; }
@@ -885,7 +1099,7 @@ function renderChrome(parts) {
     S.depts.filter(function (d) { return d.active && d.kind !== 'plan'; }).forEach(function (d) { items.push(['#/dept/' + d.code, '<span class="dot" style="background:' + d.color + '"></span> ' + esc(d.name)]); });
     items.push(['#/users', '👥 ผู้ใช้' + (S.pendingUsers ? '<span class="badge">' + S.pendingUsers + '</span>' : '')]);
     items.push(['#/departments', '🏭 ตั้งค่าแผนก']);
-    items.push(['#/settings', '📄 ตั้งค่าการอ่าน PDF']);
+    items.push(['#/settings', '🤖 ตั้งค่า PDF / AI']);
   } else {
     items.push(['#/dept/' + S.user.dept, '📋 งานแผนก ' + esc(deptName(S.user.dept))]);
     items.push(['#/jobs', '📊 ภาพรวมงาน']);
@@ -938,7 +1152,7 @@ function logout() { var t = S.token; clearSession(); call('logout', t).catch(fun
 
 function boot() {
   return call('bootstrap', S.token).then(function (b) {
-    S.user = b.user; S.depts = b.departments; S.settings = b.settings;
+    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.ai = b.ai || { enabled: false }; renderChat();
     if (isAdmin()) return call('listUsers', S.token).then(function (us) { S.pendingUsers = us.filter(function (u) { return u.status === 'pending'; }).length; });
   });
 }
@@ -1057,7 +1271,7 @@ function renderJobEdit() {
   function f(key, label, type, extra) { return '<label class="f">' + label + '<input id="j_' + key + '" type="' + (type || 'text') + '" value="' + esc(j[key]) + '" oninput="S.draft.job.' + key + '=this.value" ' + (extra || '') + '></label>'; }
   $('view').innerHTML =
     (isNew ? '<div class="card"><h2>1) อัปโหลดใบสั่งงาน (PDF)</h2>' +
-      '<div class="drop" id="drop" onclick="$(\'pdfIn\').click()">📄 แตะเพื่อเลือกไฟล์ PDF หรือ ลากไฟล์มาวางที่นี่<div class="muted">ระบบจะอ่าน เลขที่งาน ชื่องาน ลูกค้า วันเปิดใบสั่ง วันกำหนดส่ง และแผนกที่เกี่ยวข้อง ให้อัตโนมัติ — ตรวจสอบและแก้ไขได้ก่อนบันทึก</div></div>' +
+      '<div class="drop" id="drop" onclick="$(\'pdfIn\').click()">📄 แตะเพื่อเลือกไฟล์ PDF หรือ ลากไฟล์มาวางที่นี่<div class="muted">ระบบจะอ่าน เลขที่งาน ชื่องาน ลูกค้า วันเปิดใบสั่ง วันกำหนดส่ง และแผนกที่เกี่ยวข้อง ให้อัตโนมัติ — ตรวจสอบและแก้ไขได้ก่อนบันทึก</div>' + (S.ai && S.ai.enabled ? '<div class="pill st-in_progress" style="margin-top:6px">🤖 อ่านด้วย AI Google Gemini (รองรับไฟล์สแกน)</div>' : (isAdmin() ? '<div class="muted" style="margin-top:6px">💡 ตั้งค่า Gemini API key ฟรี ที่เมนู "ตั้งค่า PDF / AI" เพื่อให้ AI อ่านใบสั่งได้แม่นขึ้น</div>' : '')) + '</div>' +
       '<input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none" onchange="handlePdf(this.files[0])"><div id="pdfStatus" class="muted" style="margin-top:6px"></div></div>' : '') +
     '<div class="card"><h2>' + (isNew ? '2) ข้อมูลงาน' : 'แก้ไขงาน ' + esc(j.jobNo)) + '</h2><div class="grid">' +
     f('jobNo', 'เลขที่งาน (Job)') + f('jobName', 'ชื่องาน') + f('customer', 'ชื่อลูกค้า') +
@@ -1189,19 +1403,35 @@ function handlePdf(file) {
   reader.onload = function () {
     var buf = reader.result;
     var b64 = arrayBufferToBase64(buf);
-    pdfToText(new Uint8Array(buf.slice(0))).then(function (text) {
-      if (!text.trim()) { $('pdfStatus').innerHTML = '⚠️ ไม่พบข้อความใน PDF (อาจเป็นไฟล์สแกนเป็นรูปภาพ) — กรุณากรอกข้อมูลเอง'; S.draft.job.pdfBase64 = b64; return; }
-      var r = parseOrderText(text, S.settings, S.depts);
-      var job = S.draft.job;
-      Object.keys(r.job).forEach(function (k) { if (r.job[k]) job[k] = r.job[k]; });
-      job.rawText = text; job.pdfBase64 = b64;
-      S.draft.steps = r.steps;
-      var found = ['jobNo', 'jobName', 'customer', 'openDate', 'dueDate'].filter(function (k) { return r.job[k]; }).length;
-      renderJobEdit();
-      $('pdfStatus').innerHTML = '✅ อ่าน <b>' + esc(file.name) + '</b> แล้ว — พบข้อมูลหลัก ' + found + '/5 รายการ และเสนอ ' + r.steps.length + ' ขั้นตอน กรุณาตรวจสอบ/แก้ไขก่อนบันทึก';
-    }).catch(function (e) { $('pdfStatus').textContent = '❌ ' + e.message; });
+    S.draft.job.pdfBase64 = b64; S.draft.pdfName = file.name;
+    pdfToText(new Uint8Array(buf.slice(0))).catch(function () { return ''; }).then(function (text) {
+      S.draft.job.rawText = text;
+      if (S.ai && S.ai.enabled) return readWithAI(file.name, b64, text);
+      if (!text.trim()) { $('pdfStatus').innerHTML = '⚠️ ไม่พบข้อความใน PDF (อาจเป็นไฟล์สแกนเป็นรูปภาพ) — ตั้งค่า AI (Gemini) เพื่ออ่านไฟล์สแกนได้ หรือกรอกข้อมูลเอง'; return; }
+      applyParsed(parseOrderText(text, S.settings, S.depts), file.name, 'ตัวอ่านในระบบ');
+    });
   };
   reader.readAsArrayBuffer(file);
+}
+/** ส่ง PDF ให้ Google Gemini อ่าน ถ้าไม่สำเร็จจะใช้ตัวอ่านในระบบแทน */
+function readWithAI(name, b64, text) {
+  $('pdfStatus').innerHTML = '🤖 AI (Gemini) กำลังอ่านใบสั่ง <b>' + esc(name) + '</b> ... (ประมาณ 5-30 วินาที)';
+  return call('aiParsePdf', S.token, b64, text || '').then(function (r) {
+    applyParsed(r, name, '🤖 AI ' + r.model);
+  }).catch(function (e) {
+    toast('AI อ่านไม่สำเร็จ: ' + e.message, true);
+    if (text && text.trim()) applyParsed(parseOrderText(text, S.settings, S.depts), name, 'ตัวอ่านในระบบ (สำรอง เพราะ AI ไม่สำเร็จ)');
+    else $('pdfStatus').innerHTML = '❌ AI อ่านไม่สำเร็จ และไม่พบข้อความใน PDF — กรุณากรอกข้อมูลเอง';
+  });
+}
+function applyParsed(r, name, by) {
+  var job = S.draft.job;
+  Object.keys(r.job).forEach(function (k) { if (r.job[k]) job[k] = r.job[k]; });
+  if (r.steps && r.steps.length) S.draft.steps = r.steps;
+  var found = ['jobNo', 'jobName', 'customer', 'openDate', 'dueDate'].filter(function (k) { return r.job[k]; }).length;
+  renderJobEdit();
+  $('pdfStatus').innerHTML = '✅ อ่าน <b>' + esc(name) + '</b> ด้วย' + esc(by) + ' — พบข้อมูลหลัก ' + found + '/5 รายการ และเสนอ ' + (r.steps || []).length + ' ขั้นตอน กรุณาตรวจสอบ/แก้ไขก่อนบันทึก' +
+    (S.ai && S.ai.enabled && job.pdfBase64 ? ' <button class="btn sm" onclick="readWithAI(S.draft.pdfName||\'PDF\',S.draft.job.pdfBase64,S.draft.job.rawText)">🤖 ให้ AI อ่านใหม่</button>' : '');
 }
 function arrayBufferToBase64(buf) { var b = new Uint8Array(buf), s = '', CH = 0x8000; for (var i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH)); return btoa(s); }
 function reparse() {
@@ -1486,7 +1716,7 @@ function saveDepts() { call('saveDepartments', S.token, S.deptDraft).then(functi
 /* ===================== ตั้งค่าการอ่าน PDF (admin) ===================== */
 var PARSER_LABELS = { jobNo: 'เลขที่งาน (Job)', jobName: 'ชื่องาน', customer: 'ชื่อลูกค้า', openDate: 'วันเปิดใบสั่ง', dueDate: 'วันกำหนดส่งลูกค้า', qty: 'จำนวนสั่งผลิต', size: 'ขนาด', pages: 'จำนวนหน้า', paper: 'กระดาษ', colors: 'สีพิมพ์', paperBrands: 'ยี่ห้อกระดาษที่รู้จัก' };
 function viewSettings() {
-  $('view').innerHTML = '<div class="card"><h2>ตั้งค่าการอ่านใบสั่งงาน (PDF)</h2><p class="muted">ใส่ "ป้ายข้อความ" ที่ปรากฏในใบสั่งของคุณ คั่นด้วยเครื่องหมาย , — ระบบจะเอาข้อความที่อยู่หลังป้ายนั้นมาใส่ช่องให้ (ป้ายที่อยู่ก่อนมีความสำคัญกว่า) ส่วนการตรวจหาแผนกให้ตั้งค่าที่ "ตั้งค่าแผนก" → คำสำคัญ</p>' +
+  $('view').innerHTML = aiSettingsHtml() + '<div class="card"><h2>ตั้งค่าการอ่านใบสั่งงาน (PDF) แบบไม่ใช้ AI</h2><p class="muted">ใส่ "ป้ายข้อความ" ที่ปรากฏในใบสั่งของคุณ คั่นด้วยเครื่องหมาย , — ระบบจะเอาข้อความที่อยู่หลังป้ายนั้นมาใส่ช่องให้ (ป้ายที่อยู่ก่อนมีความสำคัญกว่า) ส่วนการตรวจหาแผนกให้ตั้งค่าที่ "ตั้งค่าแผนก" → คำสำคัญ</p>' +
     Object.keys(PARSER_LABELS).map(function (k) { return '<label class="f" style="margin-bottom:8px">' + PARSER_LABELS[k] + '<input id="ps_' + k + '" value="' + esc(S.settings[k] || '') + '"></label>'; }).join('') +
     '<button class="btn ok" onclick="saveParser()">💾 บันทึก</button></div>' +
     '<div class="card"><h3>ทดสอบการอ่าน</h3><p class="muted">วางข้อความจากใบสั่ง หรืออัปโหลด PDF เพื่อดูผลการอ่าน</p><input type="file" accept=".pdf" onchange="testPdf(this.files[0])"><textarea id="ptest" rows="8" style="margin-top:8px" placeholder="เลขที่ใบสั่ง: J69-0012\nชื่องาน: ...\nลูกค้า: ..."></textarea><button class="btn sm" style="margin-top:6px" onclick="testParse()">ทดสอบ</button><div id="pres"></div></div>';
@@ -1498,6 +1728,62 @@ function testParse() {
   var r = parseOrderText($('ptest').value, curParserSettings(), S.depts);
   $('pres').innerHTML = '<table style="margin-top:10px"><tbody>' + Object.keys(PARSER_LABELS).filter(function (k) { return k !== 'paperBrands'; }).map(function (k) { return '<tr><th>' + PARSER_LABELS[k] + '</th><td>' + (r.job[k] ? esc(r.job[k]) : '<span class="muted">ไม่พบ</span>') + '</td></tr>'; }).join('') +
     '<tr><th>แผนกที่พบ</th><td>' + (r.steps.map(function (s) { return s.seq + '. ' + esc(deptName(s.dept)) + (s.subtype ? ' (' + esc(s.subtype) + ')' : ''); }).join(' → ') || '-') + '</td></tr></tbody></table>';
+}
+
+function aiSettingsHtml() {
+  var ai = S.ai || {};
+  setTimeout(function () { call('aiStatus', S.token).then(function (st) { S.ai = st; var h = $('aiState'); if (h) h.innerHTML = st.enabled ? '✅ เปิดใช้งานแล้ว (key ' + esc(st.keyHint) + ', รุ่น ' + esc(st.model) + ')' : '⚪ ยังไม่ได้ตั้งค่า'; }).catch(function () {}); }, 0);
+  return '<div class="card"><h2>🤖 AI — Google Gemini (ใช้ API key ฟรี)</h2>' +
+    '<p class="muted">ใช้ AI อ่านใบสั่ง PDF (แม่นกว่า และอ่านไฟล์สแกนได้) และใช้ในแชท "ถาม AI" ให้ทุกแผนกถามเรื่องงาน<br>' +
+    'ขอ key ฟรี: เข้า <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> → ล็อกอินบัญชี Google → <b>Create API key</b> → คัดลอกมาวางด้านล่าง</p>' +
+    '<p>สถานะ: <span id="aiState">' + (ai.enabled ? '✅ เปิดใช้งานแล้ว' : '⚪ ยังไม่ได้ตั้งค่า') + '</span></p>' +
+    '<div class="grid"><label class="f">Gemini API key<input id="aiKey" type="password" autocomplete="off" placeholder="' + (ai.enabled ? 'ตั้งค่าแล้ว — ใส่ใหม่เพื่อเปลี่ยน' : 'AIza...') + '"></label>' +
+    '<label class="f">รุ่นโมเดล<input id="aiModel" value="' + esc(ai.model || '') + '" placeholder="gemini-2.5-flash"></label></div>' +
+    '<div class="row" style="margin-top:10px"><button class="btn ok" onclick="saveAi()">💾 บันทึก</button><button class="btn" onclick="testAi()">🔌 ทดสอบการเชื่อมต่อ</button>' +
+    (ai.enabled ? '<button class="btn bad sm" onclick="if(confirm(\'ลบ API key?\'))saveAi(true)">ลบ key</button>' : '') + '</div>' +
+    '<p class="muted" style="margin-top:10px">🔒 key ถูกเก็บฝั่งเซิร์ฟเวอร์ (Script Properties) ไม่ถูกส่งไปที่เครื่องพนักงาน · ⚠️ บัญชีฟรีของ Gemini มีโควตาจำกัดต่อนาที/ต่อวัน และ Google อาจนำข้อมูลที่ส่งไปใช้ปรับปรุงบริการ — หากใบสั่งมีข้อมูลลับของลูกค้า ควรพิจารณาใช้แบบเสียเงิน</p></div>';
+}
+function saveAi(clear) {
+  var cfg = clear ? { clearKey: true } : { apiKey: val('aiKey'), model: val('aiModel') };
+  call('saveAiConfig', S.token, cfg).then(function (st) { S.ai = st; toast(clear ? 'ลบ key แล้ว' : 'บันทึกแล้ว'); renderChat(); viewSettings(); }).catch(function (e) { toast(e.message, true); });
+}
+function testAi() {
+  toast('กำลังทดสอบ...');
+  call('aiTest', S.token).then(function (r) { toast('✅ เชื่อมต่อ ' + r.model + ' สำเร็จ: ' + r.reply); }).catch(function (e) { toast(e.message, true); });
+}
+
+/* ===================== แชทถาม AI ===================== */
+var chat = { open: false, msgs: [], busy: false };
+function renderChat() {
+  var host = $('chatHost');
+  if (!S.user || !S.ai || !S.ai.enabled) { host.innerHTML = ''; return; }
+  if (!chat.open) { host.innerHTML = '<button class="chat-fab" onclick="chat.open=true;renderChat()" title="ถาม AI เรื่องงาน">💬<span>ถาม AI</span></button>'; return; }
+  var sugg = isAdmin()
+    ? ['งานไหนใกล้ถึงกำหนดส่ง หรือเลยกำหนดแล้ว?', 'ตอนนี้แต่ละแผนกมีงานค้างเท่าไร?', 'งานไหนมียอดเสียเกินเผื่อเสีย?', 'สรุปงานที่ต้องสั่งกระดาษ']
+    : ['แผนกฉันมีงานพร้อมผลิตอะไรบ้าง?', 'งานไหนด่วนที่สุด?', 'มีงานอะไรกำลังจะเข้ามาแผนกฉัน?'];
+  host.innerHTML = '<div class="chat-panel"><div class="chat-head"><b>🤖 ถาม AI เรื่องงาน</b><span class="muted" style="color:#dbeafe">' + esc(S.ai.model || '') + '</span><span class="grow"></span>' +
+    '<button onclick="chat.msgs=[];renderChat()" title="เริ่มใหม่">🗑️</button><button onclick="chat.open=false;renderChat()" title="ปิด">✕</button></div>' +
+    '<div class="chat-body" id="chatBody">' +
+    (chat.msgs.length ? '' : '<div class="muted" style="margin-bottom:8px">ถามได้เช่น สถานะงาน, ยอดผลิต, งานที่ใกล้กำหนดส่ง' + (isAdmin() ? '' : ' (เห็นเฉพาะงานที่เกี่ยวกับแผนกคุณ)') + '</div>' +
+      sugg.map(function (q) { return '<button class="chat-sugg" onclick="sendChat(this.textContent)">' + esc(q) + '</button>'; }).join('')) +
+    chat.msgs.map(function (m) { return '<div class="msg ' + (m.role === 'user' ? 'me' : 'ai') + (m.err ? ' err' : '') + '">' + (m.role === 'user' ? esc(m.text) : mdLite(m.text)) + '</div>'; }).join('') +
+    (chat.busy ? '<div class="msg ai muted">กำลังคิด...</div>' : '') + '</div>' +
+    '<form class="chat-in" onsubmit="event.preventDefault();sendChat($(\'chatTxt\').value)"><input id="chatTxt" placeholder="พิมพ์คำถาม เช่น งาน JO-001 อยู่แผนกไหน?" autocomplete="off"' + (chat.busy ? ' disabled' : '') + '><button class="btn pri"' + (chat.busy ? ' disabled' : '') + '>ส่ง</button></form></div>';
+  var body = $('chatBody'); body.scrollTop = body.scrollHeight;
+  if (!chat.busy) setTimeout(function () { var t = $('chatTxt'); if (t && window.innerWidth > 700) t.focus(); }, 0);
+}
+function sendChat(text) {
+  text = String(text || '').trim(); if (!text || chat.busy) return;
+  chat.msgs.push({ role: 'user', text: text }); chat.busy = true; renderChat();
+  var history = chat.msgs.filter(function (m) { return !m.err; }).map(function (m) { return { role: m.role, text: m.text }; });
+  call('aiChat', S.token, history).then(function (r) { chat.msgs.push({ role: 'model', text: r.text }); })
+    .catch(function (e) { chat.msgs.push({ role: 'model', text: '⚠️ ' + e.message, err: true }); })
+    .then(function () { chat.busy = false; renderChat(); });
+}
+/** แสดง markdown แบบง่าย (ตัวหนา, หัวข้อ, รายการ) อย่างปลอดภัย */
+function mdLite(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>')
+    .replace(/^\s*[\*\-]\s+/gm, '• ').replace(/\n/g, '<br>');
 }
 
 /* ===================== บัญชี ===================== */

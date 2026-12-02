@@ -564,7 +564,7 @@ function applyParsed(r, name, by) {
   if (r.steps && r.steps.length) S.draft.steps = r.steps;
   var found = ['jobNo', 'jobName', 'customer', 'openDate', 'dueDate'].filter(function (k) { return r.job[k]; }).length;
   renderJobEdit();
-  $('pdfStatus').innerHTML = '✅ อ่าน <b>' + esc(name) + '</b> ด้วย' + esc(by) + ' — พบข้อมูลหลัก ' + found + '/5 รายการ และเสนอ ' + (r.steps || []).length + ' ขั้นตอน กรุณาตรวจสอบ/แก้ไขก่อนบันทึก' +
+  $('pdfStatus').innerHTML = '✅ อ่าน <b>' + esc(name) + '</b> ด้วย ' + esc(by) + ' — พบข้อมูลหลัก ' + found + '/5 รายการ และเสนอ ' + (r.steps || []).length + ' ขั้นตอน กรุณาตรวจสอบ/แก้ไขก่อนบันทึก' +
     (S.ai && S.ai.enabled && job.pdfBase64 ? ' <button class="btn sm" onclick="readWithAI(S.draft.pdfName||\'PDF\',S.draft.job.pdfBase64,S.draft.job.rawText)">🤖 ให้ AI อ่านใหม่</button>' : '');
 }
 function arrayBufferToBase64(buf) { var b = new Uint8Array(buf), s = '', CH = 0x8000; for (var i = 0; i < b.length; i += CH) s += String.fromCharCode.apply(null, b.subarray(i, i + CH)); return btoa(s); }

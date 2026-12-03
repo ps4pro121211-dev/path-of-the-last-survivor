@@ -433,4 +433,33 @@ t('เครื่องจักร & พนักงาน: ข้อมูล
   core.updateUser(tk, 'user01', { status: 'approved' });
   assert.throws(() => core.factory(core.login('user01', 'pass1').token), /ผู้ดูแล/);
 });
+t('ระบบเดิม (ค่ารุ่นเก่า) อัปเกรดชื่อเครื่องตามไฟล์โรงงาน + เพิ่มแผนก/เครื่องที่ยังไม่มี อัตโนมัติ', () => {
+  const st = new ctx.LocalStore('mig_');
+  // จำลองข้อมูลแผนกรุ่นเก่า: PRN มีเครื่องที่ผู้ใช้เพิ่มเอง, เคลือบถูกเปลี่ยนชื่อเอง
+  const OLD = ctx.OLD_DEFAULT_DEPARTMENTS;
+  st.insert('Departments', { code: 'PPC', name: 'PPC วางแผน/ติดตาม', order: 1, kind: 'plan', active: 'TRUE' });
+  Object.keys(OLD).forEach(c => st.insert('Departments', Object.assign({ code: c, kind: c === 'PRN' ? 'print' : 'general', unit: 'แผ่น', color: '#333', active: 'TRUE' }, OLD[c])));
+  st.update('Departments', 'code', 'PRN', { subtypes: OLD.PRN.subtypes + ',เครื่องพิเศษ X' });
+  st.update('Departments', 'code', 'LAM', { name: 'เคลือบ (ชื่อที่ตั้งเอง)' });
+  const core = ctx.createCore(st);
+  core._setup();
+  const tk = core.login('admin', 'admin1234').token;
+  const b = core.bootstrap(tk);
+  const D = c => b.departments.find(d => d.code === c);
+  assert.strictEqual(D('PRN').subtypes, 'พิมพ์ CD,พิมพ์ SM,พิมพ์ ZP1,พิมพ์ ZP2,พิมพ์ Komori,เครื่องพิเศษ X');
+  assert.strictEqual(D('CUT').subtypes, 'ตัดกระดาษเข้าเครื่อง,ตัดก่อนพับ,ตัดปลิวงานสำเร็จ');
+  assert.strictEqual(D('LAM').subtypes, 'เคลือบ PVC,เคลือบ Waterbase');
+  assert.strictEqual(D('LAM').name, 'เคลือบ (ชื่อที่ตั้งเอง)');
+  assert.deepStrictEqual([D('GRA').name, D('ODM').name, D('DIE').name, D('PCK').name, D('QC').name], ['กราฟฟิก', 'ออนดีมานด์', 'ไดคัท-ปั๊ม', 'แพ็คกิ้ง', 'คุณภาพ (QC)']);
+  ['HND', 'SUP', 'DLV', 'MIX', 'STO'].forEach(c => assert.ok(D(c), 'missing ' + c));
+  assert.ok(D('HND').subtypes.includes('ทำมือ: แพ็คโหล'));
+  assert.strictEqual(D('PRN').headcount, 22);
+  // ทุกเครื่องในไฟล์มีครบ
+  const f = core.factory(tk);
+  assert.strictEqual(f.machines.length, ctx.DEFAULT_MACHINES.length);
+  ctx.DEFAULT_MACHINES.forEach(m => assert.ok(D(m[1]).subtypes.split(',').includes(m[0]), m[0]));
+  // รันซ้ำไม่เปลี่ยนอะไร (ทำครั้งเดียวต่อรุ่น)
+  core.saveDepartments(tk, core.bootstrap(tk).departments.map(d => d.code === 'PRN' ? Object.assign({}, d, { subtypes: 'พิมพ์ CD' }) : d));
+  assert.strictEqual(core.bootstrap(tk).departments.find(d => d.code === 'PRN').subtypes, 'พิมพ์ CD');
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

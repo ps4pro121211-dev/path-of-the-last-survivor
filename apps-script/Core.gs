@@ -39,7 +39,7 @@ var DEFAULT_DEPARTMENTS = [
   { code: 'CUT', name: 'ตัด', order: 7, kind: 'general', subtypes: 'ตัดกระดาษเข้าเครื่อง,ตัดก่อนพับ,ตัดปลิวงานสำเร็จ', unit: 'แผ่น', sigLabel: '', keywords: 'ตัด,ตัดเจียน', color: '#65a30d', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 6 },
   { code: 'LAM', name: 'เคลือบ', order: 8, kind: 'general', subtypes: 'เคลือบ PVC,เคลือบ Waterbase', unit: 'แผ่น', sigLabel: '', keywords: 'เคลือบ,ลามิเนต,laminate,pvc,waterbase', color: '#0d9488', division: 'ฝ่ายหลังพิมพ์', headcount: 2 },
   { code: 'FLD', name: 'พับ', order: 9, kind: 'fold', subtypes: 'เครื่องพับ 1,เครื่องพับ 2,เครื่องพับ 3,เครื่องพับฉลากยา', unit: 'แผ่น', sigLabel: 'ยกพับ', keywords: 'พับ', color: '#ca8a04', division: 'ฝ่ายหลังพิมพ์', headcount: 9 },
-  { code: 'HND', name: 'ทำมือ', order: 10, kind: 'general', subtypes: 'นับงานก่อนตัด,ทำมือ (ก่อนเข้าเล่ม),ทำมือ (ปกติ),ทำมือ', unit: 'ชิ้น', sigLabel: '', keywords: 'ทำมือ,นับงาน,เก็บชุด,ติดเทป,sticker,ใส่ถุง,แพ็คโหล', color: '#a16207', division: 'ฝ่ายหลังพิมพ์', headcount: 9 },
+  { code: 'HND', name: 'ทำมือ', order: 10, kind: 'general', subtypes: 'นับงานก่อนตัด,ทำมือ (ก่อนเข้าเล่ม),ทำมือ (ปกติ),ทำมือ,ทำมือ: เก็บชุด,ทำมือ: กาวหัว,ทำมือ: กรีด,ทำมือ: เข้าหัว,ทำมือ: ติดเทป,ทำมือ: ติด sticker,ทำมือ: ใส่ถุง,ทำมือ: แพ็คโหล', unit: 'ชิ้น', sigLabel: '', keywords: 'ทำมือ,นับงาน,เก็บชุด,ติดเทป,sticker,ใส่ถุง,แพ็คโหล', color: '#a16207', division: 'ฝ่ายหลังพิมพ์', headcount: 9 },
   { code: 'BND', name: 'เข้าเล่ม', order: 11, kind: 'general', subtypes: 'เก็บเล่มเครื่อง,เก็บเล่มมือ,ไสกาวใหญ่,ไสกาว 4 หัว,ตัด 3 ด้าน,เย็บมุงหลังคาเครื่อง,เย็บมุงหลังคา manual', unit: 'เล่ม', sigLabel: '', keywords: 'เข้าเล่ม,ไสกาว,เย็บมุงหลังคา,เย็บลวด,เย็บ,เก็บเล่ม', color: '#9333ea', division: 'ฝ่ายหลังพิมพ์', headcount: 14 },
   { code: 'HCV', name: 'ปกแข็ง', order: 12, kind: 'general', subtypes: 'เย็บกี่,ปกแข็ง,หุ้มฐานปฏิทิน,เจาะรูเข้าห่วง', unit: 'เล่ม', sigLabel: '', keywords: 'ปกแข็ง,เย็บกี่,ห่วง,ปฏิทิน', color: '#be123c', division: 'ฝ่ายหลังพิมพ์', headcount: 7 },
   { code: 'DIE', name: 'ไดคัท-ปั๊ม', order: 13, kind: 'general', subtypes: 'Auto ไดคัท+ปั๊มนูน,ปั๊มนูน manual 1,ไดคัท manual 1,ไดคัท manual 2,ไดคัท manual 3,แกะชิ้นงาน,เครื่องแกะไดคัท,ปะกาว', unit: 'ชิ้น', sigLabel: '', keywords: 'ไดคัท,die cut,diecut,ปะกาว,ปั๊ม,แกะชิ้นงาน', color: '#4f46e5', division: 'ฝ่ายหลังพิมพ์', headcount: 11 },
@@ -87,11 +87,19 @@ var DEFAULT_MACHINES = [
   ['เครื่องพับ 1', 'FLD', 'P15', 'ใบ', 'หน่วย/ชม.', 12000, 0.5, '', 2, 22.5, 0, 'เครื่องพับ 2, เครื่องพับ 3', 'ขนาด 10x10 – 31x43 นิ้ว · กระดาษ 48–157 แกรม'],
   ['เครื่องพับ 2', 'FLD', 'P16', 'ใบ', 'หน่วย/ชม.', 8000, 0.5, '', 2, 22.5, 0, 'เครื่องพับ 1, เครื่องพับ 3', 'ขนาด 10x10 – 31x43 นิ้ว · กระดาษ 48–157 แกรม'],
   ['เครื่องพับ 3', 'FLD', 'P17', 'ใบ', 'หน่วย/ชม.', 6500, 0.5, '', 2, 22.5, 0, 'เครื่องพับ 1, เครื่องพับ 2', 'ขนาด 10x10 – 31x43 นิ้ว · กระดาษ 48–157 แกรม'],
-  ['เครื่องพับฉลากยา', 'FLD', 'P18', 'ใบ', 'หน่วย/ชม.', 20000, 0.5, '', 4, 22.5, 0, '', 'พับพิเศษ 8,000 ใบ/ชม.'],
+  ['เครื่องพับฉลากยา', 'FLD', 'P18', 'ใบ', 'หน่วย/ชม.', 20000, 0.5, '', 4, 22.5, 0, '', 'ใช้ 4 คน · พับพิเศษ (P52) 8,000 ใบ/ชม. 2 คน'],
   ['นับงานก่อนตัด', 'HND', 'P13', 'ใบ', 'วินาที/หน่วย', 0.4, '', '', '', 14.5, 0, '', '2 วินาที ต่อ 5 ใบ + เผื่อ 30 นาที'],
   ['ทำมือ (ก่อนเข้าเล่ม)', 'HND', '', 'ตามงานย่อย', 'ตามงานย่อย', '', '', '', '', 14.5, 0, '', ''],
   ['ทำมือ (ปกติ)', 'HND', '', 'ตามงานย่อย', 'ตามงานย่อย', '', '', '', '', 14.5, 0, '', ''],
-  ['ทำมือ', 'HND', 'P35', 'ตามงานย่อย', 'ตามงานย่อย', '', '', '', '', 14.5, 0, '', 'เก็บชุด 100 เล่ม/ชม. · กาวหัว/กรีด 500 ชุด/ชม. · เข้าหัว 350/ชม. · ติดเทป/sticker/ใส่ถุง 10 วิ/ชิ้น · แพ็คโหล 30 โหล/ชม. (ต่อคน)'],
+  ['ทำมือ', 'HND', 'P35', 'ตามงานย่อย', 'ตามงานย่อย', '', '', '', '', 14.5, 0, '', 'คิดเวลาจากงานย่อย (ทำมือ: ...) · กลุ่มเดียวกันแบ่งคนทำพร้อมกันได้ · ต่างกลุ่มทำต่อกัน'],
+  ['ทำมือ: เก็บชุด', 'HND', 'P54', 'เล่ม', 'หน่วย/ชม.', 100, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 1'],
+  ['ทำมือ: กาวหัว', 'HND', 'P55', 'ชุด', 'หน่วย/ชม.', 500, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 2'],
+  ['ทำมือ: กรีด', 'HND', 'P56', 'ชุด', 'หน่วย/ชม.', 500, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 2'],
+  ['ทำมือ: เข้าหัว', 'HND', 'P57', 'ชิ้น', 'หน่วย/ชม.', 350, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 2'],
+  ['ทำมือ: ติดเทป', 'HND', 'P58', 'ชิ้น', 'วินาที/หน่วย', 10, '', '', 1, 14.5, 0, '', 'วินาทีต่อชิ้นต่อคน · กลุ่มงาน 3'],
+  ['ทำมือ: ติด sticker', 'HND', 'P59', 'ชิ้น', 'วินาที/หน่วย', 10, '', '', 1, 14.5, 0, '', 'วินาทีต่อชิ้นต่อคน · กลุ่มงาน 3'],
+  ['ทำมือ: ใส่ถุง', 'HND', 'P60', 'ชิ้น', 'วินาที/หน่วย', 10, '', '', 1, 14.5, 0, '', 'วินาทีต่อชิ้นต่อคน · กลุ่มงาน 3'],
+  ['ทำมือ: แพ็คโหล', 'HND', 'P61', 'โหล', 'หน่วย/ชม.', 30, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 3 (ยอด ÷ 12 = จำนวนโหล)'],
   ['เก็บเล่มเครื่อง', 'BND', 'P19', 'ชุด (20 ยก)', 'หน่วย/ชม.', 500, 0.3333, '', 3, 14.5, 0, '', 'รอบ = จำนวนยก ÷ 20 (ปัดขึ้น)'],
   ['เก็บเล่มมือ', 'BND', 'P20', 'เล่ม', 'หน่วย/ชม.', 200, '', '', '', 14.5, 0, '', ''],
   ['ไสกาวใหญ่', 'BND', 'P21', 'เล่ม', 'หน่วย/ชม.', 2000, 0.5, '', 4, 14.5, 0, 'ไสกาว 4 หัว', ''],
@@ -99,7 +107,7 @@ var DEFAULT_MACHINES = [
   ['ตัด 3 ด้าน', 'BND', 'P23', 'ครั้งตัด', 'วินาที/ครั้งตัด', 15, 0.5, '', 4, 14.5, 0, '', ''],
   ['เย็บมุงหลังคาเครื่อง', 'BND', 'P25', 'เล่ม', 'หน่วย/ชม.', 1500, 0.3333, '', 6, 14.5, 0, '', 'ใช้ 6 คน'],
   ['เย็บมุงหลังคา manual', 'BND', 'P51', 'เล่ม', 'หน่วย/ชม.', 1800, '', '', 2, 14.5, 0, '', '2 คน = 1,800 เล่ม/ชม. · 1 คน = 1,500'],
-  ['เย็บกี่', 'HCV', 'P24', 'เล่ม', 'หน่วย/ชม.', 100, 0.3333, '', '', 14.5, 0, '', '1–9 ยก/เล่ม = 100 เล่ม/ชม. · 10 ยกขึ้นไป 90'],
+  ['เย็บกี่', 'HCV', 'P24', 'เล่ม', 'หน่วย/ชม.', 100, 0.3333, '', '', 14.5, 0, '', '1–9 ยก/เล่ม = 100 เล่ม/ชม. · 10 ยกขึ้นไป (P53) 90 เล่ม/ชม.'],
   ['ปกแข็ง', 'HCV', 'P26', 'เล่ม', 'หน่วย/ชม.', 30, 0.3333, '', '', 14.5, 0, '', 'รวม ติดปลิว เข้ากาวข้าง ติดคิ้ว ติดริบบิ้น มัดปก'],
   ['หุ้มฐานปฏิทิน', 'HCV', 'P48', 'ชิ้น', 'หน่วย/ชม.', 500, 0.3333, '', '', 14.5, 0, '', 'หุ้มฐานก่อนเข้าห่วง'],
   ['เจาะรูเข้าห่วง', 'HCV', 'P27', 'เล่ม', 'หน่วย/วัน', 6000, 0.5, '', '', 14.5, 0, '', ''],
@@ -119,6 +127,25 @@ var DEFAULT_MACHINES = [
   ['ชริ้งค์ฟิล์ม', 'PCK', 'P49', 'ชิ้น', 'หน่วย/ชม.', 400, 0.3333, '', '', 14.5, 0, '', ''],
   ['แพ็คกิ้ง', 'PCK', 'P37', 'ห่อ', 'หน่วย/ชม.', 25, '', '', '', 14.5, 0, '', '25 ห่อ/ชม./คน']
 ];
+/** ค่าเริ่มต้นแผนกรุ่นก่อน — ใช้ตอนอัปเกรดระบบเดิม: ช่องที่ยังเป็นค่าเดิมจะถูกเปลี่ยนเป็นค่าตามโรงงาน (ช่องที่ผู้ใช้แก้เองไม่ถูกแตะ) */
+var OLD_DEFAULT_DEPARTMENTS = {
+  PUR: { name: 'จัดซื้อ', order: 2, subtypes: 'สั่งกระดาษ,สั่งวัสดุอื่นๆ', keywords: 'กระดาษ,รีม,สั่งซื้อ' },
+  GRA: { name: 'กราฟฟิค', order: 3, subtypes: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า' },
+  ODM: { name: 'ออดิมา', order: 4, subtypes: '', keywords: 'ออดิมา,ปรู๊ฟ,proof,ดิจิตอล' },
+  PLT: { name: 'เพลท', order: 4, subtypes: '', keywords: 'เพลท,เพลต,plate,ctp' },
+  PRN: { name: 'พิมพ์', order: 6, subtypes: 'เครื่องพิมพ์ 1,เครื่องพิมพ์ 2,เครื่องพิมพ์ 3,เครื่องพิมพ์ 4,เครื่องพิมพ์ 5', keywords: 'พิมพ์,4 สี,สี่สี,offset' },
+  CUT: { name: 'ตัด', order: 7, subtypes: 'ตัดเข้าเครื่อง,ตัดงานสำเร็จ,อื่นๆ', keywords: 'ตัด,ตัดเจียน' },
+  FLD: { name: 'พับ', order: 8, subtypes: '', keywords: 'พับ' },
+  BND: { name: 'เข้าเล่ม', order: 9, subtypes: 'ไสกาว,เย็บ', keywords: 'เข้าเล่ม,ไสกาว,เย็บมุงหลังคา,เย็บลวด,เย็บ' },
+  HCV: { name: 'ปกแข็ง', order: 10, subtypes: 'เย็บกี่หุ้มปกแข็ง,จั่วปัง,เข้าห่วง', keywords: 'ปกแข็ง,เย็บกี่,จั่วปัง,ห่วง' },
+  LAM: { name: 'เคลือบ', order: 11, subtypes: 'ลามิเนต,PVC,งานทำมือ,งานนับ', keywords: 'เคลือบ,ลามิเนต,laminate,pvc,ทำมือ,นับ' },
+  DIE: { name: 'ไดคัท', order: 12, subtypes: 'ปะกาว,ปั๊มแมนนวล,ปั๊มออโต้', keywords: 'ไดคัท,die cut,diecut,ปะกาว,ปั๊ม' },
+  QC: { name: 'QC ตรวจสอบ', order: 13, subtypes: '', keywords: 'qc,ตรวจสอบคุณภาพ' },
+  PCK: { name: 'แพ็ค', order: 14, subtypes: '', unit: 'กล่อง', keywords: 'แพ็ค,แพค,บรรจุ,ห่อ' },
+  OTH: { name: 'อื่นๆ', order: 15, subtypes: '', keywords: '' }
+};
+/** รุ่นข้อมูลเครื่องจักร — เพิ่มเลขเมื่อแก้ DEFAULT_MACHINES / DEFAULT_DEPARTMENTS เพื่อให้ระบบเดิมอัปเดตเอง */
+var FACTORY_VERSION = '2';
 var MACHINE_COLS = ['machine', 'dept', 'pcode', 'unit', 'method', 'rate', 'setupHrs', 'minDays', 'minPeople', 'hrsPerDay', 'pmHrs', 'substitutes', 'note'];
 
 /** ป้ายข้อความที่ใช้ค้นหาข้อมูลในใบสั่ง (PDF) — แก้ไขได้ในหน้า "ตั้งค่าการอ่าน PDF" */
@@ -185,6 +212,7 @@ function createCore(store) {
       });
       if (store.read('Machines').length === 0) replaceAll('Machines', defaultMachines());
     }
+    migrateFactory();
     if (store.read('Users').length === 0) {
       var salt = store.uuid();
       store.insert('Users', {
@@ -194,6 +222,53 @@ function createCore(store) {
     }
   }
 
+
+  function splitList(v) { return str(v).split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  /** ชื่อเครื่องที่ระบบรู้จัก (ค่าเริ่มต้นรุ่นเก่า + ค่าตามโรงงาน + ที่นำเข้าไว้) — ตัวที่ไม่อยู่ในนี้ถือว่าผู้ใช้เพิ่มเอง จะเก็บไว้ */
+  function knownSubtypes() {
+    var k = {};
+    Object.keys(OLD_DEFAULT_DEPARTMENTS).forEach(function (c) { splitList(OLD_DEFAULT_DEPARTMENTS[c].subtypes).forEach(function (x) { k[x] = 1; }); });
+    DEFAULT_MACHINES.forEach(function (m) { k[m[0]] = 1; });
+    store.read('Machines').forEach(function (m) { if (str(m.machine)) k[str(m.machine)] = 1; });
+    return k;
+  }
+  /** ตัวเลือกเครื่องของแผนก = เครื่องตามไฟล์โรงงาน (ชื่อใหม่) + ตัวที่ผู้ใช้เพิ่มเอง */
+  function mergeSubtypes(current, machinesOfDept, known) {
+    var out = machinesOfDept.slice();
+    splitList(current).forEach(function (x) { if (!known[x] && out.indexOf(x) < 0) out.push(x); });
+    return out.join(',');
+  }
+  /**
+   * อัปเกรดระบบที่ติดตั้งไว้ก่อน: เพิ่มแผนก/เครื่องจักรที่ยังไม่มี, เปลี่ยนชื่อเครื่องเป็นชื่อตามโรงงาน
+   * (ทำครั้งเดียวต่อรุ่น FACTORY_VERSION — ระบบที่เคยนำเข้าจากชีตแล้วจะไม่ถูกแทนด้วยค่ามาตรฐาน)
+   */
+  function migrateFactory() {
+    var ver = '';
+    store.read('Settings').forEach(function (r) { if (r.key === 'factoryVersion') ver = str(r.value); });
+    if (ver === FACTORY_VERSION) return;
+    var fromSheet = store.read('Settings').some(function (r) { return r.key === 'factorySheetId' && str(r.value); });
+    var known = knownSubtypes(), existing = byKey(store.read('Departments'), 'code');
+    var mByDept = {};
+    var mlist = fromSheet && store.read('Machines').length ? machines() : defaultMachines();
+    mlist.forEach(function (m) { (mByDept[m.dept] = mByDept[m.dept] || []).push(m.machine); });
+    DEFAULT_DEPARTMENTS.forEach(function (d) {
+      var cur = existing[d.code];
+      if (!cur) { var o = pick(d, SCHEMA.Departments); o.subtypes = (mByDept[d.code] || []).join(','); o.active = 'TRUE'; store.insert('Departments', o); return; }
+      var old = OLD_DEFAULT_DEPARTMENTS[d.code] || {}, p = {};
+      ['name', 'keywords', 'unit'].forEach(function (k) { if (old[k] !== undefined && str(cur[k]) === str(old[k]) && str(d[k]) !== str(old[k])) p[k] = d[k]; });
+      if (old.order !== undefined && num(cur.order) === old.order) p.order = d.order;
+      if (!str(cur.division) && d.division) p.division = d.division;
+      if (!str(cur.headcount) && d.headcount !== '') p.headcount = d.headcount;
+      var subs = mergeSubtypes(cur.subtypes, mByDept[d.code] || [], known);
+      if (subs !== str(cur.subtypes)) p.subtypes = subs;
+      if (Object.keys(p).length) store.update('Departments', 'code', d.code, p);
+    });
+    if (!fromSheet || !store.read('Machines').length) replaceAll('Machines', mlist.map(function (m) {
+      var o = {}; SCHEMA.Machines.forEach(function (k) { o[k] = m[k] === undefined ? '' : m[k]; }); o.active = 'TRUE'; return o;
+    }));
+    if (store.read('Settings').some(function (r) { return r.key === 'factoryVersion'; })) store.update('Settings', 'key', 'factoryVersion', { value: FACTORY_VERSION });
+    else store.insert('Settings', { key: 'factoryVersion', value: FACTORY_VERSION });
+  }
 
   /** เขียนทับทั้งตาราง (ใช้ตอนนำเข้าข้อมูลจำนวนมาก) */
   function replaceAll(table, rows) {
@@ -374,6 +449,7 @@ function createCore(store) {
 
   api.bootstrap = function (token) {
     var u = auth(token);
+    ensureSeed();
     var ai = aiConfig();
     var planning = u.role === 'admin' ? store.read('Jobs').filter(function (j) { return j.status === 'planning'; }).length : 0;
     return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount() };
@@ -506,11 +582,12 @@ function createCore(store) {
       var o = pick(d, SCHEMA.Departments); o.active = 'TRUE'; store.insert('Departments', o); existing[c] = o;
     });
     // เครื่องจักรของแต่ละแผนก = ตัวเลือก "เครื่อง/ประเภทงาน" ของแผนกนั้น
-    var subs = {};
+    var subs = {}, known = knownSubtypes();
     data.machines.forEach(function (m) { (subs[m.dept] = subs[m.dept] || []).push(m.machine); });
     Object.keys(existing).forEach(function (c) {
       var p = {};
-      if (subs[c]) p.subtypes = subs[c].join(',');
+      var ns = mergeSubtypes(existing[c].subtypes, subs[c] || [], known);
+      if (ns !== str(existing[c].subtypes)) p.subtypes = ns;
       if (data.headcount && data.headcount[c] !== undefined) p.headcount = data.headcount[c];
       if (data.division && data.division[c]) p.division = data.division[c];
       if (data.names && data.names[c] && c !== 'PPC' && c !== 'PUR') p.name = data.names[c] === 'คุณภาพ' ? 'คุณภาพ (QC)' : data.names[c];
@@ -550,6 +627,8 @@ function createCore(store) {
     return factoryInfo();
   };
 
+  function J2(a, b) { return [str(a), str(b)].filter(Boolean).join(' · '); }
+  function fmtRateTxt(p) { return str(p.rate).replace(/\.$/, '') + ' ' + str(p.unit) + (p.method === 'หน่วย/ชม.' ? '/ชม.' : ' (' + str(p.method) + ')'); }
   /** แปลงตาราง 2 มิติจากชีต -> หาแถวหัวตาราง แล้วคืนฟังก์ชันอ่านค่าตามชื่อคอลัมน์ */
   function sheetTable(values, must) {
     values = values || [];
@@ -597,7 +676,19 @@ function createCore(store) {
     if (setT) setT.rows.forEach(function (r) {
       addM(setT.get(r, 'ขั้นตอน / เครื่อง'), setT.get(r, 'แผนก'), { hrs: setT.get(r, 'กำลัง ชม./วัน ปกติ'), pm: setT.get(r, 'ชม. PM'), sub: setT.get(r, 'เครื่องทดแทน') });
     });
-    else Object.keys(proc).forEach(function (k) { if (!/ไม่ใช่ขั้นตอนแยก/.test(proc[k].note) && !/^ทำมือ:/.test(k)) addM(k, proc[k].dept, {}); });
+    // ขั้นตอนที่มีในแท็บกระบวนการผลิตแต่ไม่อยู่ในตั้งค่าเครื่อง (เช่น งานย่อย "ทำมือ: ...") -> เพิ่มเข้าไปด้วย
+    // ส่วนอัตราพิเศษ "(ไม่ใช่ขั้นตอนแยก)" เช่น เย็บกี่ (10 ยกขึ้นไป) -> ต่อท้ายหมายเหตุของเครื่องหลัก
+    Object.keys(proc).forEach(function (k) {
+      if (seenM[k]) return;
+      var pr = proc[k];
+      if (/ไม่ใช่ขั้นตอนแยก/.test(pr.note)) {
+        var base = k.replace(/\s*\(.*\)\s*$/, '');
+        var parent = list.filter(function (m) { return m.machine === base; })[0];
+        if (parent) parent.note = J2(parent.note, k + ' ' + (pr.rate ? fmtRateTxt(pr) : ''));
+        return;
+      }
+      addM(k, pr.dept, {});
+    });
     // 2) กำลังคนตามแผน
     var hcT = sheetTable(read('กำลังคน'), ['แผนก', 'คนในแผนก']), lastDiv = '';
     if (hcT) hcT.rows.forEach(function (r) {

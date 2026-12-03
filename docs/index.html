@@ -8,12 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--pri:#1e40af;--pri2:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--info:#2563eb;--r:12px}
+:root{--bg:#eef2f7;--card:#fff;--ink:#0f172a;--mute:#475569;--line:#e2e8f0;--pri:#1e3a8a;--pri2:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#dc2626;--info:#1d4ed8;--r:12px;--c-ready:#d97706;--c-prog:#1d4ed8;--c-up:#64748b;--c-done:#15803d}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px}
 a{color:var(--pri2)}
 button,input,select,textarea{font:inherit}
-.topbar{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.topbar{position:sticky;top:0;z-index:20;background-color:var(--pri);background-image:linear-gradient(rgba(15,23,42,.18),rgba(15,23,42,.18));color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .topbar h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .who{font-size:13px;opacity:.9;text-align:right;line-height:1.2}
 .topbar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer}
@@ -37,13 +37,14 @@ textarea{resize:vertical;min-height:38px}
 input:focus,select:focus,textarea:focus{outline:2px solid #93c5fd;border-color:var(--pri2)}
 .btn{text-decoration:none;display:inline-block;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;background:#e2e8f0;color:var(--ink);font-weight:600;white-space:nowrap}
 .btn.pri{background:var(--pri2);color:#fff}.btn.ok{background:var(--ok);color:#fff}.btn.bad{background:var(--bad);color:#fff}.btn.warn{background:var(--warn);color:#fff}
-.btn.sm{padding:5px 9px;font-size:13px}.btn.ghost{background:transparent;border:1px solid #cbd5e1}
+.btn.sm{padding:5px 9px;font-size:13px}.btn.pri:hover,.btn.ok:hover,.btn.warn:hover,.btn.bad:hover{filter:brightness(1.1)}.btn.ghost{background:transparent;border:1px solid #cbd5e1}
 .btn:disabled{opacity:.5;cursor:default}
 .muted{color:var(--mute);font-size:13px}
-.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
-.st-done{background:#dcfce7;color:#166534}.st-in_progress{background:#dbeafe;color:#1e40af}.st-ready{background:#fef3c7;color:#92400e}
-.st-upcoming{background:#f1f5f9;color:#475569}.st-skipped{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
-.st-active{background:#dbeafe;color:#1e40af}.st-completed{background:#dcfce7;color:#166534}.st-hold{background:#fef3c7;color:#92400e}.st-cancelled{background:#fee2e2;color:#991b1b}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap;border:1px solid transparent}
+.pill.st-done::before,.pill.st-in_progress::before,.pill.st-ready::before,.pill.st-upcoming::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.st-done{background:#dcfce7;color:#14532d;border-color:#86efac}.st-in_progress{background:#dbeafe;color:#1e3a8a;border-color:#93c5fd}.st-ready{background:#fef3c7;color:#78350f;border-color:#fcd34d}
+.st-upcoming{background:#f8fafc;color:#475569;border:1px dashed #94a3b8}.st-skipped{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
+.st-active{background:#dbeafe;color:#1e3a8a}.st-completed{background:#dcfce7;color:#166534}.st-hold{background:#fef3c7;color:#92400e}.st-cancelled{background:#fee2e2;color:#991b1b}
 .route{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .route .arrow{color:#cbd5e1;font-size:11px}
 .due{font-weight:700}.due.late{color:var(--bad)}.due.soon{color:var(--warn)}
@@ -56,7 +57,15 @@ th{color:var(--mute);font-weight:600;font-size:13px;background:#f8fafc}
 .tabs button.on{background:var(--pri2);color:#fff}
 .tabs .cnt{display:inline-block;margin-left:6px;background:rgba(0,0,0,.08);border-radius:999px;padding:0 7px}
 .tabs button.on .cnt{background:rgba(255,255,255,.25)}
-.jobcard{border-left:5px solid var(--pri2)}
+.jobcard{border-left:6px solid var(--pri2)}
+.jobcard.sg-ready{border-left-color:var(--c-ready);background:linear-gradient(90deg,#fffbeb,#fff 140px)}
+.jobcard.sg-in_progress{border-left-color:var(--c-prog);background:linear-gradient(90deg,#eff6ff,#fff 140px)}
+.jobcard.sg-upcoming{border-left-color:#94a3b8}.jobcard.sg-done{border-left-color:var(--c-done);opacity:.92}
+tr.sg-in_progress td{background:#f5f9ff}tr.sg-ready td{background:#fffbeb}tr.sg-done td{background:#fbfefc}
+tr.sg-in_progress td:first-child{box-shadow:inset 4px 0 var(--c-prog)}tr.sg-ready td:first-child{box-shadow:inset 4px 0 var(--c-ready)}tr.sg-done td:first-child{box-shadow:inset 4px 0 var(--c-done)}
+.qbox{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:8px 0 2px}
+.qbox .qg{color:var(--ok);font-size:18px;font-weight:700}.qbox .qw{color:var(--bad);font-size:16px;font-weight:700}.qbox .qs{color:var(--ink);font-weight:700}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}
 .jobcard .title{font-weight:700;font-size:16px}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 12px;margin:8px 0}
 .kv div{font-size:13px}.kv b{display:block;font-size:12px;color:var(--mute);font-weight:600}
@@ -134,7 +143,7 @@ body.tv .monitor{border-radius:0;min-height:100vh;margin:0}
 .logi .row{gap:6px}
 .itemsEd{margin-top:8px}.itemsEd table input{padding:6px;font-size:14px}
 .prog{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:4px}
-.prog i{display:block;height:100%;background:var(--ok)}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#22c55e)}
 .detail{white-space:pre-wrap;background:#f8fafc;border-radius:8px;padding:8px;font-size:14px;margin:6px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .tile{background:#fff;border-radius:var(--r);padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer;border-top:4px solid #ccc}
@@ -173,13 +182,15 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
 .chat-sugg{display:block;width:100%;text-align:left;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:10px;padding:8px 10px;margin:5px 0;cursor:pointer;font-size:14px}
 .chat-in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
 @media(max-width:640px){.chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:85vh;max-height:85vh;border-radius:16px 16px 0 0}.chat-fab span{display:none}}
-.deptHero{background:var(--dc);color:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.deptHero{background:linear-gradient(rgba(15,23,42,.22),rgba(15,23,42,.22)),var(--dc);color:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .deptHero h2{margin:2px 0;font-size:26px}.deptHero .dh-sub{opacity:.85;font-size:13px}
 .deptHero .btn{background:rgba(255,255,255,.2);color:#fff}
 .dh-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
 .dh-stats button{border:0;border-radius:10px;padding:10px 6px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .dh-stats button b{font-size:24px;line-height:1}.dh-stats button span{font-size:12px;opacity:.95}
-.dh-stats button.on{background:#fff;color:var(--dc)}
+.dh-stats button{border-bottom:4px solid transparent}.dh-stats button.k-ready{border-bottom-color:#fcd34d}.dh-stats button.k-in_progress{border-bottom-color:#93c5fd}.dh-stats button.k-upcoming{border-bottom-color:#cbd5e1}.dh-stats button.k-done{border-bottom-color:#86efac}
+.dh-stats button.on{background:#fff;color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.2)}.dh-stats button.on.k-ready b{color:var(--c-ready)}.dh-stats button.on.k-in_progress b{color:var(--c-prog)}.dh-stats button.on.k-done b{color:var(--c-done)}
+.dh-stats button span{line-height:1.25;text-align:center}
 .dh-warn{margin-top:10px;background:rgba(0,0,0,.18);border-radius:8px;padding:6px 10px;font-size:13px}
 .chips{display:flex;gap:6px;overflow-x:auto;max-width:100%}
 .chips button{flex:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
@@ -642,8 +653,10 @@ function createCore(store) {
       var items = normItems(s.items);
       if (s.stepId && existing[s.stepId]) {
         // เก็บยอดที่บันทึกไว้แล้วของรายการย่อยเดิม (จับคู่ด้วยชื่อ)
-        var old = byKey(normItems(existing[s.stepId].items), 'name');
-        items.forEach(function (it) { var o = old[it.name]; if (o) { it.good = o.good; it.waste = o.waste; it.done = o.done; } else { it.good = 0; it.waste = 0; it.done = false; } });
+        // ชื่อซ้ำกันได้ (เช่น 2 ยกชื่อเดียวกัน) -> จับคู่ตามลำดับที่พบ
+        var old = {};
+        normItems(existing[s.stepId].items).forEach(function (o) { (old[o.name] = old[o.name] || []).push(o); });
+        items.forEach(function (it) { var o = old[it.name] && old[it.name].shift(); if (o) { it.good = o.good; it.waste = o.waste; it.done = o.done; } else { it.good = 0; it.waste = 0; it.done = false; } });
       } else {
         items.forEach(function (it) { it.good = 0; it.waste = 0; it.done = false; });
       }
@@ -740,6 +753,11 @@ function createCore(store) {
     if (s.stage === 'upcoming' && user.role !== 'admin') fail('ยังไม่พร้อมผลิต — รอ: ' + s.waitingFor.join(', '));
     if (s.stage === 'done' && user.role !== 'admin') fail('ขั้นตอนนี้ปิดแล้ว');
     var good = num(data.good), waste = num(data.waste), sigs = num(data.sigs);
+    // ยอดติดลบ (แก้ยอดที่บันทึกผิด) ทำได้เฉพาะ admin/PPC และยอดสะสมต้องไม่ต่ำกว่า 0
+    var negs = [good, waste, sigs].concat((Array.isArray(data.items) ? data.items : []).reduce(function (a, r) { return a.concat([num(r.good), num(r.waste)]); }, []));
+    if (negs.some(function (v) { return v < 0; })) {
+      if (user.role !== 'admin') fail('ยอดต้องไม่ติดลบ — ถ้าบันทึกผิด แจ้ง PPC ให้แก้ไข');
+    }
     var patch = { updatedAt: nowIso() };
     var itemLogs = [];
     if (s.items.length && Array.isArray(data.items)) {
@@ -748,7 +766,7 @@ function createCore(store) {
       data.items.forEach(function (r) {
         var it = s.items[num(r.i)];
         if (!it) return;
-        var g = num(r.good), w = num(r.waste);
+        var g = Math.max(num(r.good), -it.good), w = Math.max(num(r.waste), -it.waste);
         var wasDone = it.done;
         it.good += g; it.waste += w;
         if (r.done !== undefined) it.done = r.done === true || r.done === 'true';
@@ -763,6 +781,7 @@ function createCore(store) {
       if (!itemLogs.length && !str(data.note) && !data.complete) fail('กรุณากรอกยอด');
     } else {
       if (!good && !waste && !sigs && !str(data.note) && !data.complete) fail('กรุณากรอกยอด');
+      good = Math.max(good, -s.goodQty); waste = Math.max(waste, -s.wasteQty); sigs = Math.max(sigs, -s.doneSigs);
       patch.goodQty = s.goodQty + good; patch.wasteQty = s.wasteQty + waste; patch.doneSigs = s.doneSigs + sigs;
     }
     if (s.stage === 'ready') { patch.status = 'in_progress'; patch.assignee = user.username; patch.startedAt = nowIso(); }
@@ -1301,17 +1320,18 @@ function dueHtml(iso, completed) {
 function pill(stage, txt) { return '<span class="pill st-' + stage + '">' + esc(txt || STAGE[stage] || JOBST[stage] || stage) + '</span>'; }
 function routeHtml(steps) {
   if (!steps || !steps.length) return '<span class="muted">ยังไม่กำหนดขั้นตอน</span>';
-  var out = [], lastSeq = null;
+  var out = [], lastSeq = null, cnt = {};
+  steps.forEach(function (s) { cnt[s.dept] = (cnt[s.dept] || 0) + 1; });
   steps.forEach(function (s) {
     if (lastSeq !== null) out.push(s.seq === lastSeq ? '<span class="arrow">+</span>' : '<span class="arrow">▶</span>');
     lastSeq = s.seq;
     var d = dept(s.dept);
-    out.push('<span class="pill st-' + s.stage + '" title="' + esc(d.name + (s.subtype ? ' - ' + s.subtype : '') + ': ' + (STAGE[s.stage] || '')) + '"' + (s.me ? ' style="outline:2px solid ' + d.color + '"' : '') + '>' + s.seq + '. ' + esc(d.name) + '</span>');
+    out.push('<span class="pill st-' + s.stage + '" title="' + esc(d.name + (s.subtype ? ' - ' + s.subtype : '') + ': ' + (STAGE[s.stage] || '')) + '"' + (s.me ? ' style="outline:2px solid ' + d.color + '"' : '') + '>' + s.seq + '. ' + esc(d.name) + (cnt[s.dept] > 1 && s.subtype ? ' · ' + esc(s.subtype) : '') + '</span>');
   });
   return '<div class="route">' + out.join('') + '</div>';
 }
 function setSession(token, user) { S.token = token; S.user = user; store('pt_token', token); }
-function clearSession() { $('toast').innerHTML = ''; document.querySelector('.topbar').style.background = ''; S.queue = null; S.queueDept = null; S.token = null; S.user = null; S.ai = null; chat.msgs = []; store('pt_token', null); renderChrome(); renderChat(); }
+function clearSession() { $('toast').innerHTML = ''; document.querySelector('.topbar').style.backgroundColor = ''; S.queue = null; S.queueDept = null; S.token = null; S.user = null; S.ai = null; chat.msgs = []; store('pt_token', null); renderChrome(); renderChat(); }
 /** กล่องยืนยันในหน้าเว็บ (แทน confirm/prompt ของเบราว์เซอร์) */
 function ask(msg, opts) {
   opts = opts || {};
@@ -1363,7 +1383,7 @@ function route() {
 function renderChrome(parts) {
   var nav = $('nav');
   if (!S.user) { nav.style.display = 'none'; $('who').innerHTML = ''; $('logoutBtn').style.display = 'none'; return; }
-  document.querySelector('.topbar').style.background = isAdmin() ? '' : dept(S.user.dept).color;
+  document.querySelector('.topbar').style.backgroundColor = isAdmin() ? '' : dept(S.user.dept).color;
   $('who').innerHTML = esc(S.user.displayName) + '<br><span style="opacity:.8">' + esc(deptName(S.user.dept)) + (isAdmin() ? ' · admin' : '') + '</span>';
   $('logoutBtn').style.display = '';
   nav.style.display = 'flex';
@@ -1445,14 +1465,14 @@ function viewDashboard() {
       var c = counts[d.code] || {};
       return '<div class="tile" style="border-top-color:' + d.color + '" onclick="' + (isAdmin() ? 'go(\'#/dept/' + d.code + '\')' : '') + '">' +
         '<div class="n">' + esc(d.name) + '</div><div class="c">' +
-        (c.ready ? pill('ready', 'พร้อม ' + c.ready) : '') + (c.in_progress ? pill('in_progress', 'ผลิต ' + c.in_progress) : '') +
-        (c.upcoming ? pill('upcoming', 'จะมา ' + c.upcoming) : '') + (!c.ready && !c.in_progress && !c.upcoming ? '<span class="muted">ว่าง</span>' : '') +
+        (c.in_progress ? pill('in_progress', 'กำลังผลิต ' + c.in_progress) : '') + (c.ready ? pill('ready', 'รอดึง ' + c.ready) : '') +
+        (c.upcoming ? pill('upcoming', 'จะเข้ามา ' + c.upcoming) : '') + (!c.ready && !c.in_progress && !c.upcoming ? '<span class="muted">ว่าง</span>' : '') +
         '</div></div>';
     }).join('');
     $('view').innerHTML =
       '<div class="card"><div class="row"><h2 class="grow" style="margin:0">ภาระงานแต่ละแผนก</h2>' +
       (isAdmin() ? '<a class="btn pri" href="#/job/new">➕ เปิดงานใหม่จาก PDF</a><button class="btn ghost" onclick="seedDemo()">🧪 สร้างข้อมูลทดสอบ</button>' : '') +
-      '</div><div class="tiles" style="margin-top:12px">' + tiles + '</div></div>' +
+      '</div><div class="legend" style="margin-top:12px">' + pill('in_progress', 'กำลังผลิต') + pill('ready', 'พร้อมผลิต / รอดึงงาน') + pill('upcoming', 'งานที่จะเข้ามา') + pill('done', 'เสร็จแล้ว') + '</div><div class="tiles">' + tiles + '</div></div>' +
       '<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">รายการงาน</h2>' +
       '<input id="dq" placeholder="ค้นหา เลขที่งาน / ชื่องาน / ลูกค้า" style="max-width:300px" value="' + esc(dashFilter.q) + '" oninput="dashFilter.q=this.value;renderJobList()">' +
       '<select id="ds" style="max-width:180px" onchange="dashFilter.status=this.value;renderJobList()">' +
@@ -1495,7 +1515,7 @@ function viewJob(id) {
     var stepsHtml = j.steps.map(function (s) {
       var d = dept(s.dept);
       var pct = s.targetQty ? Math.min(100, Math.round(s.goodQty * 100 / s.targetQty)) : (s.stage === 'done' ? 100 : 0);
-      return '<tr><td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + '</td>' +
+      return '<tr class="sg-' + s.stage + '"><td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + '</td>' +
         '<td>' + pill(s.stage) + (s.stage === 'upcoming' ? '<div class="muted">รอ: ' + esc(s.waitingFor.map(deptName).join(', ')) + '</div>' : '') + (s.assignee ? '<div class="muted">โดย ' + esc(s.assignee) + '</div>' : '') + '</td>' +
         '<td style="min-width:180px">' + stepSpecHtml(s, d) + '</td>' +
         '<td style="min-width:150px">ดี <b>' + fmtN(s.goodQty) + '</b>' + (s.targetQty ? ' / ' + fmtN(s.targetQty) : '') + ' ' + esc(s.unit || d.unit) +
@@ -1558,6 +1578,7 @@ function reopenStep(id, jobId) { ask('เปิดขั้นตอนนี้
 /* ===================== เปิดงานใหม่ / แก้ไข (PPC) ===================== */
 function emptyJob() { return { jobId: '', jobNo: '', jobName: '', customer: '', openDate: new Date().toISOString().slice(0, 10), dueDate: '', qty: '', unit: '', size: '', pages: '', paper: '', colors: '', note: '', priority: '', rawText: '' }; }
 function viewJobEdit(id) {
+  S.openItems = {};
   if (!id) { S.draft = { job: emptyJob(), steps: [] }; return renderJobEdit(); }
   var seq = routeSeq;
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
@@ -2284,7 +2305,7 @@ function renderDept() {
     '<div class="deptHero" style="--dc:' + esc(d.color) + '"><div class="row"><div class="grow"><div class="dh-sub">หน้าทำงานแผนก</div><h2>' + esc(d.name) + '</h2>' +
     '<div class="dh-sub">' + (isAdmin() && S.user.dept !== code ? 'ดูในฐานะ PPC' : esc(S.user.displayName)) + '</div></div>' +
     '<button class="btn sm" onclick="viewDept(\'' + code + '\')">🔄 รีเฟรช</button></div>' +
-    '<div class="dh-stats">' + tabs.map(function (t) { return '<button class="' + (deptTab === t[0] ? 'on' : '') + '" onclick="deptTab=\'' + t[0] + '\';renderDept()"><b>' + groups[t[0]].length + '</b><span>' + t[2] + ' ' + t[1] + '</span></button>'; }).join('') + '</div>' +
+    '<div class="dh-stats">' + tabs.map(function (t) { return '<button class="k-' + t[0] + (deptTab === t[0] ? ' on' : '') + '" onclick="deptTab=\'' + t[0] + '\';renderDept()"><b>' + groups[t[0]].length + '</b><span>' + t[2] + ' ' + t[1] + '</span></button>'; }).join('') + '</div>' +
     (late ? '<div class="dh-warn">⚠️ มี ' + late + ' งานที่ใกล้ถึง/เลยกำหนดส่งลูกค้า (ภายใน 2 วัน)</div>' : '') + '</div>' +
     '<div class="row" style="margin-bottom:10px">' +
     (subs.length ? '<div class="chips"><button class="' + (!sub ? 'on' : '') + '" onclick="deptSub(\'' + code + '\',\'\');renderDept()">ทั้งหมด</button>' + subs.map(function (x) {
@@ -2304,7 +2325,7 @@ function queueCard(it, d) {
   else if (s.stage === 'in_progress') actions = '<button class="btn ok" onclick="openLog(\'' + s.stepId + '\')">📝 บันทึกยอดผลิต</button><button class="btn warn" onclick="openLog(\'' + s.stepId + '\',true)">✅ ปิดงาน ส่งต่อ</button>';
   else if (s.stage === 'done') actions = '<button class="btn sm" onclick="reopenStep(\'' + s.stepId + '\')">เปิดกลับมาแก้ไข</button>';
   else if (s.stage === 'upcoming') actions = '<span class="muted">รอ: <b>' + esc(s.waitingFor.map(deptName).join(', ')) + '</b></span>' + (isAdmin() ? '<button class="btn sm" onclick="startStep(\'' + s.stepId + '\')">บังคับเริ่ม (admin)</button>' : '');
-  return '<div class="card jobcard" style="border-left-color:' + d.color + '">' +
+  return '<div class="card jobcard sg-' + s.stage + '">' +
     '<div class="row"><div class="grow"><div class="title">' + esc(j.jobNo || '-') + ' · ' + esc(j.jobName) + (Number(j.priority) > 0 ? ' <span class="pill st-cancelled">ด่วน' + (Number(j.priority) > 1 ? 'มาก' : '') + '</span>' : '') + '</div>' +
     '<div class="muted">' + esc(j.customer) + '</div></div>' + pill(s.stage) + '</div>' +
     '<div class="kv"><div><b>กำหนดส่งลูกค้า</b>' + dueHtml(j.dueDate) + '</div><div><b>วันเปิดใบสั่ง</b>' + fmtDate(j.openDate) + '</div><div><b>จำนวนสั่ง</b>' + fmtN(j.qty) + ' ' + esc(j.unit) + '</div>' +
@@ -2313,9 +2334,9 @@ function queueCard(it, d) {
     '<div><b>ส่งต่อไป</b>' + (it.nextDepts.length ? esc(it.nextDepts.map(deptName).join(' + ')) : 'จบงาน') + '</div></div>' +
     stepSpecHtml(s, d) +
     (j.note ? '<div class="muted">📌 ' + esc(j.note) + '</div>' : '') +
-    '<div style="margin:8px 0"><b>ยอดดี ' + fmtN(s.goodQty) + '</b>' + (s.targetQty ? ' / ' + fmtN(s.targetQty) : '') + ' ' + esc(s.unit || d.unit) +
-    ' · <b style="color:var(--bad)">เสีย ' + fmtN(s.wasteQty) + '</b>' + (s.wasteAllow ? ' (เผื่อ ' + fmtN(s.wasteAllow) + ')' : '') +
-    (d.sigLabel || s.targetSigs ? ' · <b>' + esc(d.sigLabel || 'ยก') + ' ' + fmtN(s.doneSigs) + '</b>' + (s.targetSigs ? ' / ' + fmtN(s.targetSigs) + ' ยก' : '') : '') +
+    '<div style="margin:8px 0"><div class="qbox"><span>ยอดดี <span class="qg">' + fmtN(s.goodQty) + '</span>' + (s.targetQty ? ' / ' + fmtN(s.targetQty) : '') + ' ' + esc(s.unit || d.unit) + (s.targetQty ? ' <b>(' + pct + '%)</b>' : '') + '</span>' +
+    '<span>เสีย <span class="qw">' + fmtN(s.wasteQty) + '</span>' + (s.wasteAllow ? ' <span class="muted">(เผื่อ ' + fmtN(s.wasteAllow) + ')</span>' : '') + (s.wasteAllow && s.wasteQty > s.wasteAllow ? ' <span class="pill st-cancelled">เสียเกินเผื่อ</span>' : '') + '</span>' +
+    (d.sigLabel || s.targetSigs ? '<span>' + esc(d.sigLabel || 'ยก') + ' <span class="qs">' + fmtN(s.doneSigs) + (s.targetSigs ? ' / ' + fmtN(s.targetSigs) : '') + '</span> ยก</span>' : '') + '</div>' +
     (s.targetQty ? '<div class="prog"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
     (it.route && it.route.length ? '<details><summary>เส้นทางการผลิตของงานนี้</summary><div style="margin-top:6px">' + routeHtml(it.route) + '</div></details>' : '') +
     '<div class="row" style="margin-top:10px">' + actions + '<a class="btn ghost sm" href="#/job/' + j.jobId + '">ดูรายละเอียดงาน</a></div></div>';
@@ -2345,7 +2366,7 @@ function logItemsHtml(s, d) {
     s.items.map(function (it, i) {
       var u = it.unit || s.unit || d.unit || '';
       return '<div class="logi' + (it.done ? ' idone' : '') + '"><div class="row"><b class="grow">' + esc(it.name) + '</b><span class="muted">สะสม ดี ' + fmtN(it.good) + (it.target ? '/' + fmtN(it.target) : '') + ' ' + esc(u) + (noWaste ? '' : ' · เสีย ' + fmtN(it.waste) + (it.allow ? ' (เผื่อ ' + fmtN(it.allow) + ')' : '')) + '</span></div>' +
-        '<div class="row"><input id="li_g_' + i + '" type="number" inputmode="numeric" placeholder="ดี (' + esc(u) + ')" style="flex:1;min-width:90px" oninput="autoDone(' + i + ',' + (it.good || 0) + ',' + (it.target || 0) + ')">' +
+        '<div class="row"><input id="li_g_' + i + '" type="number"' + (isAdmin() ? '' : ' min="0"') + ' inputmode="numeric" placeholder="ดี (' + esc(u) + ')" style="flex:1;min-width:90px" oninput="autoDone(' + i + ',' + (it.good || 0) + ',' + (it.target || 0) + ')">' +
         (noWaste ? '' : '<input id="li_w_' + i + '" type="number" inputmode="numeric" placeholder="เสีย" style="flex:1;min-width:80px">') +
         '<label style="display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" id="li_d_' + i + '" style="width:auto"' + (it.done ? ' checked' : '') + '> เสร็จ</label></div></div>';
     }).join('');

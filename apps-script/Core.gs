@@ -436,8 +436,10 @@ function createCore(store) {
       var items = normItems(s.items);
       if (s.stepId && existing[s.stepId]) {
         // เก็บยอดที่บันทึกไว้แล้วของรายการย่อยเดิม (จับคู่ด้วยชื่อ)
-        var old = byKey(normItems(existing[s.stepId].items), 'name');
-        items.forEach(function (it) { var o = old[it.name]; if (o) { it.good = o.good; it.waste = o.waste; it.done = o.done; } else { it.good = 0; it.waste = 0; it.done = false; } });
+        // ชื่อซ้ำกันได้ (เช่น 2 ยกชื่อเดียวกัน) -> จับคู่ตามลำดับที่พบ
+        var old = {};
+        normItems(existing[s.stepId].items).forEach(function (o) { (old[o.name] = old[o.name] || []).push(o); });
+        items.forEach(function (it) { var o = old[it.name] && old[it.name].shift(); if (o) { it.good = o.good; it.waste = o.waste; it.done = o.done; } else { it.good = 0; it.waste = 0; it.done = false; } });
       } else {
         items.forEach(function (it) { it.good = 0; it.waste = 0; it.done = false; });
       }
@@ -534,6 +536,11 @@ function createCore(store) {
     if (s.stage === 'upcoming' && user.role !== 'admin') fail('ยังไม่พร้อมผลิต — รอ: ' + s.waitingFor.join(', '));
     if (s.stage === 'done' && user.role !== 'admin') fail('ขั้นตอนนี้ปิดแล้ว');
     var good = num(data.good), waste = num(data.waste), sigs = num(data.sigs);
+    // ยอดติดลบ (แก้ยอดที่บันทึกผิด) ทำได้เฉพาะ admin/PPC และยอดสะสมต้องไม่ต่ำกว่า 0
+    var negs = [good, waste, sigs].concat((Array.isArray(data.items) ? data.items : []).reduce(function (a, r) { return a.concat([num(r.good), num(r.waste)]); }, []));
+    if (negs.some(function (v) { return v < 0; })) {
+      if (user.role !== 'admin') fail('ยอดต้องไม่ติดลบ — ถ้าบันทึกผิด แจ้ง PPC ให้แก้ไข');
+    }
     var patch = { updatedAt: nowIso() };
     var itemLogs = [];
     if (s.items.length && Array.isArray(data.items)) {
@@ -542,7 +549,7 @@ function createCore(store) {
       data.items.forEach(function (r) {
         var it = s.items[num(r.i)];
         if (!it) return;
-        var g = num(r.good), w = num(r.waste);
+        var g = Math.max(num(r.good), -it.good), w = Math.max(num(r.waste), -it.waste);
         var wasDone = it.done;
         it.good += g; it.waste += w;
         if (r.done !== undefined) it.done = r.done === true || r.done === 'true';
@@ -557,6 +564,7 @@ function createCore(store) {
       if (!itemLogs.length && !str(data.note) && !data.complete) fail('กรุณากรอกยอด');
     } else {
       if (!good && !waste && !sigs && !str(data.note) && !data.complete) fail('กรุณากรอกยอด');
+      good = Math.max(good, -s.goodQty); waste = Math.max(waste, -s.wasteQty); sigs = Math.max(sigs, -s.doneSigs);
       patch.goodQty = s.goodQty + good; patch.wasteQty = s.wasteQty + waste; patch.doneSigs = s.doneSigs + sigs;
     }
     if (s.stage === 'ready') { patch.status = 'in_progress'; patch.assignee = user.username; patch.startedAt = nowIso(); }

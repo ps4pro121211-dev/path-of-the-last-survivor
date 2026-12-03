@@ -318,4 +318,19 @@ t('มอนิเตอร์ PPC: แผนกไหนกำลังทำ�
   assert.ok(prn.today.good >= 1650);
   assert.ok(!m.some(r => r.dept === 'PPC'));
 });
+
+t('ยอดติดลบ: พนักงานทำไม่ได้ / PPC แก้ยอดได้แต่ไม่ต่ำกว่า 0 / ชื่อยกซ้ำกันไม่ปนยอด', () => {
+  const j = api('saveJob', tok, { jobNo: 'J-NEG', jobName: 'ทดสอบ' }, [{ seq: 1, dept: 'PRN', items: [{ name: 'ยก A', target: 100 }, { name: 'ยก A', target: 100 }] }]);
+  const st = j.steps[0];
+  api('updateUser', tok, 'somchai', { dept: 'PRN' });
+  const u = api('login', 'somchai', 'pass1').token;
+  api('logProduction', u, st.stepId, { items: [{ i: 0, good: 50 }, { i: 1, good: 80 }] });
+  assert.throws(() => api('logProduction', u, st.stepId, { items: [{ i: 0, good: -10 }] }), /ติดลบ/);
+  api('logProduction', tok, st.stepId, { items: [{ i: 0, good: -999 }] });
+  let s2 = api('getJob', tok, j.jobId).steps[0];
+  assert.deepStrictEqual(Array.from(s2.items, x => x.good), [0, 80]); assert.strictEqual(s2.goodQty, 80);
+  const g = api('getJob', tok, j.jobId);
+  s2 = api('saveJob', tok, g, g.steps.map(x => Object.assign({}, x, { items: Array.from(x.items) }))).steps[0];
+  assert.deepStrictEqual(Array.from(s2.items, x => x.good), [0, 80]);
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

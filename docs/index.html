@@ -30,6 +30,7 @@ nav#nav a.on{background:#dbeafe;color:#1e3a8a;font-weight:700}
 nav#nav a .dot{flex:none}nav#nav a .badge,nav#nav a .nc{margin-left:auto}
 .nc{font-size:11.5px;font-weight:700;background:#fef3c7;color:#78350f;border-radius:999px;padding:0 7px}
 .ng-top{display:none}
+.nver{font-size:11.5px;color:#94a3b8;padding:12px 10px 0}
 .menuBtn{font-size:20px;line-height:1;padding:4px 10px!important}
 .navShade{display:none}
 #crumb{font-size:13px;color:var(--mute);margin:0 0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}#crumb:empty{display:none}
@@ -295,6 +296,9 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
  *                    remove(table,key,val), uuid(), hash(text), saveFile(name,mime,base64),
  *                    getSecret(name), setSecret(name,value), httpPost(url,headers,body) -> {status,text}
  */
+
+/** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
+var APP_VERSION = '2026.12.03-b';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -741,7 +745,7 @@ function createCore(store) {
     ensureSeed();
     var ai = aiConfig();
     var planning = u.role === 'admin' ? store.read('Jobs').filter(function (j) { return j.status === 'planning'; }).length : 0;
-    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount() };
+    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount(), appVersion: APP_VERSION };
   };
 
   api.changePassword = function (token, oldPw, newPw) {
@@ -1792,6 +1796,8 @@ function LocalStore(prefix) {
 </script>
 
 <script>
+/** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
+var UI_VERSION = '2026.12.03-b';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 var pending = 0;
@@ -1981,7 +1987,7 @@ function renderChrome(parts) {
       if (on && !crumb) crumb = '<span>' + g[0] + ' ' + esc(g[1]) + '</span><span class="sep">›</span><b>' + it[1].replace(/<span class="(badge|nc)"[^>]*>.*?<\/span>/g, '') + '</b>';
       return '<a href="' + it[0] + '" class="' + (on ? 'on' : '') + '">' + it[1] + '</a>';
     }).join('') + '</div>';
-  }).join('');
+  }).join('') + '<div class="nver">เวอร์ชัน ' + UI_VERSION + (S.appVersion && S.appVersion !== UI_VERSION ? ' ⚠️ ระบบหลัง ' + esc(S.appVersion) : '') + '</div>';
   // แถบบอกหมวด (ไม่แสดงที่หน้าแรก/มอนิเตอร์ ซึ่งมีหัวข้อใหญ่อยู่แล้ว)
   $('crumb').innerHTML = /^#\/(monitor)?$/.test(h) || h === '#' || (!isAdmin() && h.indexOf('#/dept/') === 0) ? '' : crumb;
 }
@@ -1994,7 +2000,7 @@ function viewLogin() {
     '<button class="btn pri" style="width:100%">เข้าสู่ระบบ</button></form>' +
     '<p class="muted" style="text-align:center">ยังไม่มีบัญชี? <a href="#/register">ลงทะเบียนพนักงาน</a> (ต้องรอ admin อนุมัติ)</p>' +
     (window.DemoBackend ? '<div class="detail muted">โหมดทดลอง: admin / admin1234<br>เมื่อกด "สร้างข้อมูลทดสอบ" ในหน้าภาพรวมแล้ว แต่ละแผนกล็อกอินด้วยรหัสแผนกตัวเล็ก เช่น <b>prn</b>, <b>pur</b>, <b>gra</b>, <b>odm</b>, <b>plt</b>, <b>fld</b> รหัสผ่าน <b>1234</b></div>' : '') +
-    '</div>';
+    '<p class="muted" style="text-align:center;margin:12px 0 0">เวอร์ชัน ' + UI_VERSION + '</p></div>';
 }
 function doLogin(e) {
   e.preventDefault();
@@ -2027,7 +2033,8 @@ function logout() { var t = S.token; clearSession(); call('logout', t).catch(fun
 
 function boot() {
   return call('bootstrap', S.token).then(function (b) {
-    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.ai = b.ai || { enabled: false }; S.planningJobs = b.planningJobs || 0; S.staffCount = b.staffCount || {}; renderChat();
+    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.ai = b.ai || { enabled: false }; S.planningJobs = b.planningJobs || 0; S.staffCount = b.staffCount || {}; S.appVersion = b.appVersion || 'เก่ากว่า 2026.12.03'; renderChat();
+    if (S.appVersion !== UI_VERSION) setTimeout(function () { toast('⚠️ อัปเดตไฟล์ไม่ครบ: หน้าเว็บ (Index.html) เวอร์ชัน ' + UI_VERSION + ' แต่ Core.gs เวอร์ชัน ' + S.appVersion + ' — คัดลอก Core.gs / Code.gs / Index.html ใหม่ทั้ง 3 ไฟล์ แล้ว Deploy เวอร์ชันใหม่', true); }, 600);
     if (isAdmin()) return call('listUsers', S.token).then(function (us) { S.pendingUsers = us.filter(function (u) { return u.status === 'pending'; }).length; });
   });
 }

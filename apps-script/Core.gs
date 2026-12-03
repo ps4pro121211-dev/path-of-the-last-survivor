@@ -7,6 +7,9 @@
  *                    getSecret(name), setSecret(name,value), httpPost(url,headers,body) -> {status,text}
  */
 
+/** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
+var APP_VERSION = '2026.12.03-b';
+
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
   Sessions: ['token', 'username', 'expiresAt'],
@@ -452,7 +455,7 @@ function createCore(store) {
     ensureSeed();
     var ai = aiConfig();
     var planning = u.role === 'admin' ? store.read('Jobs').filter(function (j) { return j.status === 'planning'; }).length : 0;
-    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount() };
+    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount(), appVersion: APP_VERSION };
   };
 
   api.changePassword = function (token, oldPw, newPw) {

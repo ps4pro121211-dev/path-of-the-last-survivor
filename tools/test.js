@@ -304,4 +304,18 @@ t('อ่านใบสั่งผลิตแบบตาราง (ERP) ต�
   // ใบสั่งทั่วไป (ไม่ใช่ตาราง ERP) ต้องไม่ถูกตรวจจับผิด
   assert.ok(!ctx.isErpOrder([ctx.buildLines([{ s: 'ใบสั่งงาน เลขที่ J-1', x: 10, y: 700, w: 100, h: 12 }])]));
 });
+
+t('มอนิเตอร์ PPC: แผนกไหนกำลังทำอะไร / งานรอ / ยอดวันนี้', () => {
+  const u = api('login', 'somchai', 'pass1').token;
+  assert.throws(() => api('monitor', u), /ผู้ดูแล/);
+  const m = api('monitor', tok);
+  const prn = m.find(r => r.dept === 'PRN');
+  assert.ok(prn && Array.isArray(prn.working) && Array.isArray(prn.ready) && Array.isArray(prn.upcoming));
+  const w = prn.working.find(x => x.jobNo === 'J-ITEM');
+  assert.ok(w, 'งาน J-ITEM กำลังผลิตที่แผนกพิมพ์');
+  assert.strictEqual(w.itemsTotal, 3); assert.strictEqual(w.itemsDone, 2); assert.strictEqual(w.currentItem, 'ยก 3 · แทรก');
+  assert.ok(w.last && w.last.at);
+  assert.ok(prn.today.good >= 1650);
+  assert.ok(!m.some(r => r.dept === 'PPC'));
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

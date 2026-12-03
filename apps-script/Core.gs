@@ -608,6 +608,63 @@ function createCore(store) {
     return counts;
   };
 
+  /** หน้ามอนิเตอร์สำหรับ PPC: แต่ละแผนก/เครื่อง กำลังทำงานอะไร มีงานอะไรรอ และยอดผลิตวันนี้ */
+  api.monitor = function (token) {
+    auth(token, { admin: true });
+    var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
+    var steps = stepsByJob();
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var t0 = today.getTime();
+    var last = {}, out = {};
+    store.read('Logs').forEach(function (l) {
+      var at = new Date(l.at).getTime();
+      if (!last[l.stepId] || at > last[l.stepId].t) last[l.stepId] = { t: at, at: l.at, user: l.username, action: l.action, item: l.item || '' };
+      if (at >= t0 && l.action === 'output') {
+        var o = out[l.dept] = out[l.dept] || { good: 0, waste: 0, logs: 0 };
+        o.good += num(l.good); o.waste += num(l.waste); o.logs++;
+      }
+    });
+    var depts = departments().filter(function (d) { return d.active && d.kind !== 'plan'; });
+    var res = {};
+    depts.forEach(function (d) { res[d.code] = { dept: d.code, working: [], ready: [], upcoming: [], doneToday: 0, today: out[d.code] || { good: 0, waste: 0, logs: 0 } }; });
+    function brief(s, j, all) {
+      var items = s.items || [];
+      var cur = items.filter(function (it) { return !it.done; })[0];
+      var next = all.filter(function (o) { return o.seq > s.seq; });
+      return {
+        stepId: s.stepId, jobId: j.jobId, jobNo: j.jobNo, jobName: j.jobName, customer: j.customer, dueDate: j.dueDate, priority: j.priority,
+        onHold: j.status === 'hold', subtype: s.subtype, assignee: s.assignee, startedAt: s.startedAt, unit: s.unit,
+        goodQty: s.goodQty, wasteQty: s.wasteQty, targetQty: s.targetQty, wasteAllow: s.wasteAllow,
+        itemsDone: items.filter(function (it) { return it.done; }).length, itemsTotal: items.length, currentItem: cur ? cur.name : '',
+        waitingFor: s.waitingFor || [], last: last[s.stepId] || null,
+        nextDepts: next.length ? next.filter(function (o) { return o.seq === next[0].seq; }).map(function (o) { return o.dept; }) : []
+      };
+    }
+    Object.keys(steps).forEach(function (jobId) {
+      var j = jobs[jobId];
+      if (!j || j.status === 'cancelled' || j.status === 'completed') return;
+      steps[jobId].forEach(function (s) {
+        var r = res[s.dept]; if (!r) return;
+        if (s.stage === 'in_progress') r.working.push(brief(s, j, steps[jobId]));
+        else if (s.stage === 'ready') r.ready.push(brief(s, j, steps[jobId]));
+        else if (s.stage === 'upcoming') r.upcoming.push(brief(s, j, steps[jobId]));
+        else if (s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++;
+      });
+    });
+    // งานที่เสร็จทั้งงานแล้ววันนี้ ยังนับในยอด "ปิดวันนี้"
+    Object.keys(steps).forEach(function (jobId) {
+      var j = jobs[jobId];
+      if (!j || j.status !== 'completed') return;
+      steps[jobId].forEach(function (s) { var r = res[s.dept]; if (r && s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++; });
+    });
+    function sortFn(a, b) { return (num(b.priority) - num(a.priority)) || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')); }
+    return depts.map(function (d) {
+      var r = res[d.code];
+      r.working.sort(sortFn); r.ready.sort(sortFn); r.upcoming.sort(sortFn);
+      return r;
+    });
+  };
+
   // ----- AI (Google Gemini — ใช้ API key ฟรีจาก Google AI Studio) -----
   function aiConfig() {
     return {
@@ -877,11 +934,16 @@ function createCore(store) {
       saved.steps.forEach(function (st, i) {
         var src = smp.steps.filter(function (x) { return x.seq === st.seq && x.dept === st.dept && (x.subtype || '') === st.subtype; })[0];
         if (!src || !src._status || src._status === 'ready') return;
-        var p = { status: src._status, startedAt: nowIso(), assignee: st.dept.toLowerCase() };
+        var ago = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
+        var p = { status: src._status, startedAt: ago(src._status === 'done' ? 300 : 95), assignee: st.dept.toLowerCase() };
         if (src._status === 'done') { p.finishedAt = nowIso(); p.goodQty = st.targetQty || st.reams || 1; }
         if (src._good) {
           p.goodQty = src._good; p.wasteQty = src._waste; p.doneSigs = src._sigs;
           if (st.items.length) { st.items[0].good = src._good; st.items[0].waste = src._waste; p.items = JSON.stringify(st.items); }
+          // ประวัติยอดผลิตวันนี้ (ให้หน้ามอนิเตอร์มีข้อมูล)
+          var u0 = { username: st.dept.toLowerCase() }, itName = st.items.length ? st.items[0].name : '';
+          store.insert('Logs', { logId: store.uuid(), stepId: st.stepId, jobId: st.jobId, dept: st.dept, username: u0.username, at: ago(95), action: 'start', good: 0, waste: 0, sigs: 0, note: '', item: '' });
+          store.insert('Logs', { logId: store.uuid(), stepId: st.stepId, jobId: st.jobId, dept: st.dept, username: u0.username, at: ago(12), action: 'output', good: src._good, waste: src._waste || 0, sigs: 0, note: '', item: itName });
         }
         if (src._status === 'done' && st.items.length) {
           st.items.forEach(function (it) { it.good = it.target; it.done = true; }); p.items = JSON.stringify(st.items);

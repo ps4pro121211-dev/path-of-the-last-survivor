@@ -485,4 +485,50 @@ t('ระบบเดิม (ค่ารุ่นเก่า) อัปเก�
   core.saveDepartments(tk, core.bootstrap(tk).departments.map(d => d.code === 'PRN' ? Object.assign({}, d, { subtypes: 'พิมพ์ CD' }) : d));
   assert.strictEqual(core.bootstrap(tk).departments.find(d => d.code === 'PRN').subtypes, 'พิมพ์ CD');
 });
+t('เลือกแผนกตอนเข้าสู่ระบบ + พนักงานแผนกจัดการรายชื่อคนในแผนกตัวเอง + ลงทะเบียนแผนกใหม่', () => {
+  const st = new ctx.LocalStore('dl_');
+  const core = ctx.createCore(st);
+  core._setup();
+  const tk = core.login('admin', 'admin1234', 'PRN').token; // admin เข้าได้ทุกแผนก
+  const info = core.registerInfo();
+  const prnI = info.departments.find(d => d.code === 'PRN');
+  assert.ok(prnI.color && prnI.division !== undefined && prnI.kind === 'print');
+  core.register({ username: 'printer1', password: 'pass1', displayName: 'ช่างพิมพ์', dept: 'PRN' });
+  core.updateUser(tk, 'printer1', { status: 'approved' });
+  assert.throws(() => core.login('printer1', 'pass1', 'FLD'), /บัญชีนี้อยู่แผนก/);
+  const u = core.login('printer1', 'pass1', 'PRN').token;
+  assert.ok(core.login('printer1', 'pass1').token); // ไม่เลือกแผนก (รุ่นเก่า) ยังได้
+  // ข้อมูลทีม: เห็นเฉพาะแผนกตัวเอง แม้ขอแผนกอื่น
+  let di = core.deptInfo(u, 'FLD');
+  assert.strictEqual(di.dept.code, 'PRN');
+  assert.ok(di.machines.length >= 5 && di.machines.every(m => m.dept === 'PRN'));
+  // เพิ่มพนักงาน: บังคับเป็นแผนกตัวเอง
+  let list = core.saveStaff(u, { name: 'พนักงานทดสอบ ก', dept: 'FLD', shift: 'เช้า' });
+  assert.ok(list.every(x => x.dept === 'PRN'));
+  const me = list.find(x => x.name === 'พนักงานทดสอบ ก');
+  assert.ok(me && me.dept === 'PRN');
+  // แก้คนแผนกอื่นไม่ได้ / ลบไม่ได้
+  core.saveStaff(tk, { empId: 'E900', name: 'คนแผนกพับ', dept: 'FLD' });
+  assert.throws(() => core.saveStaff(u, { origId: 'E900', empId: 'E900', name: 'แก้', dept: 'PRN' }), /แผนกตัวเอง/);
+  assert.throws(() => core.saveStaff(u, { empId: 'E900', name: 'ซ้ำ' }), /มีอยู่แล้ว/);
+  assert.throws(() => core.deleteStaff(u, me.empId), /ผู้ดูแล/);
+  core.saveStaff(u, { origId: me.empId, empId: 'E777', name: 'พนักงานทดสอบ ก', group: 'ช่างพิมพ์' });
+  assert.strictEqual(core.deptInfo(u).staff.find(x => x.empId === 'E777').group, 'ช่างพิมพ์');
+  // ดึงงานเข้าผลิตพร้อมระบุผู้ทำ + เครื่อง
+  const j = core.saveJob(tk, { jobNo: 'T-DL', jobName: 'ทดสอบ', qty: 100 }, [{ dept: 'PRN', seq: 1, targetQty: 100 }]);
+  const sid = j.steps[0].stepId;
+  core.startStep(u, sid, { assignee: 'พนักงานทดสอบ ก, คนที่สอง', subtype: 'พิมพ์ ZP1' });
+  const s = core.getJob(tk, j.jobId).steps[0];
+  assert.deepStrictEqual([s.assignee, s.subtype, s.stage], ['พนักงานทดสอบ ก, คนที่สอง', 'พิมพ์ ZP1', 'in_progress']);
+  // ลงทะเบียนแผนกใหม่ (admin)
+  assert.throws(() => core.saveDepartment(u, { code: 'UV', name: 'ยูวี' }, true), /ผู้ดูแล/);
+  assert.throws(() => core.saveDepartment(tk, { code: 'PRN', name: 'ซ้ำ' }, true), /มีอยู่แล้ว/);
+  assert.throws(() => core.saveDepartment(tk, { code: 'u', name: 'x' }, true), /รหัสแผนก/);
+  core.saveDepartment(tk, { code: 'uv', name: 'เคลือบยูวี', division: 'ฝ่ายหลังพิมพ์', subtypes: 'เครื่อง UV 1, เครื่อง UV 2', order: 9, color: '#0ea5e9' }, true);
+  const uv = core.registerInfo().departments.find(d => d.code === 'UV');
+  assert.ok(uv && uv.name === 'เคลือบยูวี' && uv.division === 'ฝ่ายหลังพิมพ์');
+  assert.strictEqual(core.bootstrap(tk).departments.find(d => d.code === 'UV').subtypes, 'เครื่อง UV 1,เครื่อง UV 2');
+  core.saveDepartment(tk, { code: 'UV', name: 'เคลือบ UV', active: false });
+  assert.ok(!core.registerInfo().departments.find(d => d.code === 'UV'));
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

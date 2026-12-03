@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.03-c';
+var APP_VERSION = '2026.12.03-d';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -436,13 +436,18 @@ function createCore(store) {
     return { ok: true, message: 'ลงทะเบียนแล้ว รอผู้ดูแลระบบอนุมัติก่อนเข้าใช้งาน' };
   };
 
-  api.login = function (username, password) {
+  /** dept (ไม่บังคับ) = แผนกที่เลือกในหน้าเข้าสู่ระบบ — บัญชีพนักงานต้องอยู่แผนกนั้น (admin เข้าได้ทุกแผนก) */
+  api.login = function (username, password, dept) {
     ensureSeed();
     username = str(username).toLowerCase();
     var u = store.read('Users').filter(function (x) { return String(x.username).toLowerCase() === username; })[0];
     if (!u || u.passHash !== hashPw(str(password), u.salt)) fail('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
     if (u.status === 'pending') fail('บัญชีของคุณรอการอนุมัติจากผู้ดูแลระบบ');
     if (u.status !== 'approved') fail('บัญชีของคุณถูกระงับ กรุณาติดต่อผู้ดูแลระบบ');
+    if (str(dept) && u.role !== 'admin' && str(dept) !== str(u.dept)) {
+      var dm = byKey(departments(), 'code');
+      fail('บัญชีนี้อยู่แผนก ' + ((dm[u.dept] && dm[u.dept].name) || u.dept) + ' — กรุณาเลือกแผนกให้ถูกต้อง');
+    }
     // ล้าง session หมดอายุ
     store.read('Sessions').filter(function (s) { return new Date(s.expiresAt).getTime() < Date.now(); })
       .forEach(function (s) { store.remove('Sessions', 'token', s.token); });
@@ -455,7 +460,9 @@ function createCore(store) {
 
   api.registerInfo = function () {
     ensureSeed();
-    return { departments: departments().filter(function (d) { return d.active; }).map(function (d) { return { code: d.code, name: d.name }; }) };
+    return { departments: departments().filter(function (d) { return d.active; }).map(function (d) {
+      return { code: d.code, name: d.name, color: d.color, division: d.division, kind: d.kind, order: d.order };
+    }) };
   };
 
   api.bootstrap = function (token) {
@@ -727,7 +734,14 @@ function createCore(store) {
   };
 
   api.saveStaff = function (token, p) {
-    auth(token, { admin: true });
+    var me = auth(token);
+    if (me.role !== 'admin') {
+      // พนักงานแผนก: เพิ่ม/แก้ไขได้เฉพาะคนในแผนกตัวเอง
+      p = Object.assign({}, p, { dept: me.dept });
+      var origRow = store.read('Staff').filter(function (r) { return str(r.empId) === str(p.origId || p.empId); })[0];
+      if (str(p.origId) && origRow && str(origRow.dept) !== me.dept) fail('แก้ไขได้เฉพาะพนักงานในแผนกตัวเอง');
+      if (!str(p.origId) && origRow) fail('รหัสพนักงานนี้มีอยู่แล้ว (' + str(origRow.name) + ')');
+    }
     var o = { empId: str(p.empId), name: str(p.name), dept: str(p.dept), group: str(p.group), division: str(p.division), shift: str(p.shift),
       active: p.active === false ? 'FALSE' : 'TRUE', updatedAt: nowIso() };
     if (!o.name) fail('กรุณากรอกชื่อพนักงาน');
@@ -738,7 +752,30 @@ function createCore(store) {
     if (orig !== o.empId && store.read('Staff').some(function (r) { return str(r.empId) === o.empId; })) fail('รหัสพนักงานซ้ำ: ' + o.empId);
     if (store.read('Staff').some(function (r) { return str(r.empId) === orig; })) store.update('Staff', 'empId', orig, o);
     else store.insert('Staff', o);
-    return staffList();
+    return me.role === 'admin' ? staffList() : staffList().filter(function (x) { return x.dept === me.dept; });
+  };
+  /** ข้อมูลแผนก: เครื่องจักร + รายชื่อพนักงาน (พนักงานดูได้เฉพาะแผนกตัวเอง) */
+  api.deptInfo = function (token, code) {
+    var me = auth(token);
+    code = me.role === 'admin' ? str(code) || me.dept : me.dept;
+    var d = byKey(departments(), 'code')[code]; if (!d) fail('ไม่พบแผนก');
+    return { dept: d, machines: machines().filter(function (m) { return m.dept === code; }), staff: staffList().filter(function (x) { return x.dept === code; }) };
+  };
+  /** ลงทะเบียน/แก้ไขแผนกทีละแผนก (admin) */
+  api.saveDepartment = function (token, d, isNew) {
+    auth(token, { admin: true });
+    var code = str(d.code).toUpperCase();
+    if (!/^[A-Z0-9_]{2,10}$/.test(code)) fail('รหัสแผนกต้องเป็น A-Z/0-9 2-10 ตัว');
+    if (!str(d.name)) fail('กรุณาตั้งชื่อแผนก');
+    var exists = store.read('Departments').some(function (r) { return str(r.code) === code; });
+    if (isNew && exists) fail('รหัสแผนก ' + code + ' มีอยู่แล้ว');
+    var row = {
+      code: code, name: str(d.name), order: num(d.order) || 50, kind: ['plan', 'purchase', 'print', 'fold', 'general', 'support'].indexOf(str(d.kind)) >= 0 ? str(d.kind) : 'general',
+      subtypes: splitList(d.subtypes).join(','), unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords), color: str(d.color) || '#64748b',
+      active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || ''
+    };
+    if (exists) store.update('Departments', 'code', code, row); else store.insert('Departments', row);
+    return departments();
   };
   api.deleteStaff = function (token, empId) {
     auth(token, { admin: true });
@@ -956,13 +993,18 @@ function createCore(store) {
     return out;
   };
 
-  api.startStep = function (token, stepId) {
+  /** opts: { assignee: 'ชื่อพนักงานที่ทำ (คั่นด้วย ,)', subtype: 'เครื่องที่ใช้' } */
+  api.startStep = function (token, stepId, opts) {
     var user = auth(token);
+    opts = opts || {};
     var s = getStepForUser(user, stepId);
     if (s.stage === 'in_progress') return true;
     if (s.stage === 'done') fail('ขั้นตอนนี้เสร็จแล้ว');
     if (s.stage === 'upcoming' && user.role !== 'admin') fail('ยังไม่พร้อมผลิต — รอ: ' + s.waitingFor.join(', '));
-    store.update('Steps', 'stepId', stepId, { status: 'in_progress', assignee: user.username, startedAt: s.startedAt || nowIso(), updatedAt: nowIso() });
+    var patch = { status: 'in_progress', assignee: str(opts.assignee).slice(0, 300) || user.username, startedAt: s.startedAt || nowIso(), updatedAt: nowIso() };
+    var d = byKey(departments(), 'code')[s.dept];
+    if (str(opts.subtype) && d && splitList(d.subtypes).indexOf(str(opts.subtype)) >= 0) patch.subtype = str(opts.subtype);
+    store.update('Steps', 'stepId', stepId, patch);
     addLog(user, s, 'start', 0, 0, 0, '');
     return true;
   };

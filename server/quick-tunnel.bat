@@ -13,5 +13,7 @@ echo.
 echo  รอสักครู่ แล้วมองหาบรรทัดที่มีลิงก์ https://....trycloudflare.com
 echo  เปิดลิงก์นั้นจากมือถือได้เลย (ปิดหน้าต่างนี้ = ปิดลิงก์)
 echo.
-cloudflared tunnel --url http://localhost:8080
+cd /d "%~dp0"
+for /f %%p in ('node port.js get') do set "PORT=%%p"
+cloudflared tunnel --url http://localhost:%PORT%
 pause

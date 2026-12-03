@@ -38,9 +38,24 @@ if not exist "%~dp0..\apps-script\Core.gs" (
 )
 if not exist "%~dp0data" mkdir "%~dp0data"
 
-echo  - เปิดไฟร์วอลล์พอร์ต 8080 ให้มือถือ/คอมใน Wi-Fi เดียวกันเข้าได้
+rem ---- เลือกพอร์ต: ถ้ามีระบบอื่นในเครื่องใช้พอร์ตนี้อยู่แล้ว จะเปลี่ยนไปใช้พอร์ตว่างให้อัตโนมัติ ----
+for /f %%p in ('node port.js get') do set "PORT=%%p"
+node port.js check
+if errorlevel 2 goto portbusy
+goto portok
+:portbusy
+for /f %%p in ('node port.js suggest') do set "NEWPORT=%%p"
+echo.
+echo  [!] พอร์ต %PORT% มีโปรแกรมอื่นในเครื่องนี้ใช้อยู่แล้ว
+echo      ระบบนี้จะใช้พอร์ต %NEWPORT% แทน - ทั้งสองระบบเปิดพร้อมกันได้ ไม่ชนกัน
+set "PORT=%NEWPORT%"
+node port.js set %PORT% >nul
+echo.
+:portok
+
+echo  - เปิดไฟร์วอลล์พอร์ต %PORT% ให้มือถือ/คอมใน Wi-Fi เดียวกันเข้าได้
 netsh advfirewall firewall delete rule name="PrintTracker" >nul 2>&1
-netsh advfirewall firewall add rule name="PrintTracker" dir=in action=allow protocol=TCP localport=8080 profile=private,domain >nul
+netsh advfirewall firewall add rule name="PrintTracker" dir=in action=allow protocol=TCP localport=%PORT% profile=private,domain >nul
 
 echo  - ตั้งให้เซิร์ฟเวอร์เปิดเองทุกครั้งที่เปิดเครื่อง (ไม่ต้องล็อกอิน Windows)
 schtasks /Create /TN "PrintTracker" /TR "\"%~dp0run-server.bat\"" /SC ONSTART /RU SYSTEM /RL HIGHEST /F >nul
@@ -55,15 +70,15 @@ if errorlevel 1 echo  [!] ตั้งค่าให้ทำงานต่อ
 echo  - เริ่มเซิร์ฟเวอร์
 schtasks /Run /TN "PrintTracker" >nul
 timeout /t 5 /nobreak >nul
-powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing http://localhost:8080/health).Content } catch { 'ยังเปิดไม่ได้ ดูข้อผิดพลาดใน data\server.log' }"
+powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing http://localhost:%PORT%/health).Content } catch { 'ยังเปิดไม่ได้ ดูข้อผิดพลาดใน data\server.log' }"
 
 echo.
 echo  ติดตั้งเสร็จแล้ว
-echo  - เปิดในเครื่องนี้: http://localhost:8080
+echo  - เปิดในเครื่องนี้: http://localhost:%PORT%
 echo  - มือถือ/คอมใน Wi-Fi โรงงาน ใช้ที่อยู่ด้านล่าง (IPv4 Address):
-for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do echo        http://%%a:8080
-echo    (ตัดช่องว่างหน้าเลข IP ออก เช่น http://192.168.1.20:8080)
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do echo        http://%%a:%PORT%
+echo    (ตัดช่องว่างหน้าเลข IP ออก เช่น http://192.168.1.20:%PORT%)
 echo  - ผู้ดูแลระบบเริ่มต้น: เลือกแผนก PPC แล้วใช้ admin / admin1234 (เปลี่ยนรหัสผ่านทันที)
 echo.
-start "" http://localhost:8080
+start "" http://localhost:%PORT%
 pause

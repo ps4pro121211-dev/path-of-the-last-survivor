@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.03-b';
+var APP_VERSION = '2026.12.03-c';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -34,7 +34,8 @@ var SCHEMA = {
  */
 var DEFAULT_DEPARTMENTS = [
   { code: 'PPC', name: 'PPC วางแผน/ติดตาม', order: 1, kind: 'plan', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#1e40af', division: 'ฝ่ายก่อนพิมพ์', headcount: 3 },
-  { code: 'PUR', name: 'สั่งกระดาษ / ทำบล็อก (PPC)', order: 2, kind: 'purchase', subtypes: 'สั่งกระดาษ,ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน', unit: 'รีม', sigLabel: '', keywords: 'กระดาษ,รีม,สั่งซื้อ,บล็อก,block', color: '#7c3aed', division: 'ฝ่ายก่อนพิมพ์', headcount: '' },
+  { code: 'PUR', name: 'จัดซื้อ / สั่งกระดาษ', order: 2, kind: 'purchase', subtypes: 'สั่งกระดาษ', unit: 'รีม', sigLabel: '', keywords: 'กระดาษ,รีม,สั่งซื้อ', color: '#7c3aed', division: 'ฝ่ายก่อนพิมพ์', headcount: '' },
+  { code: 'BLK', name: 'ทำบล็อก', order: 4, kind: 'general', subtypes: 'ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน', unit: 'ชุด', sigLabel: '', keywords: 'บล็อก,บล็อค,block', color: '#a21caf', division: 'ฝ่ายก่อนพิมพ์', headcount: '' },
   { code: 'GRA', name: 'กราฟฟิก', order: 3, kind: 'general', subtypes: 'Proof + Mockup', unit: 'งาน', sigLabel: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า,mockup', color: '#db2777', division: 'ฝ่ายก่อนพิมพ์', headcount: 4 },
   { code: 'ODM', name: 'ออนดีมานด์', order: 4, kind: 'general', subtypes: 'ออนดีมานด์ Indigo 7500,ออนดีมานด์ Konica C6085,ออนดีมานด์ Konica C7120 (ขาวดำ)', unit: 'แผ่น', sigLabel: '', keywords: 'ออนดีมานด์,ondemand,ออดิมา,ปรู๊ฟ,ดิจิตอล,ดิจิทัล,indigo,konica', color: '#ea580c', division: 'ฝ่ายก่อนพิมพ์', headcount: 3 },
   { code: 'PLT', name: 'เพลท', order: 4, kind: 'general', subtypes: 'ตรวจเพลท,ออกเพลท', unit: 'กรอบ', sigLabel: '', keywords: 'เพลท,เพลต,plate,ctp', color: '#0891b2', division: 'ฝ่ายก่อนพิมพ์', headcount: 2 },
@@ -55,6 +56,9 @@ var DEFAULT_DEPARTMENTS = [
   { code: 'OTH', name: 'อื่นๆ', order: 20, kind: 'general', subtypes: '', unit: 'ชิ้น', sigLabel: '', keywords: '', color: '#64748b', division: '', headcount: '' }
 ];
 
+/** ขั้นตอนทำบล็อก (ในชีตอยู่ใต้ PPC) -> แผนกทำบล็อก */
+function isBlockMachine(name) { return /block|บล็อ[กค]/i.test(String(name || '')); }
+
 /** ชื่อแผนกในชีตแผนผลิต -> รหัสแผนกในระบบ (ขั้นตอน "PPC" ในชีตเครื่องจักร = งานสั่งกระดาษ/ทำบล็อก -> PUR) */
 var FACTORY_DEPT_ALIASES = {
   'PPC': 'PPC', 'กราฟฟิก': 'GRA', 'กราฟฟิค': 'GRA', 'เพลท': 'PLT', 'เพลต': 'PLT', 'ออนดีมานด์': 'ODM', 'ออดิมา': 'ODM', 'พิมพ์': 'PRN',
@@ -69,9 +73,9 @@ var FACTORY_DEPT_ALIASES = {
 var DEFAULT_MACHINES = [
   ['Proof + Mockup', 'GRA', 'P01', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', ''],
   ['สั่งกระดาษ', 'PUR', 'P02', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', ''],
-  ['ทำ Block ไดคัท', 'PUR', 'P43', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
-  ['ทำ Block K', 'PUR', 'P44', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
-  ['ทำ Block นูน', 'PUR', 'P45', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
+  ['ทำ Block ไดคัท', 'BLK', 'P43', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
+  ['ทำ Block K', 'BLK', 'P44', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
+  ['ทำ Block นูน', 'BLK', 'P45', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
   ['ตรวจเพลท', 'PLT', 'P03', 'ยก', 'นาที/หน่วย', 20, '', '', '', 14.5, 0, '', '20 นาที ต่อกรอบ (1 กรอบ = 1 ด้านของยก)'],
   ['ออกเพลท', 'PLT', 'P04', 'ยก', 'นาที/หน่วย', 7, '', '', '', 14.5, 0, '', '7 นาที ต่อชิ้น (สีละ 1 ชิ้น ต่อกรอบ)'],
   ['ตัดกระดาษเข้าเครื่อง', 'CUT', 'P05', 'รีม', 'หน่วย/ชม.', 15, 0, '', 2, 14.5, 0, '', '15 รีม/ชม. ใช้คนอย่างน้อย 2 คน'],
@@ -132,7 +136,7 @@ var DEFAULT_MACHINES = [
 ];
 /** ค่าเริ่มต้นแผนกรุ่นก่อน — ใช้ตอนอัปเกรดระบบเดิม: ช่องที่ยังเป็นค่าเดิมจะถูกเปลี่ยนเป็นค่าตามโรงงาน (ช่องที่ผู้ใช้แก้เองไม่ถูกแตะ) */
 var OLD_DEFAULT_DEPARTMENTS = {
-  PUR: { name: 'จัดซื้อ', order: 2, subtypes: 'สั่งกระดาษ,สั่งวัสดุอื่นๆ', keywords: 'กระดาษ,รีม,สั่งซื้อ' },
+  PUR: { name: ['จัดซื้อ', 'สั่งกระดาษ / ทำบล็อก (PPC)'], order: 2, subtypes: 'สั่งกระดาษ,สั่งวัสดุอื่นๆ', keywords: ['กระดาษ,รีม,สั่งซื้อ', 'กระดาษ,รีม,สั่งซื้อ,บล็อก,block'] },
   GRA: { name: 'กราฟฟิค', order: 3, subtypes: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า' },
   ODM: { name: 'ออดิมา', order: 4, subtypes: '', keywords: 'ออดิมา,ปรู๊ฟ,proof,ดิจิตอล' },
   PLT: { name: 'เพลท', order: 4, subtypes: '', keywords: 'เพลท,เพลต,plate,ctp' },
@@ -148,7 +152,7 @@ var OLD_DEFAULT_DEPARTMENTS = {
   OTH: { name: 'อื่นๆ', order: 15, subtypes: '', keywords: '' }
 };
 /** รุ่นข้อมูลเครื่องจักร — เพิ่มเลขเมื่อแก้ DEFAULT_MACHINES / DEFAULT_DEPARTMENTS เพื่อให้ระบบเดิมอัปเดตเอง */
-var FACTORY_VERSION = '2';
+var FACTORY_VERSION = '3'; // 3 = แยกแผนกทำบล็อก (BLK) ออกจากจัดซื้อ
 var MACHINE_COLS = ['machine', 'dept', 'pcode', 'unit', 'method', 'rate', 'setupHrs', 'minDays', 'minPeople', 'hrsPerDay', 'pmHrs', 'substitutes', 'note'];
 
 /** ป้ายข้อความที่ใช้ค้นหาข้อมูลในใบสั่ง (PDF) — แก้ไขได้ในหน้า "ตั้งค่าการอ่าน PDF" */
@@ -253,12 +257,16 @@ function createCore(store) {
     var known = knownSubtypes(), existing = byKey(store.read('Departments'), 'code');
     var mByDept = {};
     var mlist = fromSheet && store.read('Machines').length ? machines() : defaultMachines();
+    mlist.forEach(function (m) { if (m.dept === 'PUR' && isBlockMachine(m.machine)) m.dept = 'BLK'; });
     mlist.forEach(function (m) { (mByDept[m.dept] = mByDept[m.dept] || []).push(m.machine); });
     DEFAULT_DEPARTMENTS.forEach(function (d) {
       var cur = existing[d.code];
       if (!cur) { var o = pick(d, SCHEMA.Departments); o.subtypes = (mByDept[d.code] || []).join(','); o.active = 'TRUE'; store.insert('Departments', o); return; }
       var old = OLD_DEFAULT_DEPARTMENTS[d.code] || {}, p = {};
-      ['name', 'keywords', 'unit'].forEach(function (k) { if (old[k] !== undefined && str(cur[k]) === str(old[k]) && str(d[k]) !== str(old[k])) p[k] = d[k]; });
+      ['name', 'keywords', 'unit'].forEach(function (k) {
+        if (old[k] === undefined || str(cur[k]) === str(d[k])) return;
+        if ([].concat(old[k]).some(function (v) { return str(cur[k]) === str(v); })) p[k] = d[k];
+      });
       if (old.order !== undefined && num(cur.order) === old.order) p.order = d.order;
       if (!str(cur.division) && d.division) p.division = d.division;
       if (!str(cur.headcount) && d.headcount !== '') p.headcount = d.headcount;
@@ -266,7 +274,7 @@ function createCore(store) {
       if (subs !== str(cur.subtypes)) p.subtypes = subs;
       if (Object.keys(p).length) store.update('Departments', 'code', d.code, p);
     });
-    if (!fromSheet || !store.read('Machines').length) replaceAll('Machines', mlist.map(function (m) {
+    replaceAll('Machines', mlist.map(function (m) {
       var o = {}; SCHEMA.Machines.forEach(function (k) { o[k] = m[k] === undefined ? '' : m[k]; }); o.active = 'TRUE'; return o;
     }));
     if (store.read('Settings').some(function (r) { return r.key === 'factoryVersion'; })) store.update('Settings', 'key', 'factoryVersion', { value: FACTORY_VERSION });
@@ -555,7 +563,7 @@ function createCore(store) {
     function find(name, forMachine) {
       name = str(name).replace(/\s+/g, ' ');
       if (!name) return '';
-      if (forMachine && name === 'PPC') return 'PUR';
+      if (forMachine && name === 'PPC') return isBlockMachine(forMachine) ? 'BLK' : 'PUR';
       if (FACTORY_DEPT_ALIASES[name]) return FACTORY_DEPT_ALIASES[name];
       var hit = list.filter(function (d) { return str(d.name) === name || str(d.code).toUpperCase() === name.toUpperCase(); })[0] ||
         list.filter(function (d) { return str(d.name).indexOf(name) >= 0; })[0];
@@ -593,7 +601,7 @@ function createCore(store) {
       if (ns !== str(existing[c].subtypes)) p.subtypes = ns;
       if (data.headcount && data.headcount[c] !== undefined) p.headcount = data.headcount[c];
       if (data.division && data.division[c]) p.division = data.division[c];
-      if (data.names && data.names[c] && c !== 'PPC' && c !== 'PUR') p.name = data.names[c] === 'คุณภาพ' ? 'คุณภาพ (QC)' : data.names[c];
+      if (data.names && data.names[c] && c !== 'PPC' && c !== 'PUR' && c !== 'BLK') p.name = data.names[c] === 'คุณภาพ' ? 'คุณภาพ (QC)' : data.names[c];
       if (str(existing[c].active) === 'FALSE' && (subs[c] || (data.headcount && data.headcount[c]))) p.active = 'TRUE';
       if (Object.keys(p).length) store.update('Departments', 'code', c, p);
     });
@@ -671,7 +679,7 @@ function createCore(store) {
     function n(v) { return str(v) === '' ? '' : num(v); }
     function addM(name, deptName, extra) {
       if (!name || seenM[name]) return; seenM[name] = 1;
-      var p = proc[name] || {}, code = res.find(deptName || p.dept, true);
+      var p = proc[name] || {}, code = res.find(deptName || p.dept, name);
       if (!code) return;
       list.push({ machine: name, dept: code, pcode: p.pcode || '', unit: p.unit || '', method: p.method || '', rate: n(p.rate), setupHrs: n(p.setupHrs),
         minDays: n(p.minDays), minPeople: n(p.minPeople), hrsPerDay: n(extra.hrs), pmHrs: n(extra.pm), substitutes: extra.sub || '', note: p.note || '' });

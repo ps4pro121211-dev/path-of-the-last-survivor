@@ -380,6 +380,7 @@ t('เครื่องจักร & พนักงาน: ข้อมูล
     'ตั้งค่าเครื่อง': [['ตั้งค่าเครื่อง'], ['กรอกช่องสีเหลือง'],
       ['ขั้นตอน / เครื่อง', 'แผนก', 'OT สูงสุด (ชม./วัน)\nว่าง = ตามกะแผนก', 'ทำวันอาทิตย์ ✓', 'PM จันทร์เช้า ✓', 'เครื่องทดแทน (ย้ายงานไปได้)', 'วันหยุด (อัตโนมัติ)', 'ชม. PM', 'กำลัง ชม./วัน ปกติ'],
       ['สั่งกระดาษ', 'PPC', '', '', '', '', '0000001', '0.0', '14.5'],
+      ['ทำ Block นูน', 'PPC', '', '', '', '', '0000001', '0.0', '14.5'],
       ['พิมพ์ A1', 'พิมพ์', '', '', '✓', 'พิมพ์ A2', '0000001', '1.5', '22.5'],
       ['พิมพ์ A2', 'พิมพ์', '', '', '✓', 'พิมพ์ A1', '0000001', '1.5', '22.5'],
       ['เครื่องเคลือบใหม่', 'เคลือบ', '', '', '', '', '0000001', '0.0', '22.5'],
@@ -403,7 +404,7 @@ t('เครื่องจักร & พนักงาน: ข้อมูล
   f = core.importFactory(tk, 'https://docs.google.com/spreadsheets/d/TESTSHEET_abcdefghijklmnop/edit#gid=1');
   assert.strictEqual(read[0], 'TESTSHEET_abcdefghijklmnop');
   assert.strictEqual(f.source, 'TESTSHEET_abcdefghijklmnop');
-  assert.deepStrictEqual([...f.machines.map(m => m.machine + '@' + m.dept)], ['สั่งกระดาษ@PUR', 'พิมพ์ A1@PRN', 'พิมพ์ A2@PRN', 'เครื่องเคลือบใหม่@LAM', 'เครื่องทดลอง X@D01']);
+  assert.deepStrictEqual([...f.machines.map(m => m.machine + '@' + m.dept)], ['สั่งกระดาษ@PUR', 'ทำ Block นูน@BLK', 'พิมพ์ A1@PRN', 'พิมพ์ A2@PRN', 'เครื่องเคลือบใหม่@LAM', 'เครื่องทดลอง X@D01']);
   const a1 = f.machines.find(m => m.machine === 'พิมพ์ A1');
   assert.deepStrictEqual([a1.rate, a1.minPeople, a1.pmHrs, a1.hrsPerDay, a1.substitutes, a1.pcode], [9000, 2, 1.5, 22.5, 'พิมพ์ A2', 'P01']);
   const D = c => f.departments.find(d => d.code === c);
@@ -417,7 +418,8 @@ t('เครื่องจักร & พนักงาน: ข้อมูล
   assert.ok(/พนักงาน 4 คน/.test(f.message) && /แผนกทดลอง/.test(f.message), f.message);
   // นำเข้าซ้ำ: ไม่เกิดข้อมูลซ้ำ
   f = core.importFactory(tk, '');
-  assert.strictEqual(f.machines.length, 5); assert.strictEqual(f.staff.length, 5);
+  assert.strictEqual(f.machines.length, 6); assert.strictEqual(f.staff.length, 5);
+  assert.deepStrictEqual([D('PUR').subtypes, f.departments.find(d => d.code === 'BLK').subtypes], ['สั่งกระดาษ', 'ทำ Block นูน']);
   // มอนิเตอร์/บูต: จำนวนคนต่อแผนก, แผนกสนับสนุนไม่ขึ้นมอนิเตอร์
   assert.strictEqual(core.bootstrap(tk).staffCount.PRN, 2);
   const mon = core.monitor(tk);
@@ -433,12 +435,30 @@ t('เครื่องจักร & พนักงาน: ข้อมูล
   core.updateUser(tk, 'user01', { status: 'approved' });
   assert.throws(() => core.factory(core.login('user01', 'pass1').token), /ผู้ดูแล/);
 });
+t('ระบบรุ่น 2 (สั่งกระดาษ/ทำบล็อกรวมกัน + นำเข้าจากชีตแล้ว) -> แยกแผนกทำบล็อก', () => {
+  const st = new ctx.LocalStore('mig2_');
+  const core = ctx.createCore(st);
+  core._setup();
+  // จำลองสถานะรุ่น 2: PUR รวมบล็อก, เครื่องบล็อกอยู่ใต้ PUR, เคยนำเข้าจากชีต
+  st.update('Departments', 'code', 'PUR', { name: 'สั่งกระดาษ / ทำบล็อก (PPC)', subtypes: 'สั่งกระดาษ,ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน', keywords: 'กระดาษ,รีม,สั่งซื้อ,บล็อก,block' });
+  st.remove('Departments', 'code', 'BLK');
+  st.read('Machines').forEach(m => { if (/Block/.test(m.machine)) m.dept = 'PUR'; });
+  st.update('Settings', 'key', 'factoryVersion', { value: '2' });
+  st.insert('Settings', { key: 'factorySheetId', value: 'SHEETID_abcdefghijklmnopqrst' });
+  const tk = core.login('admin', 'admin1234').token;
+  const f = core.factory(tk);
+  const D = c => f.departments.find(d => d.code === c);
+  assert.deepStrictEqual([D('PUR').name, D('PUR').subtypes, D('PUR').keywords], ['จัดซื้อ / สั่งกระดาษ', 'สั่งกระดาษ', 'กระดาษ,รีม,สั่งซื้อ']);
+  assert.strictEqual(D('BLK').subtypes, 'ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน');
+  assert.ok(f.machines.filter(m => /Block/.test(m.machine)).every(m => m.dept === 'BLK'));
+});
 t('ระบบเดิม (ค่ารุ่นเก่า) อัปเกรดชื่อเครื่องตามไฟล์โรงงาน + เพิ่มแผนก/เครื่องที่ยังไม่มี อัตโนมัติ', () => {
   const st = new ctx.LocalStore('mig_');
   // จำลองข้อมูลแผนกรุ่นเก่า: PRN มีเครื่องที่ผู้ใช้เพิ่มเอง, เคลือบถูกเปลี่ยนชื่อเอง
   const OLD = ctx.OLD_DEFAULT_DEPARTMENTS;
   st.insert('Departments', { code: 'PPC', name: 'PPC วางแผน/ติดตาม', order: 1, kind: 'plan', active: 'TRUE' });
-  Object.keys(OLD).forEach(c => st.insert('Departments', Object.assign({ code: c, kind: c === 'PRN' ? 'print' : 'general', unit: 'แผ่น', color: '#333', active: 'TRUE' }, OLD[c])));
+  Object.keys(OLD).forEach(c => st.insert('Departments', Object.assign({ code: c, kind: c === 'PRN' ? 'print' : 'general', unit: 'แผ่น', color: '#333', active: 'TRUE' },
+    Object.fromEntries(Object.entries(OLD[c]).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])))));
   st.update('Departments', 'code', 'PRN', { subtypes: OLD.PRN.subtypes + ',เครื่องพิเศษ X' });
   st.update('Departments', 'code', 'LAM', { name: 'เคลือบ (ชื่อที่ตั้งเอง)' });
   const core = ctx.createCore(st);
@@ -451,7 +471,10 @@ t('ระบบเดิม (ค่ารุ่นเก่า) อัปเก�
   assert.strictEqual(D('LAM').subtypes, 'เคลือบ PVC,เคลือบ Waterbase');
   assert.strictEqual(D('LAM').name, 'เคลือบ (ชื่อที่ตั้งเอง)');
   assert.deepStrictEqual([D('GRA').name, D('ODM').name, D('DIE').name, D('PCK').name, D('QC').name], ['กราฟฟิก', 'ออนดีมานด์', 'ไดคัท-ปั๊ม', 'แพ็คกิ้ง', 'คุณภาพ (QC)']);
-  ['HND', 'SUP', 'DLV', 'MIX', 'STO'].forEach(c => assert.ok(D(c), 'missing ' + c));
+  ['HND', 'SUP', 'DLV', 'MIX', 'STO', 'BLK'].forEach(c => assert.ok(D(c), 'missing ' + c));
+  // จัดซื้อ/สั่งกระดาษ แยกจาก ทำบล็อก
+  assert.deepStrictEqual([D('PUR').name, D('PUR').subtypes, D('BLK').name, D('BLK').subtypes], ['จัดซื้อ / สั่งกระดาษ', 'สั่งกระดาษ', 'ทำบล็อก', 'ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน']);
+  assert.strictEqual(D('PUR').keywords, 'กระดาษ,รีม,สั่งซื้อ');
   assert.ok(D('HND').subtypes.includes('ทำมือ: แพ็คโหล'));
   assert.strictEqual(D('PRN').headcount, 22);
   // ทุกเครื่องในไฟล์มีครบ

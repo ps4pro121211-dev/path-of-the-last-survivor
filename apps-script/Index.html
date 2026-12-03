@@ -290,7 +290,7 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.03-b';
+var UI_VERSION = '2026.12.03-c';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 var pending = 0;
@@ -1263,6 +1263,7 @@ function parseErpOrder(pages, departments) {
     return steps[key];
   }
   function addDetail(st, line) { if (st && line) st.detail = st.detail ? st.detail + '\n' + line : line; }
+  function subsHas(dept, name) { var d = depts[dept]; return !!(name && d && (',' + (d.subtypes || '').split(',').map(function (x) { return x.trim(); }).join(',') + ',').indexOf(',' + name + ',') >= 0); }
   /** หาเครื่อง/ประเภทงานของแผนกจากข้อความ — text เป็นข้อความเดียวหรือหลายแบบ (ชื่อเครื่องในโรงงาน, ชื่อเดิม) */
   function subOf(dept, text) {
     var d = depts[dept]; if (!d || !d.subtypes) return '';
@@ -1361,7 +1362,23 @@ function parseErpOrder(pages, departments) {
       st = step('DIE', 'DIE', 5, { unit: 'แผ่น' });
       rows.forEach(function (r) {
         var item = G(r, ['รายการ']), sub = G(r, ['ส่งซัพ/ผลิตเอง']), note = G(r, ['หมายเหตุ']);
-        if (skel(item).indexOf(skel('ค่า')) === 0) { addDetail(st, J([item, note, sub])); return; }
+        if (skel(item).indexOf(skel('ค่า')) === 0) {
+          addDetail(st, J([item, note, sub]));
+          // ค่าบล็อก... -> ขั้นตอนแผนกทำบล็อก (ทำคู่ขนานกับเพลท ต้องเสร็จก่อนไดคัท/ปั๊ม)
+          if (depts.BLK && /บล็อ[กค]|block/i.test(item)) {
+            var all = J([item, G(r, ['ส่วนประกอบ']), G(r, ['รายละเอียด']), note, sub], ' ');
+            var bs = step('BLK', 'BLK', 2, { unit: 'ชุด' });
+            var bt = /นูน/.test(all) ? 'ทำ Block นูน' : /ไดคัท|ไดคท/.test(all) ? 'ทำ Block ไดคัท' : /(^|[^a-z])k([^a-z]|$)|ฟอยล์|ฟอยด์|ปั๊มทอง|เค/i.test(all) ? 'ทำ Block K' : '';
+            bt = subsHas('BLK', bt) ? bt : subOf('BLK', all);
+            if (!bs.subtype) bs.subtype = bt;
+            var sets = all.match(/([\d,]+)\s*ชุด/);
+            var bpart = G(r, ['ส่วนประกอบ']);
+            bs.items.push({ name: item.replace(/^ค่า\s*/, '') + (bpart && item.indexOf(bpart) < 0 ? ' — ' + bpart : ''), target: sets ? numIn(sets[1]) : 1, unit: 'ชุด',
+              info: J([bt, G(r, ['รายละเอียด']), sub, note]) });
+            bs.targetQty = bs.items.reduce(function (x, it) { return x + it.target; }, 0);
+          }
+          return;
+        }
         st.items.push({ name: item || G(r, ['ส่วนประกอบ']), target: numIn(G(r, ['แผ่นพิมพ์'])), allow: numIn(G(r, ['เผื่อหลัง'])), unit: 'แผ่น',
           info: J([G(r, ['รายละเอียด']), G(r, ['การผ่า']), sub, note]) });
         if (!st.subtype) st.subtype = subOf('DIE', item);

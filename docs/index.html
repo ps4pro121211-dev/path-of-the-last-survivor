@@ -227,6 +227,54 @@ body.tv .monitor{border-radius:0;min-height:100vh;margin:0}
 .mup summary{font-size:13px;color:var(--mute);cursor:pointer;margin-top:4px}.mup .mjob{margin-top:4px}
 .mcard .mjob+.mjob{margin-top:4px}
 .mfoot{margin-top:auto;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute)}.mfoot b{color:var(--ink)}
+/* ---- มอนิเตอร์แผนก ---- */
+.dmon{border-top:6px solid var(--dc)}
+.dmh{display:flex;gap:10px;align-items:flex-start}
+.dmon .mtitle{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dmon .mstate.run{background:#dcfce7;color:#14532d;border-color:#86efac;animation:blink 1.6s infinite}.dmon .mstate.wait{background:#fef3c7;color:#78350f;border-color:#fcd34d}
+.dmbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.dkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.dk{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:block;min-width:0}
+a.dk[href]:hover{border-color:#94a3b8}
+.dk b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}.dk b small{font-size:14px;color:#94a3b8;font-weight:600}
+.dk span{font-size:12px;color:var(--mute);display:block}
+.dk.ok b{color:var(--ok)}.dk.wa b{color:var(--c-ready)}.dk.bad b{color:var(--bad)}.dk.k-in b{color:var(--c-prog)}
+.dmg{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;align-items:start}
+.dmc{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dbox{border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.dbh{font-weight:700;font-size:14.5px;margin-bottom:2px}
+.dsts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.dst{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:8px;min-width:0}
+.dst.on{background:#f0fdf4;border-color:#86efac}
+.dst .mach{max-width:130px;margin:0 auto}
+.dsn{font-weight:700;font-size:13.5px;text-align:center;margin-top:2px}
+.dsj{display:block;text-align:center;font-weight:700;color:var(--ok)!important;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dsj.idle{color:#94a3b8!important;font-weight:600}
+.dss,.dso{font-size:11.5px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dso b{color:var(--ink)}
+.dbox .mjob+.mjob{margin-top:4px}
+.hchart{display:flex;gap:3px;align-items:flex-end;height:150px;padding-top:4px}
+.hb{flex:1;display:flex;flex-direction:column;align-items:stretch;height:100%;cursor:pointer;min-width:0;outline:none}
+.hbv{font-size:10.5px;text-align:center;color:var(--ink);font-weight:700;height:14px;white-space:nowrap}
+.hbt{flex:1;display:flex;align-items:flex-end;border-bottom:1px solid #cbd5e1}
+.hbt i{display:block;width:100%;border-radius:4px 4px 0 0;min-height:0}
+.hb.fut .hbt i{opacity:.3}.hb:hover .hbt,.hb:focus .hbt{background:#f1f5f9}
+.hbl{font-size:10.5px;color:var(--mute);text-align:center;height:14px}.hb.now .hbl{color:var(--ink);font-weight:700}
+.hbtip{font-size:12.5px;color:var(--mute);text-align:center;background:#f8fafc;border-radius:8px;padding:4px}
+.dp{display:flex;gap:8px;align-items:center;padding:4px 0}.dp+.dp{border-top:1px dashed var(--line)}
+.dpa{width:32px;height:32px;border-radius:50%;background:var(--dc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.dpg{text-align:right}.dpg b{display:block;font-size:17px;font-variant-numeric:tabular-nums}.dpg small{font-size:11px;color:var(--mute)}
+.df{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:13.5px}.df+.df{border-top:1px dashed var(--line)}
+.dft{font-variant-numeric:tabular-nums;color:var(--mute);font-size:12.5px;min-width:40px;padding-top:1px}.dfi{flex:none}
+.df .ok{color:var(--ok);font-weight:700}.df .bad{color:var(--bad);font-weight:700}
+body.tv .dk b{font-size:40px}body.tv .dmg{grid-template-columns:1.5fr 1fr}
+@media (max-width:860px){.dmg{grid-template-columns:1fr}}
+@media (max-width:600px){
+  .monitor.dmon{padding:10px;border-radius:12px}
+  .dmon .mtitle{font-size:19px}.dmon .mclock{font-size:20px}
+  .dkpi{grid-template-columns:repeat(2,1fr);gap:6px}.dk b{font-size:24px}
+  .dsts{grid-template-columns:repeat(2,1fr);gap:6px}.dst .mach{max-width:110px}
+  .hchart{height:120px;gap:2px}
+  .dmbtn .btn{flex:1;text-align:center}
+}
 .planAlert{display:flex;gap:12px;align-items:center;background:#f5f3ff;border:1px solid #c4b5fd;border-left:6px solid #7c3aed;border-radius:var(--r);padding:12px 14px;margin-bottom:12px;color:var(--ink);text-decoration:none}
 .planAlert.urgent{background:#fff7ed;border-color:#fdba74;border-left-color:#ea580c}
 .planAlert .pa-n{font-size:28px;font-weight:700;color:#6d28d9;min-width:40px;text-align:center}.planAlert.urgent .pa-n{color:#c2410c}
@@ -330,7 +378,7 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.03-e';
+var APP_VERSION = '2026.12.03-f';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -1419,13 +1467,19 @@ function createCore(store) {
   };
 
   /** หน้ามอนิเตอร์สำหรับ PPC: แต่ละแผนก/เครื่อง กำลังทำงานอะไร มีงานอะไรรอ และยอดผลิตวันนี้ */
-  api.monitor = function (token) {
-    auth(token, { admin: true });
+  /**
+   * มอนิเตอร์การผลิต — admin ไม่ส่ง code = ทุกแผนก
+   * ส่ง code (หรือผู้ใช้แผนก ซึ่งดูได้เฉพาะแผนกตัวเอง) = มอนิเตอร์ของแผนกเดียว พร้อมยอดรายชั่วโมง/รายเครื่อง/รายคน และความเคลื่อนไหวล่าสุด
+   */
+  api.monitor = function (token, code) {
+    var me = auth(token);
+    var one = me.role === 'admin' ? str(code) : me.dept;
+    if (!one && me.role !== 'admin') fail('เฉพาะผู้ดูแลระบบ (PPC) เท่านั้น');
     var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
     var steps = stepsByJob();
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var t0 = today.getTime();
-    var last = {}, out = {};
+    var last = {}, out = {}, todayLogs = [];
     store.read('Logs').forEach(function (l) {
       var at = new Date(l.at).getTime();
       if (!last[l.stepId] || at > last[l.stepId].t) last[l.stepId] = { t: at, at: l.at, user: l.username, action: l.action, item: l.item || '' };
@@ -1433,8 +1487,11 @@ function createCore(store) {
         var o = out[l.dept] = out[l.dept] || { good: 0, waste: 0, logs: 0 };
         o.good += num(l.good); o.waste += num(l.waste); o.logs++;
       }
+      if (one && at >= t0 && l.dept === one) todayLogs.push(l);
     });
-    var depts = departments().filter(function (d) { return d.active && d.kind !== 'plan' && d.kind !== 'support'; });
+    var depts = one ? departments().filter(function (d) { return d.code === one; })
+      : departments().filter(function (d) { return d.active && d.kind !== 'plan' && d.kind !== 'support'; });
+    if (one && !depts.length) fail('ไม่พบแผนก');
     var res = {}, sc = staffCount();
     depts.forEach(function (d) { res[d.code] = { dept: d.code, working: [], ready: [], upcoming: [], doneToday: 0, today: out[d.code] || { good: 0, waste: 0, logs: 0 }, staff: sc[d.code] || 0, headcount: d.headcount || 0 }; });
     function brief(s, j, all) {
@@ -1468,6 +1525,33 @@ function createCore(store) {
       steps[jobId].forEach(function (s) { var r = res[s.dept]; if (r && s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++; });
     });
     function sortFn(a, b) { return (num(b.priority) - num(a.priority)) || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')); }
+    if (one) {
+      var r1 = res[one];
+      r1.working.sort(sortFn); r1.ready.sort(sortFn); r1.upcoming.sort(sortFn);
+      var stepMap = {}; Object.keys(steps).forEach(function (k) { steps[k].forEach(function (s) { stepMap[s.stepId] = s; }); });
+      var names = {}; store.read('Users').forEach(function (u) { names[u.username] = str(u.displayName) || u.username; });
+      var hourly = [], byMachine = {}, byUser = {};
+      for (var h = 0; h < 24; h++) hourly.push({ good: 0, waste: 0 });
+      todayLogs.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+      todayLogs.forEach(function (l) {
+        var st = stepMap[l.stepId] || {}, sub = str(st.subtype);
+        if (l.action === 'output') {
+          var hr = hourly[new Date(l.at).getHours()]; hr.good += num(l.good); hr.waste += num(l.waste);
+          var m = byMachine[sub] = byMachine[sub] || { good: 0, waste: 0, logs: 0 }; m.good += num(l.good); m.waste += num(l.waste); m.logs++;
+        }
+        var u = byUser[l.username] = byUser[l.username] || { username: l.username, name: names[l.username] || l.username, good: 0, waste: 0, logs: 0, lastAt: '' };
+        if (l.action === 'output') { u.good += num(l.good); u.waste += num(l.waste); }
+        u.logs++; u.lastAt = l.at;
+      });
+      r1.hourly = hourly;
+      r1.byMachine = byMachine;
+      r1.byUser = Object.keys(byUser).map(function (k) { return byUser[k]; }).sort(function (a, b) { return b.good - a.good; });
+      r1.feed = todayLogs.slice(-15).reverse().map(function (l) {
+        var j = jobs[l.jobId] || {}, st = stepMap[l.stepId] || {};
+        return { at: l.at, action: l.action, user: names[l.username] || l.username, jobId: l.jobId, jobNo: j.jobNo || '', jobName: j.jobName || '', subtype: str(st.subtype), item: l.item || '', good: num(l.good), waste: num(l.waste), note: str(l.note) };
+      });
+      return { depts: [r1] };
+    }
     var planning = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) { return j.status === 'planning'; });
     return {
       depts: depts.map(function (d) {
@@ -1879,7 +1963,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.03-e';
+var UI_VERSION = '2026.12.03-f';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 var pending = 0;
@@ -2012,6 +2096,7 @@ function route() {
   if (p === 'account') return viewAccount();
   if (p === 'jobs' && isAdmin()) return viewDashboard();
   if (p === 'monitor' && isAdmin()) return viewMonitor();
+  if (p === 'dmon') return viewDeptMonitor(isAdmin() ? parts[1] || S.user.dept : S.user.dept);
   if (p === 'inbox' && isAdmin()) return viewInbox();
   if (p === 'factory' && isAdmin()) return viewFactory();
   if (p === 'server' && isAdmin() && window.SERVER_API) return viewServer();
@@ -2050,9 +2135,9 @@ function navGroups() {
     var code = S.user.dept, d = dept(code), c = S.myCounts || {}, h = curRoute || '#/';
     var onDept = h === '#/' || h === '#' || h.indexOf('#/dept/') === 0, sub = deptSub(code);
     var cnt = function (n) { return n ? '<span class="nc">' + n + '</span>' : ''; };
-    g.push(['📋', 'งานของแผนก', '#dbeafe', Object.keys(DEPT_TABS).map(function (k) {
+    g.push(['📋', 'งานของแผนก', '#dbeafe', [['#/dmon', '🖥️ มอนิเตอร์แผนก', h.indexOf('#/dmon') === 0]].concat(Object.keys(DEPT_TABS).map(function (k) {
       return ['#/dept/' + code + '/' + k, DEPT_TABS[k][1] + ' ' + DEPT_TABS[k][0] + (k !== 'done' ? cnt(c[k]) : ''), onDept && deptTab === k];
-    })]);
+    }))]);
     var subs = subsOf(d);
     if (subs.length) g.push(['⚙️', 'เครื่องจักร', '#ffedd5', [['js:pickSub(-1)', '🔘 ทุกเครื่อง', onDept && !sub]].concat(subs.map(function (x, i) {
       return ['js:pickSub(' + i + ')', esc(x) + cnt((S.mySubCounts || {})[x]), onDept && sub === x];
@@ -3170,7 +3255,7 @@ function renderDept() {
   $('view').innerHTML =
     '<div class="deptHero" style="--dc:' + esc(d.color) + '"><div class="row"><div class="grow"><div class="dh-sub">หน้าทำงานแผนก</div><h2>' + esc(d.name) + '</h2>' +
     '<div class="dh-sub">' + (isAdmin() && S.user.dept !== code ? 'ดูในฐานะ PPC' : esc(S.user.displayName)) + deptCrewTxt(d) + '</div></div>' +
-    '<a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">👷 ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">🔄 รีเฟรช</button></div>' +
+    '<a class="btn sm" href="#/dmon' + (isAdmin() ? '/' + code : '') + '">🖥️ มอนิเตอร์</a><a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">👷 ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">🔄 รีเฟรช</button></div>' +
     '<div class="dh-stats">' + tabs.map(function (t) { return '<button class="k-' + t[0] + (deptTab === t[0] ? ' on' : '') + '" onclick="deptTab=\'' + t[0] + '\';deptTabPinned=true;renderDept()"><b>' + groups[t[0]].length + '</b><span>' + t[2] + ' ' + t[1] + '</span></button>'; }).join('') + '</div>' +
     (late ? '<div class="dh-warn">⚠️ มี ' + late + ' งานที่ใกล้ถึง/เลยกำหนดส่งลูกค้า (ภายใน 2 วัน)</div>' : '') + '</div>' +
     '<div class="row" style="margin-bottom:10px">' +
@@ -3484,7 +3569,7 @@ function viewMonitor(silent) {
   }).catch(function (e) { toast(e.message, true); });
   clearInterval(mon.clock);
   mon.clock = setInterval(function () {
-    if (curRoute !== '#/monitor') { clearInterval(mon.clock); document.body.classList.remove('tv'); return; }
+    if (curRoute !== '#/monitor') { clearInterval(mon.clock); if (curRoute.indexOf('#/dmon') !== 0) document.body.classList.remove('tv'); return; }
     var c = $('monClock'); if (c) c.textContent = new Date().toLocaleTimeString('th-TH');
   }, 1000);
 }
@@ -3501,6 +3586,26 @@ function stationsOf(r, d) {
   if (other.length) st.push({ name: 'ไม่ระบุเครื่อง', jobs: other });
   return st;
 }
+function jobLine(j, mode) {
+  var now = Date.now();
+  var dl = daysLeft(j.dueDate), late = dl !== null && dl < 0, near = dl !== null && dl <= 2;
+  var pct = j.targetQty ? Math.min(100, Math.round(j.goodQty * 100 / j.targetQty)) : 0;
+  var h = '<a class="mjob' + (late ? ' late' : near ? ' near' : '') + '" href="#/job/' + j.jobId + '"><div class="row"><b class="grow">' + (Number(j.priority) > 0 ? '🔥 ' : '') + esc(j.jobNo || '-') + '</b>' +
+    '<span class="mdue">' + (j.dueDate ? (late ? 'เลยกำหนด ' + (-dl) + ' วัน' : dl === 0 ? 'ส่งวันนี้' : 'ส่ง ' + fmtDate(j.dueDate)) : '') + '</span></div>' +
+    '<div class="mname">' + esc(j.jobName) + '</div>';
+  if (mode === 'work') {
+    h += (j.itemsTotal ? '<div class="msub">▶ ' + esc(j.currentItem || 'ครบทุกรายการ') + ' · เสร็จ ' + j.itemsDone + '/' + j.itemsTotal + '</div>' : '') +
+      '<div class="mbar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="msub">ดี ' + fmtN(j.goodQty) + (j.targetQty ? '/' + fmtN(j.targetQty) : '') + ' ' + esc(j.unit || '') + (j.wasteQty ? ' · เสีย ' + fmtN(j.wasteQty) : '') +
+      ' · ⏱ ' + fmtDur(now - new Date(j.startedAt).getTime()) + (j.assignee ? ' · 👷 ' + esc(j.assignee) : '') + '</div>' +
+      (j.last ? '<div class="msub">อัปเดตล่าสุด ' + agoTxt(j.last.at) + '</div>' : '');
+  } else if (mode === 'ready') {
+    h += '<div class="msub">' + (j.onHold ? '⏸ พักงาน' : 'พร้อมดึงเข้าผลิต') + (j.subtype ? ' · ' + esc(j.subtype) : '') + (j.targetQty ? ' · ' + fmtN(j.targetQty) + ' ' + esc(j.unit || '') : '') + '</div>';
+  } else {
+    h += '<div class="msub">รอ: ' + esc(j.waitingFor.map(deptName).join(', ')) + '</div>';
+  }
+  return h + '</a>';
+}
 function renderMonitor() {
   var list = mon.data || [], now = Date.now();
   var tot = { st: 0, run: 0, work: 0, ready: 0, up: 0, good: 0, late: 0 };
@@ -3511,25 +3616,6 @@ function renderMonitor() {
     r.working.concat(r.ready).forEach(function (j) { var dl = daysLeft(j.dueDate); if (dl !== null && dl < 0) tot.late++; });
   });
   var shown = mon.onlyBusy ? list.filter(function (r) { return r.working.length || r.ready.length; }) : list;
-  function jobLine(j, mode) {
-    var dl = daysLeft(j.dueDate), late = dl !== null && dl < 0, near = dl !== null && dl <= 2;
-    var pct = j.targetQty ? Math.min(100, Math.round(j.goodQty * 100 / j.targetQty)) : 0;
-    var h = '<a class="mjob' + (late ? ' late' : near ? ' near' : '') + '" href="#/job/' + j.jobId + '"><div class="row"><b class="grow">' + (Number(j.priority) > 0 ? '🔥 ' : '') + esc(j.jobNo || '-') + '</b>' +
-      '<span class="mdue">' + (j.dueDate ? (late ? 'เลยกำหนด ' + (-dl) + ' วัน' : dl === 0 ? 'ส่งวันนี้' : 'ส่ง ' + fmtDate(j.dueDate)) : '') + '</span></div>' +
-      '<div class="mname">' + esc(j.jobName) + '</div>';
-    if (mode === 'work') {
-      h += (j.itemsTotal ? '<div class="msub">▶ ' + esc(j.currentItem || 'ครบทุกรายการ') + ' · เสร็จ ' + j.itemsDone + '/' + j.itemsTotal + '</div>' : '') +
-        '<div class="mbar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="msub">ดี ' + fmtN(j.goodQty) + (j.targetQty ? '/' + fmtN(j.targetQty) : '') + ' ' + esc(j.unit || '') + (j.wasteQty ? ' · เสีย ' + fmtN(j.wasteQty) : '') +
-        ' · ⏱ ' + fmtDur(now - new Date(j.startedAt).getTime()) + (j.assignee ? ' · 👷 ' + esc(j.assignee) : '') + '</div>' +
-        (j.last ? '<div class="msub">อัปเดตล่าสุด ' + agoTxt(j.last.at) + '</div>' : '');
-    } else if (mode === 'ready') {
-      h += '<div class="msub">' + (j.onHold ? '⏸ พักงาน' : 'พร้อมดึงเข้าผลิต') + (j.subtype ? ' · ' + esc(j.subtype) : '') + (j.targetQty ? ' · ' + fmtN(j.targetQty) + ' ' + esc(j.unit || '') : '') + '</div>';
-    } else {
-      h += '<div class="msub">รอ: ' + esc(j.waitingFor.map(deptName).join(', ')) + '</div>';
-    }
-    return h + '</a>';
-  }
   $('view').innerHTML = '<div class="monitor">' +
     '<div class="mhead"><div class="grow"><div class="mtitle">🖥️ มอนิเตอร์การผลิต</div><div class="msub">อัปเดตอัตโนมัติทุก 20 วินาที · ล่าสุด ' + mon.at.toLocaleTimeString('th-TH') + '</div></div>' +
     '<div class="mclock" id="monClock">' + new Date().toLocaleTimeString('th-TH') + '</div>' +
@@ -3547,7 +3633,7 @@ function renderMonitor() {
       var d = dept(r.dept), sts = stationsOf(r, d), mt = machineType(d.code, d.kind);
       var state = r.working.length ? ['run', '● กำลังทำงาน'] : r.ready.length ? ['wait', '● มีงานรอดึง'] : ['idle', '○ ว่าง'];
       return '<div class="mcard ' + state[0] + (sts.length > 3 ? ' wide' : '') + '" style="--dc:' + esc(d.color) + '">' +
-        '<div class="row mch"><a class="grow mdname" href="#/dept/' + d.code + '">' + esc(d.name) + '</a>' +
+        '<div class="row mch"><a class="grow mdname" href="#/dmon/' + d.code + '" title="เปิดมอนิเตอร์ของแผนกนี้">' + esc(d.name) + ' ›</a>' +
         (r.staff || r.headcount ? '<span class="mcrew" title="พนักงานในระบบ / ตามแผน">👷 ' + (r.staff || 0) + (r.headcount ? '/' + r.headcount : '') + '</span>' : '') +
         '<span class="mstate">' + state[1] + '</span></div>' +
         '<div class="mst">' + sts.map(function (st) {
@@ -3565,7 +3651,101 @@ function toggleTv() {
   var on = !document.body.classList.contains('tv');
   document.body.classList.toggle('tv', on);
   try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
-  renderMonitor();
+  if (curRoute.indexOf('#/dmon') === 0) renderDeptMon(); else renderMonitor();
+}
+
+/* ===================== มอนิเตอร์ของแต่ละแผนก (อยู่ในหน้าของแผนกเอง) ===================== */
+var dmon = { code: '', data: null, at: null, timer: null, clock: null };
+function viewDeptMonitor(code, silent) {
+  if (curRoute.indexOf('#/dmon') !== 0) return;
+  var seq = routeSeq;
+  clearTimeout(dmon.timer);
+  if (dmon.code !== code) dmon.data = null;
+  dmon.code = code;
+  if (!silent || !dmon.data) $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
+  call('monitor', S.token, code).then(function (d) {
+    if (seq !== routeSeq) return;
+    dmon.data = d.depts[0]; dmon.at = new Date(); renderDeptMon();
+    dmon.timer = setTimeout(function () { if (seq === routeSeq) viewDeptMonitor(code, true); }, 20000);
+  }).catch(function (e) { if (seq === routeSeq) $('view').innerHTML = '<div class="card">' + esc(e.message) + '</div>'; toast(e.message, true); });
+  clearInterval(dmon.clock); clearInterval(mon.clock); clearTimeout(mon.timer);
+  dmon.clock = setInterval(function () {
+    if (curRoute.indexOf('#/dmon') !== 0) { clearInterval(dmon.clock); clearTimeout(dmon.timer); if (curRoute !== '#/monitor') document.body.classList.remove('tv'); return; }
+    var c = $('dmClock'); if (c) c.textContent = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }, 1000);
+}
+var LOG_ICON = { start: ['▶️', 'เริ่มงาน'], output: ['📝', 'บันทึกยอด'], done: ['✅', 'ปิดขั้นตอน'], reopen: ['↩️', 'เปิดงานกลับ'], skip: ['⏭️', 'ข้ามขั้นตอน'], unskip: ['↩️', 'ยกเลิกการข้าม'] };
+function hhmm(iso) { var t = new Date(iso); return isNaN(t) ? '' : t.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }); }
+/** กราฟแท่งยอดดีรายชั่วโมงของวันนี้ (ซีรีส์เดียว สีของแผนก) แตะ/ชี้ที่แท่งเพื่อดูตัวเลข */
+function hourChart(hourly, color, unit) {
+  var nowH = new Date().getHours(), from = 24, to = nowH;
+  hourly.forEach(function (x, i) { if (x.good || x.waste) { from = Math.min(from, i); to = Math.max(to, i); } });
+  from = Math.min(from, 8, nowH); to = Math.max(to, Math.min(17, 23));
+  var max = 0; for (var i = from; i <= to; i++) max = Math.max(max, hourly[i].good);
+  var bars = '';
+  for (var h = from; h <= to; h++) {
+    var x = hourly[h], pct = max ? Math.max(x.good ? 3 : 0, Math.round(x.good * 100 / max)) : 0;
+    var tip = String(h).padStart(2, '0') + ':00–' + String(h + 1).padStart(2, '0') + ':00 · ดี ' + fmtN(x.good) + ' ' + (unit || '') + (x.waste ? ' · เสีย ' + fmtN(x.waste) : '');
+    bars += '<div class="hb' + (h === nowH ? ' now' : '') + (h > nowH ? ' fut' : '') + '" tabindex="0" title="' + esc(tip) + '" data-tip="' + esc(tip) + '" onclick="hbTip(this)">' +
+      '<div class="hbv">' + (x.good && x.good === max ? fmtN(x.good) : '') + '</div>' +
+      '<div class="hbt"><i style="height:' + pct + '%;background:' + esc(color) + '"></i></div><div class="hbl">' + (h % 2 === 0 || h === nowH ? h : '') + '</div></div>';
+  }
+  return '<div class="hchart">' + bars + '</div><div class="hbtip" id="hbTip">แตะที่แท่งเพื่อดูยอดของชั่วโมงนั้น</div>';
+}
+function hbTip(el) { var t = $('hbTip'); if (t) t.textContent = el.getAttribute('data-tip'); }
+function renderDeptMon() {
+  var r = dmon.data; if (!r) return;
+  var d = dept(r.dept), sts = stationsOf(r, d), mt = machineType(d.code, d.kind), now = Date.now();
+  var run = sts.filter(function (x) { return x.jobs.length; }).length, late = 0;
+  r.working.concat(r.ready).forEach(function (j) { var dl = daysLeft(j.dueDate); if (dl !== null && dl < 0) late++; });
+  var unit = d.unit || '', wpct = r.today.good + r.today.waste ? Math.round(r.today.waste * 1000 / (r.today.good + r.today.waste)) / 10 : 0;
+  var state = r.working.length ? ['run', '● กำลังทำงาน'] : r.ready.length ? ['wait', '● มีงานรอดึง'] : ['idle', '○ ว่าง'];
+  var base = '#/dept/' + d.code + '/', tv = document.body.classList.contains('tv');
+  function kpi(cls, val, label, href) { return '<a class="dk ' + cls + '"' + (href ? ' href="' + href + '"' : '') + '><b>' + val + '</b><span>' + label + '</span></a>'; }
+  var bm = r.byMachine || {};
+  var stations = sts.map(function (st) {
+    var on = st.jobs.length > 0, out = bm[st.name === 'ไม่ระบุเครื่อง' || st.name === d.name ? '' : st.name] || { good: 0, waste: 0 };
+    var j = st.jobs[0], pct = j && j.targetQty ? Math.min(100, Math.round(j.goodQty * 100 / j.targetQty)) : 0;
+    return '<div class="dst' + (on ? ' on' : '') + '">' + machineSvg(mt, d.color, on) +
+      '<div class="dsn">' + esc(st.name) + '</div>' +
+      (on ? '<a class="dsj" href="#/job/' + j.jobId + '">' + esc(j.jobNo) + (st.jobs.length > 1 ? ' +' + (st.jobs.length - 1) : '') + '</a><div class="mbar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="dss">' + (j.assignee ? '👷 ' + esc(j.assignee) + ' · ' : '') + '⏱ ' + fmtDur(now - new Date(j.startedAt).getTime()) + '</div>'
+        : '<div class="dsj idle">ว่าง</div>') +
+      '<div class="dso">วันนี้ ดี <b>' + fmtN(out.good) + '</b>' + (out.waste ? ' · เสีย ' + fmtN(out.waste) : '') + '</div></div>';
+  }).join('');
+  var feed = (r.feed || []).map(function (f) {
+    var ic = LOG_ICON[f.action] || ['•', f.action];
+    return '<a class="df" href="#/job/' + f.jobId + '"><span class="dft">' + hhmm(f.at) + '</span><span class="dfi">' + ic[0] + '</span><div class="grow"><div><b>' + esc(f.user) + '</b> ' + ic[1] + ' · ' + esc(f.jobNo) + (f.subtype ? ' · ' + esc(f.subtype) : '') + '</div>' +
+      '<div class="msub">' + esc(f.item || f.jobName) + (f.action === 'output' ? ' · <span class="ok">ดี +' + fmtN(f.good) + '</span>' + (f.waste ? ' · <span class="bad">เสีย ' + fmtN(f.waste) + '</span>' : '') : '') + '</div></div></a>';
+  }).join('');
+  var people = (r.byUser || []).map(function (u) {
+    return '<div class="dp"><span class="dpa">' + esc((u.name || '?').slice(0, 1)) + '</span><div class="grow"><b>' + esc(u.name) + '</b><div class="msub">บันทึก ' + u.logs + ' ครั้ง · ล่าสุด ' + hhmm(u.lastAt) + ' น.</div></div><div class="dpg"><b>' + fmtN(u.good) + '</b><small>' + esc(unit) + '</small></div></div>';
+  }).join('');
+  $('view').innerHTML = '<div class="monitor dmon" style="--dc:' + esc(d.color) + '">' +
+    '<div class="dmh"><div class="grow"><div class="msub">🖥️ มอนิเตอร์แผนก</div><div class="mtitle">' + esc(d.name) + ' <span class="mstate ' + state[0] + '">' + state[1] + '</span></div>' +
+    '<div class="msub">อัปเดตอัตโนมัติทุก 20 วินาที · ล่าสุด ' + dmon.at.toLocaleTimeString('th-TH') + '</div></div>' +
+    '<div class="mclock" id="dmClock">' + new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '</div></div>' +
+    '<div class="dmbtn"><a class="btn sm" href="#/dept/' + d.code + '">📋 หน้าทำงาน</a><button class="btn sm" onclick="viewDeptMonitor(\'' + d.code + '\',true)">🔄 รีเฟรช</button>' +
+    '<button class="btn sm" onclick="toggleTv()">' + (tv ? '⤡ ออกจากเต็มจอ' : '⛶ เต็มจอ / ทีวี') + '</button></div>' +
+    '<div class="dkpi">' +
+    kpi('ok', run + '<small>/' + sts.length + '</small>', '⚙️ เครื่องทำงาน', '') +
+    kpi('k-in', r.working.length, '🔵 กำลังผลิต', base + 'in_progress') +
+    kpi('wa', r.ready.length, '🟡 พร้อมผลิต', base + 'ready') +
+    kpi('', r.upcoming.length, '⏳ จะเข้ามา', base + 'upcoming') +
+    kpi('ok', fmtN(r.today.good), '✅ ยอดดีวันนี้' + (unit ? ' (' + esc(unit) + ')' : ''), '') +
+    kpi(r.today.waste ? 'bad' : '', fmtN(r.today.waste) + (wpct ? '<small> ' + wpct + '%</small>' : ''), '❌ เสียวันนี้', '') +
+    kpi('', r.doneToday, '🏁 ปิดขั้นตอนวันนี้', base + 'done') +
+    kpi(late ? 'bad' : '', late, '⚠️ เลยกำหนดส่ง', '') + '</div>' +
+    '<div class="dmg"><div class="dmc">' +
+    '<div class="dbox"><div class="dbh">⚙️ เครื่องจักร / จุดทำงาน</div><div class="dsts">' + stations + '</div></div>' +
+    '<div class="dbox"><div class="dbh">🔵 กำลังผลิต (' + r.working.length + ')</div>' + (r.working.length ? r.working.map(function (j) { return jobLine(j, 'work'); }).join('') : '<div class="mempty">ไม่มีงานที่กำลังผลิต</div>') + '</div>' +
+    '<div class="dbox"><div class="dbh">🟡 คิวพร้อมผลิต (' + r.ready.length + ')</div>' + (r.ready.length ? r.ready.slice(0, 6).map(function (j) { return jobLine(j, 'ready'); }).join('') + (r.ready.length > 6 ? '<a class="mempty" href="' + base + 'ready">+ อีก ' + (r.ready.length - 6) + ' งาน ›</a>' : '') : '<div class="mempty">ไม่มีงานรอ</div>') +
+    (r.upcoming.length ? '<details class="mup"><summary>⏳ งานที่จะเข้ามา (' + r.upcoming.length + ')</summary>' + r.upcoming.slice(0, 8).map(function (j) { return jobLine(j, 'up'); }).join('') + '</details>' : '') + '</div>' +
+    '</div><div class="dmc">' +
+    '<div class="dbox"><div class="dbh">📊 ยอดดีรายชั่วโมง วันนี้</div>' + hourChart(r.hourly || [], d.color, unit) + '</div>' +
+    '<div class="dbox"><div class="dbh">👷 พนักงานที่บันทึกงานวันนี้ (' + (r.byUser || []).length + ')</div>' + (people || '<div class="mempty">ยังไม่มีการบันทึกวันนี้</div>') + '</div>' +
+    '<div class="dbox"><div class="dbh">🕒 ความเคลื่อนไหวล่าสุด</div>' + (feed || '<div class="mempty">ยังไม่มีความเคลื่อนไหววันนี้</div>') + '</div>' +
+    '</div></div></div>';
 }
 
 /* ===================== เครื่องจักร & พนักงาน (admin) ===================== */

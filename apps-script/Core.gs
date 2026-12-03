@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.03-e';
+var APP_VERSION = '2026.12.03-f';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -1097,13 +1097,19 @@ function createCore(store) {
   };
 
   /** หน้ามอนิเตอร์สำหรับ PPC: แต่ละแผนก/เครื่อง กำลังทำงานอะไร มีงานอะไรรอ และยอดผลิตวันนี้ */
-  api.monitor = function (token) {
-    auth(token, { admin: true });
+  /**
+   * มอนิเตอร์การผลิต — admin ไม่ส่ง code = ทุกแผนก
+   * ส่ง code (หรือผู้ใช้แผนก ซึ่งดูได้เฉพาะแผนกตัวเอง) = มอนิเตอร์ของแผนกเดียว พร้อมยอดรายชั่วโมง/รายเครื่อง/รายคน และความเคลื่อนไหวล่าสุด
+   */
+  api.monitor = function (token, code) {
+    var me = auth(token);
+    var one = me.role === 'admin' ? str(code) : me.dept;
+    if (!one && me.role !== 'admin') fail('เฉพาะผู้ดูแลระบบ (PPC) เท่านั้น');
     var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
     var steps = stepsByJob();
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var t0 = today.getTime();
-    var last = {}, out = {};
+    var last = {}, out = {}, todayLogs = [];
     store.read('Logs').forEach(function (l) {
       var at = new Date(l.at).getTime();
       if (!last[l.stepId] || at > last[l.stepId].t) last[l.stepId] = { t: at, at: l.at, user: l.username, action: l.action, item: l.item || '' };
@@ -1111,8 +1117,11 @@ function createCore(store) {
         var o = out[l.dept] = out[l.dept] || { good: 0, waste: 0, logs: 0 };
         o.good += num(l.good); o.waste += num(l.waste); o.logs++;
       }
+      if (one && at >= t0 && l.dept === one) todayLogs.push(l);
     });
-    var depts = departments().filter(function (d) { return d.active && d.kind !== 'plan' && d.kind !== 'support'; });
+    var depts = one ? departments().filter(function (d) { return d.code === one; })
+      : departments().filter(function (d) { return d.active && d.kind !== 'plan' && d.kind !== 'support'; });
+    if (one && !depts.length) fail('ไม่พบแผนก');
     var res = {}, sc = staffCount();
     depts.forEach(function (d) { res[d.code] = { dept: d.code, working: [], ready: [], upcoming: [], doneToday: 0, today: out[d.code] || { good: 0, waste: 0, logs: 0 }, staff: sc[d.code] || 0, headcount: d.headcount || 0 }; });
     function brief(s, j, all) {
@@ -1146,6 +1155,33 @@ function createCore(store) {
       steps[jobId].forEach(function (s) { var r = res[s.dept]; if (r && s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++; });
     });
     function sortFn(a, b) { return (num(b.priority) - num(a.priority)) || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')); }
+    if (one) {
+      var r1 = res[one];
+      r1.working.sort(sortFn); r1.ready.sort(sortFn); r1.upcoming.sort(sortFn);
+      var stepMap = {}; Object.keys(steps).forEach(function (k) { steps[k].forEach(function (s) { stepMap[s.stepId] = s; }); });
+      var names = {}; store.read('Users').forEach(function (u) { names[u.username] = str(u.displayName) || u.username; });
+      var hourly = [], byMachine = {}, byUser = {};
+      for (var h = 0; h < 24; h++) hourly.push({ good: 0, waste: 0 });
+      todayLogs.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+      todayLogs.forEach(function (l) {
+        var st = stepMap[l.stepId] || {}, sub = str(st.subtype);
+        if (l.action === 'output') {
+          var hr = hourly[new Date(l.at).getHours()]; hr.good += num(l.good); hr.waste += num(l.waste);
+          var m = byMachine[sub] = byMachine[sub] || { good: 0, waste: 0, logs: 0 }; m.good += num(l.good); m.waste += num(l.waste); m.logs++;
+        }
+        var u = byUser[l.username] = byUser[l.username] || { username: l.username, name: names[l.username] || l.username, good: 0, waste: 0, logs: 0, lastAt: '' };
+        if (l.action === 'output') { u.good += num(l.good); u.waste += num(l.waste); }
+        u.logs++; u.lastAt = l.at;
+      });
+      r1.hourly = hourly;
+      r1.byMachine = byMachine;
+      r1.byUser = Object.keys(byUser).map(function (k) { return byUser[k]; }).sort(function (a, b) { return b.good - a.good; });
+      r1.feed = todayLogs.slice(-15).reverse().map(function (l) {
+        var j = jobs[l.jobId] || {}, st = stepMap[l.stepId] || {};
+        return { at: l.at, action: l.action, user: names[l.username] || l.username, jobId: l.jobId, jobNo: j.jobNo || '', jobName: j.jobName || '', subtype: str(st.subtype), item: l.item || '', good: num(l.good), waste: num(l.waste), note: str(l.note) };
+      });
+      return { depts: [r1] };
+    }
     var planning = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) { return j.status === 'planning'; });
     return {
       depts: depts.map(function (d) {

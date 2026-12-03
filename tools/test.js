@@ -307,7 +307,6 @@ t('อ่านใบสั่งผลิตแบบตาราง (ERP) ต�
 
 t('มอนิเตอร์ PPC: แผนกไหนกำลังทำอะไร / งานรอ / ยอดวันนี้', () => {
   const u = api('login', 'somchai', 'pass1').token;
-  assert.throws(() => api('monitor', u), /ผู้ดูแล/);
   const m = api('monitor', tok).depts;
   const prn = m.find(r => r.dept === 'PRN');
   assert.ok(prn && Array.isArray(prn.working) && Array.isArray(prn.ready) && Array.isArray(prn.upcoming));
@@ -317,6 +316,26 @@ t('มอนิเตอร์ PPC: แผนกไหนกำลังทำ�
   assert.ok(w.last && w.last.at);
   assert.ok(prn.today.good >= 1650);
   assert.ok(!m.some(r => r.dept === 'PPC'));
+});
+
+t('มอนิเตอร์แผนก: พนักงานเห็นเฉพาะแผนกตัวเอง + ยอดรายชั่วโมง/รายเครื่อง/รายคน/ความเคลื่อนไหว', () => {
+  const u = api('login', 'somchai', 'pass1').token;
+  const r = api('monitor', u, 'FLD'); // ขอแผนกอื่น -> ได้แผนกตัวเอง
+  assert.strictEqual(r.depts.length, 1); assert.strictEqual(r.depts[0].dept, 'PRN');
+  assert.strictEqual(r.planning, undefined);
+  const d = r.depts[0];
+  assert.strictEqual(d.hourly.length, 24);
+  const hourSum = d.hourly.reduce((a, x) => a + x.good, 0);
+  assert.strictEqual(hourSum, d.today.good);
+  const machSum = Object.values(d.byMachine).reduce((a, x) => a + x.good, 0);
+  assert.strictEqual(machSum, d.today.good);
+  assert.ok(d.byUser.length >= 1 && d.byUser.every(x => x.name));
+  assert.ok(d.feed.length >= 1 && d.feed.length <= 15);
+  assert.ok(d.feed.every((f, i) => i === 0 || f.at <= d.feed[i - 1].at), 'ใหม่สุดอยู่บน');
+  assert.ok(d.feed.some(f => f.action === 'output' && f.jobNo));
+  // admin เลือกแผนกได้ / แผนกที่ไม่มีอยู่ -> error
+  assert.strictEqual(api('monitor', tok, 'FLD').depts[0].dept, 'FLD');
+  assert.throws(() => api('monitor', tok, 'NOPE'), /ไม่พบแผนก/);
 });
 
 t('ยอดติดลบ: พนักงานทำไม่ได้ / PPC แก้ยอดได้แต่ไม่ต่ำกว่า 0 / ชื่อยกซ้ำกันไม่ปนยอด', () => {

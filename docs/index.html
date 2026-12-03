@@ -17,11 +17,59 @@ button,input,select,textarea{font:inherit}
 .topbar h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .who{font-size:13px;opacity:.9;text-align:right;line-height:1.2}
 .topbar button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer}
-nav#nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:50px;z-index:19}
-nav#nav a{flex:none;text-decoration:none;color:var(--ink);padding:7px 12px;border-radius:999px;background:#f1f5f9;font-size:14px;white-space:nowrap}
-nav#nav a.on{background:var(--pri2);color:#fff}
+/* ----- เมนูด้านข้าง จัดเป็นหมวด ----- */
+.shell{display:flex;align-items:flex-start}
+nav#nav{flex:none;width:252px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;background:#fff;border-right:1px solid var(--line);padding:10px 10px 40px;flex-direction:column}
+.ng{margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid #f1f5f9}.ng:last-child{border-bottom:0}
+.ng-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink);padding:10px 8px 6px}
+.ng-h i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:14px;background:var(--ic,#e0e7ff);flex:none}
+.ng-sub{font-size:11.5px;font-weight:700;color:#94a3b8;padding:8px 10px 2px 44px;letter-spacing:.2px}
+nav#nav a{display:flex;align-items:center;gap:8px;text-decoration:none;color:#334155;padding:7px 10px 7px 44px;border-radius:9px;font-size:14.5px;line-height:1.3}
+nav#nav a:hover{background:#f1f5f9}
+nav#nav a.on{background:#dbeafe;color:#1e3a8a;font-weight:700}
+nav#nav a .dot{flex:none}nav#nav a .badge,nav#nav a .nc{margin-left:auto}
+.nc{font-size:11.5px;font-weight:700;background:#fef3c7;color:#78350f;border-radius:999px;padding:0 7px}
+.ng-top{display:none}
+.menuBtn{font-size:20px;line-height:1;padding:4px 10px!important}
+.navShade{display:none}
+#crumb{font-size:13px;color:var(--mute);margin:0 0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}#crumb:empty{display:none}
+#crumb b{color:var(--ink)}#crumb .sep{color:#cbd5e1}
+@media(max-width:959px){
+  nav#nav{position:fixed;left:0;top:0;height:100vh;z-index:40;width:min(300px,86vw);transform:translateX(-105%);transition:transform .2s ease;box-shadow:6px 0 24px rgba(15,23,42,.25)}
+  body.navOpen nav#nav{transform:none}
+  body.navOpen .navShade{display:block;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:39}
+  .ng-top{display:flex;align-items:center;padding:4px 4px 8px 8px;font-weight:700;font-size:16px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .ng-top button{margin-left:auto;border:0;background:#f1f5f9;border-radius:8px;padding:6px 10px;cursor:pointer}
+}
+@media(min-width:960px){.menuBtn{display:none!important}}
+/* ----- หัวข้อหมวด / หน้าแรก ----- */
+.sech{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sech .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:var(--ic,#e0e7ff);flex:none}
+.sech h2{margin:0;font-size:18px;line-height:1.2}.sech .sub{font-size:12.5px;color:var(--mute);margin-top:2px}
+.hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-radius:16px;padding:20px 22px;margin-bottom:14px;color:#fff;
+  background:linear-gradient(120deg,#1e3a8a 0%,#1d4ed8 55%,#0891b2 100%);box-shadow:0 6px 18px rgba(29,78,216,.25)}
+.hero h2{margin:2px 0 4px;font-size:24px}.hero .hk{font-size:13px;opacity:.85}.hero .hs{font-size:14px;opacity:.95}
+.hero .ha{display:flex;gap:10px;flex-wrap:wrap}
+.hero .btn{padding:12px 18px;font-size:15px;border-radius:12px}
+.hero .hp{background:#fff;color:#1e3a8a;box-shadow:0 2px 8px rgba(0,0,0,.15)}.hero .hp:hover{filter:none;background:#eff6ff}
+.hero .hq{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border-radius:var(--r);padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:5px solid var(--kc,#94a3b8);cursor:pointer;text-decoration:none;color:var(--ink)}
+.kpi b{display:block;font-size:26px;line-height:1.1}.kpi span{font-size:13px;color:var(--mute)}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:16px}.hero h2{font-size:20px}.hero .ha,.hero .ha .btn{width:100%;text-align:center}}
+.dash{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:start}
+@media(max-width:1100px){.dash{grid-template-columns:minmax(0,1fr)}}
+.divh{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--mute);margin:14px 0 8px}.divh:first-of-type{margin-top:0}
+.divh::after{content:'';flex:1;height:1px;background:var(--line)}
+.ltile{display:flex;align-items:center;gap:12px;padding:10px;border-radius:12px;text-decoration:none;color:var(--ink);cursor:pointer;border:0;background:none;width:100%;text-align:left}
+.ltile:hover{background:#f1f5f9}
+.ltile .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--ic,#e0e7ff);flex:none}
+.ltile b{display:block;font-size:14.5px}.ltile small{display:block;font-size:12px;color:var(--mute)}
+.urg{display:flex;gap:10px;align-items:flex-start;padding:9px 6px;border-bottom:1px solid #f1f5f9;text-decoration:none;color:var(--ink)}.urg:last-child{border-bottom:0}
+.urg:hover{background:#f8fafc}.urg .d{flex:none;min-width:62px;text-align:center;border-radius:8px;padding:3px 6px;font-size:12px;font-weight:700;background:#fef3c7;color:#78350f}
+.urg .d.late{background:#fee2e2;color:#991b1b}
 .badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:12px;text-align:center;margin-left:4px}
-main{max-width:1200px;margin:0 auto;padding:14px 14px 90px}
+main{flex:1;min-width:0;max-width:1240px;margin:0 auto;padding:16px 16px 90px}
 .demo-banner{background:#fef3c7;color:#92400e;text-align:center;font-size:13px;padding:6px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:14px;margin-bottom:12px}
 .card h2,.card h3{margin:0 0 10px}
@@ -81,7 +129,7 @@ tr.sg-in_progress td:first-child{box-shadow:inset 4px 0 var(--c-prog)}tr.sg-read
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 12px;margin:8px 0}
 .kv div{font-size:13px}.kv b{display:block;font-size:12px;color:var(--mute);font-weight:600}
 /* ---- มอนิเตอร์ (ธีมสว่าง) ---- */
-body.tv .topbar,body.tv nav#nav,body.tv .chat-fab{display:none!important}
+body.tv .topbar,body.tv nav#nav,body.tv .chat-fab,body.tv #crumb{display:none!important}
 body.tv main,body.tv #view{max-width:none!important}
 .monitor{background:#fff;color:var(--ink);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 body.tv .monitor{border-radius:0;min-height:100vh;margin:0}
@@ -223,12 +271,16 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
 <div class="loading" id="loading"></div>
 <div id="demoBanner"></div>
 <header class="topbar">
+  <button class="menuBtn" id="menuBtn" onclick="toggleNav()" aria-label="เมนู" style="display:none">☰</button>
   <h1>🖨️ ติดตามและวางแผนงานพิมพ์</h1>
   <div class="who" id="who"></div>
   <button id="logoutBtn" style="display:none" onclick="logout()">ออก</button>
 </header>
+<div class="shell">
 <nav id="nav" style="display:none"></nav>
-<main id="view"></main>
+<div class="navShade" onclick="toggleNav(false)"></div>
+<main><div id="crumb"></div><div id="view"></div></main>
+</div>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
 <div id="toast"></div>
 <div id="chatHost"></div>
@@ -1845,6 +1897,7 @@ function val(id) { var e = $(id); return e ? e.value.trim() : ''; }
 var routeSeq = 0;
 function route() {
   routeSeq++;
+  document.body.classList.remove('navOpen');
   var h = curRoute || '#/';
   var parts = h.replace(/^#\/?/, '').split('/');
   if (!S.token) {
@@ -1871,32 +1924,66 @@ function route() {
   return viewDept(S.user.dept);
 }
 
+/** โครงเมนูแบ่งเป็นหมวด: [ไอคอน, หัวข้อ, สีพื้นไอคอน, รายการ[[ลิงก์, ข้อความ]]] */
+function navGroups() {
+  var g = [];
+  if (isAdmin()) {
+    g.push(['🏠', 'หน้าหลัก', '#e0e7ff', [['#/', '📊 ภาพรวมการผลิต']]]);
+    g.push(['🗂️', 'วางแผนงาน (PPC)', '#ede9fe', [
+      ['#/inbox', '📥 รับงาน / รอลงแผน' + (S.planningJobs ? '<span class="badge">' + S.planningJobs + '</span>' : '')],
+      ['#/jobs', '📋 รายการงานทั้งหมด'],
+      ['#/monitor', '🖥️ มอนิเตอร์การผลิต']]]);
+    var divs = [], by = {};
+    S.depts.filter(workDept).forEach(function (d) {
+      var v = d.division || 'อื่นๆ'; if (!by[v]) { by[v] = []; divs.push(v); } by[v].push(d);
+    });
+    var items = [];
+    divs.forEach(function (v) {
+      items.push(['', v]);
+      by[v].forEach(function (d) {
+        var c = (S.counts || {})[d.code] || {}, n = (c.ready || 0) + (c.in_progress || 0);
+        items.push(['#/dept/' + d.code, '<span class="dot" style="background:' + d.color + '"></span> ' + esc(d.name) + (n ? '<span class="nc" title="พร้อมผลิต + กำลังผลิต">' + n + '</span>' : '')]);
+      });
+    });
+    g.push(['🏭', 'แผนกผลิต', '#dcfce7', items]);
+    g.push(['📚', 'ข้อมูลโรงงาน', '#ffedd5', [['#/factory', '⚙️ เครื่องจักร & พนักงาน'], ['#/departments', '🧩 ตั้งค่าแผนก']]]);
+    g.push(['🛠️', 'ตั้งค่าระบบ', '#f1f5f9', [
+      ['#/users', '👥 ผู้ใช้' + (S.pendingUsers ? '<span class="badge">' + S.pendingUsers + '</span>' : '')],
+      ['#/settings', '🤖 ตั้งค่า PDF / AI'], ['#/account', '🔑 บัญชีของฉัน']]]);
+  } else {
+    g.push(['📋', 'งานของฉัน', '#dbeafe', [['#/dept/' + S.user.dept, '<span class="dot" style="background:' + dept(S.user.dept).color + '"></span> งานแผนก' + esc(deptName(S.user.dept))]]]);
+    g.push(['🛠️', 'บัญชี', '#f1f5f9', [['#/account', '🔑 บัญชีของฉัน']]]);
+  }
+  return g;
+}
+function navOn(h, link) {
+  if (link === '#/') return h === '#/' || h === '#' || h === '';
+  if (link === '#/jobs') return h === '#/jobs' || h.indexOf('#/job/') === 0;
+  return h === link || h.indexOf(link + '/') === 0;
+}
+function toggleNav(open) {
+  document.body.classList.toggle('navOpen', open === undefined ? !document.body.classList.contains('navOpen') : open);
+}
 function renderChrome(parts) {
   var nav = $('nav');
-  if (!S.user) { nav.style.display = 'none'; $('who').innerHTML = ''; $('logoutBtn').style.display = 'none'; return; }
+  if (!S.user) { nav.style.display = 'none'; $('menuBtn').style.display = 'none'; $('crumb').innerHTML = ''; $('who').innerHTML = ''; $('logoutBtn').style.display = 'none'; return; }
   document.querySelector('.topbar').style.backgroundColor = isAdmin() ? '' : dept(S.user.dept).color;
   $('who').innerHTML = esc(S.user.displayName) + '<br><span style="opacity:.8">' + esc(deptName(S.user.dept)) + (isAdmin() ? ' · admin' : '') + '</span>';
   $('logoutBtn').style.display = '';
+  $('menuBtn').style.display = '';
   nav.style.display = 'flex';
-  var h = curRoute || '#/';
-  var items = [];
-  if (isAdmin()) {
-    items.push(['#/', '📊 ภาพรวมงาน']);
-    items.push(['#/inbox', '📥 รับงาน / รอลงแผน' + (S.planningJobs ? '<span class="badge">' + S.planningJobs + '</span>' : '')]);
-    items.push(['#/monitor', '🖥️ มอนิเตอร์งาน']);
-    S.depts.filter(workDept).forEach(function (d) { items.push(['#/dept/' + d.code, '<span class="dot" style="background:' + d.color + '"></span> ' + esc(d.name)]); });
-    items.push(['#/users', '👥 ผู้ใช้' + (S.pendingUsers ? '<span class="badge">' + S.pendingUsers + '</span>' : '')]);
-    items.push(['#/factory', '🏭 เครื่องจักร & พนักงาน']);
-    items.push(['#/departments', '⚙️ ตั้งค่าแผนก']);
-    items.push(['#/settings', '🤖 ตั้งค่า PDF / AI']);
-  } else {
-    items.push(['#/dept/' + S.user.dept, '📋 งานของแผนก' + esc(deptName(S.user.dept))]);
-  }
-  items.push(['#/account', '🔑 บัญชี']);
-  nav.innerHTML = items.map(function (it) {
-    var on = h === it[0] || (it[0] !== '#/' && h.indexOf(it[0]) === 0) || (it[0] === '#/' && (h === '#' || h === ''));
-    return '<a href="' + it[0] + '" class="' + (on ? 'on' : '') + '">' + it[1] + '</a>';
+  var h = curRoute || '#/', crumb = '';
+  var groups = navGroups();
+  nav.innerHTML = '<div class="ng-top">เมนู<button onclick="toggleNav(false)">✕</button></div>' + groups.map(function (g) {
+    return '<div class="ng" style="--ic:' + g[2] + '"><div class="ng-h"><i>' + g[0] + '</i>' + esc(g[1]) + '</div>' + g[3].map(function (it) {
+      if (!it[0]) return '<div class="ng-sub">' + esc(it[1]) + '</div>';
+      var on = navOn(h, it[0]);
+      if (on && !crumb) crumb = '<span>' + g[0] + ' ' + esc(g[1]) + '</span><span class="sep">›</span><b>' + it[1].replace(/<span class="(badge|nc)"[^>]*>.*?<\/span>/g, '') + '</b>';
+      return '<a href="' + it[0] + '" class="' + (on ? 'on' : '') + '">' + it[1] + '</a>';
+    }).join('') + '</div>';
   }).join('');
+  // แถบบอกหมวด (ไม่แสดงที่หน้าแรก/มอนิเตอร์ ซึ่งมีหัวข้อใหญ่อยู่แล้ว)
+  $('crumb').innerHTML = /^#\/(monitor)?$/.test(h) || h === '#' || (!isAdmin() && h.indexOf('#/dept/') === 0) ? '' : crumb;
 }
 
 /* ===================== Login / Register ===================== */
@@ -1948,35 +2035,87 @@ function boot() {
 /* ===================== ภาพรวม (Dashboard) ===================== */
 var dashFilter = { status: 'open', q: '' };
 function viewDashboard() {
-  var seq = routeSeq;
+  var seq = routeSeq, listOnly = curRoute === '#/jobs';
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
   Promise.all([call('listJobs', S.token, { status: 'all' }), call('overview', S.token)]).then(function (r) { if (seq !== routeSeq) return;
     S.jobsCache = r[0];
-    var counts = r[1];
-    var tiles = S.depts.filter(workDept).map(function (d) {
-      var c = counts[d.code] || {};
-      return '<div class="tile" style="border-top-color:' + d.color + '" onclick="' + (isAdmin() ? 'go(\'#/dept/' + d.code + '\')' : '') + '">' +
-        '<div class="n">' + esc(d.name) + '</div><div class="c">' +
-        (c.in_progress ? pill('in_progress', 'กำลังผลิต ' + c.in_progress) : '') + (c.ready ? pill('ready', 'รอดึง ' + c.ready) : '') +
-        (c.upcoming ? pill('upcoming', 'จะเข้ามา ' + c.upcoming) : '') + (!c.ready && !c.in_progress && !c.upcoming ? '<span class="muted">ว่าง</span>' : '') +
-        '</div></div>';
-    }).join('');
+    var counts = S.counts = r[1];
     var plan = S.jobsCache.filter(function (j) { return j.status === 'planning'; });
-    S.planningJobs = plan.length; renderChrome(['']);
+    S.planningJobs = plan.length; renderChrome();
+    var listCard = '<div class="card" id="jobsCard">' + secHead('📋', 'รายการงาน', 'ค้นหา / กรองตามสถานะ · กดที่งานเพื่อดูรายละเอียด', '#dbeafe') +
+      '<div class="row" style="margin-bottom:10px"><input id="dq" class="grow" placeholder="🔍 ค้นหา เลขที่งาน / ชื่องาน / ลูกค้า" style="min-width:200px" value="' + esc(dashFilter.q) + '" oninput="dashFilter.q=this.value;renderJobList()">' +
+      '<select id="ds" style="max-width:190px" onchange="dashFilter.status=this.value;renderJobList()">' +
+      [['open', 'งานที่ยังไม่เสร็จ'], ['planning', 'รอลงแผน'], ['completed', 'เสร็จแล้ว'], ['hold', 'พักงาน'], ['cancelled', 'ยกเลิก'], ['all', 'ทั้งหมด']].map(function (o) { return '<option value="' + o[0] + '"' + (dashFilter.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+      '</select></div><div class="legend" style="margin-bottom:8px">' + pill('in_progress', 'กำลังผลิต') + pill('ready', 'พร้อมผลิต') + pill('upcoming', 'จะเข้ามา') + pill('done', 'เสร็จแล้ว') + '</div><div id="jobList"></div></div>';
+    if (listOnly) { $('view').innerHTML = listCard; renderJobList(); return; }
+
+    // ----- ตัวเลขสรุป -----
+    var open = S.jobsCache.filter(function (j) { return j.status === 'active' || j.status === 'hold'; });
+    var tot = { prog: 0, ready: 0 };
+    Object.keys(counts).forEach(function (k) { tot.prog += counts[k].in_progress || 0; tot.ready += counts[k].ready || 0; });
+    var late = open.filter(function (j) { var dl = daysLeft(j.dueDate); return dl !== null && dl < 0; });
+    var urgent = S.jobsCache.filter(function (j) { var dl = daysLeft(j.dueDate); return j.status !== 'completed' && j.status !== 'cancelled' && dl !== null && dl <= 3; })
+      .sort(function (x, y) { return String(x.dueDate).localeCompare(String(y.dueDate)); });
     var planUrgent = plan.filter(function (j) { var dl = daysLeft(j.dueDate); return dl !== null && dl <= 3; }).length;
+    var today = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var nMach = S.depts.reduce(function (a, d) { return a + subsOf(d).length; }, 0), nStaff = Object.keys(S.staffCount || {}).reduce(function (a, k) { return a + S.staffCount[k]; }, 0);
+
+    // ----- ภาระงานแต่ละแผนก แยกตามฝ่าย -----
+    var divs = [], by = {};
+    S.depts.filter(workDept).forEach(function (d) { var v = d.division || 'อื่นๆ'; if (!by[v]) { by[v] = []; divs.push(v); } by[v].push(d); });
+    var load = divs.map(function (v) {
+      return '<div class="divh">' + esc(v) + '</div><div class="tiles">' + by[v].map(function (d) {
+        var c = counts[d.code] || {};
+        return '<div class="tile" style="border-top-color:' + d.color + '" onclick="go(\'#/dept/' + d.code + '\')">' +
+          '<div class="n">' + esc(d.name) + '</div><div class="c">' +
+          (c.in_progress ? pill('in_progress', 'กำลังผลิต ' + c.in_progress) : '') + (c.ready ? pill('ready', 'รอดึง ' + c.ready) : '') +
+          (c.upcoming ? pill('upcoming', 'จะเข้ามา ' + c.upcoming) : '') + (!c.ready && !c.in_progress && !c.upcoming ? '<span class="muted">ว่าง</span>' : '') +
+          '</div></div>';
+      }).join('') + '</div>';
+    }).join('');
+
+    function lt(href, icon, bg, title, sub, extra) {
+      return '<a class="ltile" href="' + href + '" style="--ic:' + bg + '"><span class="ic">' + icon + '</span><span class="grow"><b>' + title + (extra || '') + '</b><small>' + sub + '</small></span></a>';
+    }
+    var side =
+      '<div class="card">' + secHead('⏰', 'ใกล้กำหนดส่ง', 'เลยกำหนด / ภายใน 3 วัน', '#fee2e2') +
+      (urgent.length ? urgent.slice(0, 7).map(function (j) {
+        var dl = daysLeft(j.dueDate);
+        return '<a class="urg" href="#/job/' + j.jobId + '"><span class="d' + (dl < 0 ? ' late' : '') + '">' + (dl < 0 ? 'เลย ' + (-dl) + ' วัน' : dl === 0 ? 'วันนี้' : 'อีก ' + dl + ' วัน') + '</span>' +
+          '<span class="grow"><b>' + esc(j.jobNo || '-') + '</b> ' + (j.status === 'planning' ? pill('planning', 'รอลงแผน') : '') + '<div class="muted">' + esc(j.jobName) + '</div></span></a>';
+      }).join('') + (urgent.length > 7 ? '<div class="muted" style="padding:6px">+ อีก ' + (urgent.length - 7) + ' งาน</div>' : '') : '<p class="muted">ไม่มีงานใกล้กำหนด 👍</p>') + '</div>' +
+      '<div class="card">' + secHead('🗂️', 'วางแผนงาน', 'รับใบสั่ง → วางแผน → ส่งเข้าแผนก', '#ede9fe') +
+      lt('#/inbox', '📥', '#ede9fe', 'รับงาน / รอลงแผน', 'อัปโหลด PDF หลายไฟล์ แล้วลงแผนผลิต', S.planningJobs ? ' <span class="badge">' + S.planningJobs + '</span>' : '') +
+      lt('#/monitor', '🖥️', '#dbeafe', 'มอนิเตอร์การผลิต', 'ดูทุกแผนกแบบเรียลไทม์ / เปิดบนทีวี') +
+      lt('#/jobs', '📋', '#e0f2fe', 'รายการงานทั้งหมด', S.jobsCache.length + ' งานในระบบ') + '</div>' +
+      '<div class="card">' + secHead('📚', 'ข้อมูลโรงงาน', 'เครื่องจักร คน และแผนก', '#ffedd5') +
+      lt('#/factory', '⚙️', '#ffedd5', 'เครื่องจักร & พนักงาน', nMach + ' เครื่อง/ขั้นตอน · ' + nStaff + ' คน') +
+      lt('#/departments', '🧩', '#fef9c3', 'ตั้งค่าแผนก', S.depts.filter(workDept).length + ' แผนกผลิต · คำสำคัญอ่าน PDF') + '</div>' +
+      '<div class="card">' + secHead('🛠️', 'ตั้งค่าระบบ', 'ผู้ใช้ / AI / ข้อมูลทดสอบ', '#f1f5f9') +
+      lt('#/users', '👥', '#f1f5f9', 'ผู้ใช้', 'อนุมัติพนักงานที่สมัครใหม่', S.pendingUsers ? ' <span class="badge">' + S.pendingUsers + '</span>' : '') +
+      lt('#/settings', '🤖', '#f1f5f9', 'ตั้งค่า PDF / AI', S.ai && S.ai.enabled ? 'AI พร้อมใช้งาน' : 'ยังไม่ได้ตั้ง API key') +
+      '<button class="ltile" style="--ic:#f1f5f9" onclick="seedDemo()"><span class="ic">🧪</span><span class="grow"><b>สร้างข้อมูลทดสอบ</b><small>ผู้ใช้ทุกแผนก + งานตัวอย่าง</small></span></button></div>';
+
     $('view').innerHTML =
+      '<div class="hero"><div class="grow"><div class="hk">ภาพรวมการผลิต · ' + esc(today) + '</div><h2>สวัสดี ' + esc(S.user.displayName) + '</h2>' +
+      '<div class="hs">งานเปิดอยู่ ' + open.length + ' งาน · กำลังผลิต ' + tot.prog + ' ขั้นตอน' + (plan.length ? ' · รอลงแผน ' + plan.length + ' งาน' : '') + '</div></div>' +
+      '<div class="ha"><a class="btn hp" href="#/inbox">＋ อัปโหลดใบสั่งเข้าระบบ</a><a class="btn hq" href="#/monitor">มอนิเตอร์การผลิต →</a></div></div>' +
+      '<div class="kpis">' +
+      '<a class="kpi" style="--kc:#1d4ed8" href="#/jobs"><b>' + open.length + '</b><span>📂 งานเปิดอยู่</span></a>' +
+      '<a class="kpi" style="--kc:var(--c-prog)" href="#/monitor"><b>' + tot.prog + '</b><span>🔵 ขั้นตอนกำลังผลิต</span></a>' +
+      '<a class="kpi" style="--kc:var(--c-ready)" href="#/monitor"><b>' + tot.ready + '</b><span>🟡 รอแผนกดึงเข้าผลิต</span></a>' +
+      '<a class="kpi" style="--kc:' + (late.length ? 'var(--bad)' : '#94a3b8') + '" href="#/jobs" onclick="dashFilter.status=\'open\'"><b style="' + (late.length ? 'color:var(--bad)' : '') + '">' + late.length + '</b><span>⚠️ งานเลยกำหนดส่ง</span></a></div>' +
       (plan.length ? '<a class="planAlert' + (planUrgent ? ' urgent' : '') + '" href="#/inbox"><span class="pa-n">' + plan.length + '</span><span class="grow"><b>งานยังไม่ลงแผนผลิต</b><br>' +
         (planUrgent ? '⚠️ ใกล้ถึงกำหนดส่ง (ภายใน 3 วัน) ' + planUrgent + ' งาน — ' : '') + 'แผนกยังไม่เห็นงานเหล่านี้ กดเพื่อวางแผนและส่งเข้าแผนก</span><span class="btn">วางแผน →</span></a>' : '') +
-      '<div class="card"><div class="row"><h2 class="grow" style="margin:0">ภาระงานแต่ละแผนก</h2>' +
-      (isAdmin() ? '<a class="btn pri" href="#/inbox">📥 อัปโหลดใบสั่งเข้าระบบ</a><button class="btn ghost" onclick="seedDemo()">🧪 สร้างข้อมูลทดสอบ</button>' : '') +
-      '</div><div class="legend" style="margin-top:12px">' + pill('in_progress', 'กำลังผลิต') + pill('ready', 'พร้อมผลิต / รอดึงงาน') + pill('upcoming', 'งานที่จะเข้ามา') + pill('done', 'เสร็จแล้ว') + '</div><div class="tiles">' + tiles + '</div></div>' +
-      '<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">รายการงาน</h2>' +
-      '<input id="dq" placeholder="ค้นหา เลขที่งาน / ชื่องาน / ลูกค้า" style="max-width:300px" value="' + esc(dashFilter.q) + '" oninput="dashFilter.q=this.value;renderJobList()">' +
-      '<select id="ds" style="max-width:180px" onchange="dashFilter.status=this.value;renderJobList()">' +
-      [['open', 'งานที่ยังไม่เสร็จ'], ['planning', 'รอลงแผน'], ['completed', 'เสร็จแล้ว'], ['hold', 'พักงาน'], ['cancelled', 'ยกเลิก'], ['all', 'ทั้งหมด']].map(function (o) { return '<option value="' + o[0] + '"' + (dashFilter.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-      '</select></div><div id="jobList"></div></div>';
+      '<div class="dash"><div>' +
+      '<div class="card">' + secHead('🏭', 'ภาระงานแต่ละแผนก', 'แยกตามฝ่าย · กดเพื่อเข้าหน้าแผนก', '#dcfce7') + load + '</div>' + listCard +
+      '</div><div>' + side + '</div></div>';
     renderJobList();
   }).catch(function (e) { toast(e.message, true); });
+}
+/** หัวข้อหมวดขนาดใหญ่: ไอคอน + ชื่อ + คำอธิบาย */
+function secHead(icon, title, sub, bg, right) {
+  return '<div class="sech" style="--ic:' + (bg || '#e0e7ff') + '"><span class="ic">' + icon + '</span><div class="grow"><h2>' + esc(title) + '</h2>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>' + (right || '') + '</div>';
 }
 function renderJobList() {
   var q = dashFilter.q.toLowerCase();
@@ -2953,12 +3092,12 @@ function renderInbox() {
       '<button class="btn sm bad" onclick="deleteInboxJob(\'' + j.jobId + '\',' + esc(JSON.stringify(j.jobNo || j.jobName)) + ')">ลบ</button></div></td></tr>';
   }).join('');
   $('view').innerHTML =
-    '<div class="card"><div class="row"><h2 class="grow" style="margin:0">📥 อัปโหลดใบสั่งเข้าระบบ</h2><a class="btn ghost sm" href="#/job/new">✏️ สร้างงานเอง (ไม่มี PDF)</a></div>' +
+    '<div class="card">' + secHead('📥', 'อัปโหลดใบสั่งเข้าระบบ', 'รับงานเข้าระบบก่อน แล้วค่อยวางแผน', '#ede9fe', '<a class="btn ghost sm" href="#/job/new">✏️ สร้างงานเอง (ไม่มี PDF)</a>') +
     '<p class="muted" style="margin:6px 0 10px">ขั้นที่ 1: อัปโหลดใบสั่งงาน (เลือกได้หลายไฟล์พร้อมกัน) ระบบจะอ่านข้อมูลและเสนอขั้นตอนให้ แล้วเก็บไว้ในสถานะ <b>"รอลงแผน"</b> — แผนกยังไม่เห็นงาน<br>ขั้นที่ 2: เลือกงานด้านล่างมา <b>วางแผน</b> (จัดลำดับแผนก/เครื่อง/ยอด) แล้วกด <b>ลงแผน</b> เพื่อส่งเข้าแผนก</p>' +
     '<div class="drop" id="drop2" onclick="$(\'pdfMulti\').click()">📄 แตะเพื่อเลือกไฟล์ PDF (หลายไฟล์ได้) หรือ ลากไฟล์มาวางที่นี่</div>' +
     '<input type="file" id="pdfMulti" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadMany(this.files);this.value=\'\'">' +
     (inbox.log.length ? '<div class="uplog">' + inbox.log.map(function (l) { return '<div class="' + l.cls + '">' + l.html + '</div>'; }).join('') + '</div>' : '') + '</div>' +
-    '<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">🗂️ งานที่ยังไม่ลงแผนผลิต <span class="pill st-planning">' + jobs.length + ' งาน</span></h2>' +
+    '<div class="card"><div class="row" style="margin-bottom:8px"><div class="grow">' + secHead('🗂️', 'งานที่ยังไม่ลงแผนผลิต (' + jobs.length + ' งาน)', 'ขั้นที่ 2 — วางแผนลำดับแผนก/เครื่อง แล้ว "ลงแผน" เพื่อส่งเข้าแผนก', '#f5f3ff') + '</div>' +
     (nSel ? '<button class="btn ok" onclick="releaseJobs(Object.keys(inbox.sel))">🚀 ลงแผนที่เลือก (' + nSel + ')</button>' : '') + '</div>' +
     (jobs.length ? '<div class="tbl-wrap"><table class="inboxTbl"><thead><tr><th><input type="checkbox" style="width:auto" title="เลือกทั้งหมด" onchange="inboxSelAll(this.checked)"></th><th>เลขที่ / ชื่องาน</th><th>กำหนดส่ง</th><th class="hide-sm">วันเปิดใบสั่ง</th><th>ขั้นตอนที่เสนอ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       : '<p class="muted">✅ ไม่มีงานค้าง — ทุกงานลงแผนผลิตแล้ว</p>') + '</div>';
@@ -3231,7 +3370,7 @@ function renderFactory() {
     return ds.replace(/\s/g, '') ? '<h3 class="fdiv">' + esc(v) + '</h3>' + ds : '';
   }).join('');
   var src = f.source ? 'https://docs.google.com/spreadsheets/d/' + f.source + '/edit' : '';
-  $('view').innerHTML = '<div class="card"><div class="row"><h2 class="grow" style="margin:0">🏭 เครื่องจักร & พนักงาน</h2></div>' +
+  $('view').innerHTML = '<div class="card">' + secHead('⚙️', 'เครื่องจักร & พนักงาน', 'ข้อมูลโรงงาน — ดึงจากชีตแผนผลิต', '#ffedd5') +
     '<p class="muted">ดึงรายชื่อเครื่องจักร (แท็บ ตั้งค่าเครื่อง + กระบวนการผลิต), กำลังคน และรายชื่อพนักงาน (แท็บ เช็คชื่อรายวัน) จากชีตแผนผลิต มาเก็บในชีตของระบบ (แท็บ Machines / Staff / Departments) · เครื่องจักรของแต่ละแผนกจะเป็นตัวเลือก "เครื่อง" ตอนวางแผน และเป็นจุดทำงานในหน้ามอนิเตอร์</p>' +
     '<div class="row" style="flex-wrap:wrap"><input id="facSrc" class="grow" style="min-width:240px" placeholder="วางลิงก์ Google Sheets แผนผลิต" value="' + esc(src) + '">' +
     '<button class="btn pri" id="facBtn" onclick="importFactory()">📥 ดึงข้อมูลจากชีต</button><button class="btn ghost" onclick="applyFactoryDefaults()">ใช้ข้อมูลเครื่องจักรมาตรฐาน</button></div>' +
@@ -3282,7 +3421,7 @@ function viewUsers() {
     S.pendingUsers = users.filter(function (u) { return u.status === 'pending'; }).length; renderChrome();
     users.sort(function (a, b) { return (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || a.dept.localeCompare(b.dept); });
     var deptOpts = function (cur) { return S.depts.map(function (d) { return '<option value="' + d.code + '"' + (d.code === cur ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join(''); };
-    $('view').innerHTML = '<div class="card"><h2>ผู้ใช้งาน & การอนุมัติ</h2><p class="muted">พนักงานลงทะเบียนเองที่หน้าเข้าสู่ระบบ → admin อนุมัติและกำหนดแผนกที่นี่ (ผู้ใช้เห็นเฉพาะงานแผนกตัวเอง)</p><div class="tbl-wrap"><table><thead><tr><th>ผู้ใช้</th><th>แผนก</th><th>สิทธิ์</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>' +
+    $('view').innerHTML = '<div class="card">' + secHead('👥', 'ผู้ใช้งาน & การอนุมัติ', 'ตั้งค่าระบบ', '#f1f5f9') + '<p class="muted">พนักงานลงทะเบียนเองที่หน้าเข้าสู่ระบบ → admin อนุมัติและกำหนดแผนกที่นี่ (ผู้ใช้เห็นเฉพาะงานแผนกตัวเอง)</p><div class="tbl-wrap"><table><thead><tr><th>ผู้ใช้</th><th>แผนก</th><th>สิทธิ์</th><th>สถานะ</th><th>จัดการ</th></tr></thead><tbody>' +
       users.map(function (u) {
         var me = u.username === S.user.username;
         return '<tr' + (u.status === 'pending' ? ' style="background:#fffbeb"' : '') + '><td><b>' + esc(u.displayName) + '</b><div class="muted">' + esc(u.username) + ' · ' + fmtDT(u.createdAt) + '</div></td>' +
@@ -3310,7 +3449,7 @@ function viewDepartments() {
   renderDeptEditor();
 }
 function renderDeptEditor() {
-  $('view').innerHTML = '<div class="card"><div class="row"><h2 class="grow" style="margin:0">ตั้งค่าแผนก</h2><button class="btn sm" onclick="S.deptDraft.push({code:\'\',name:\'\',order:S.deptDraft.length+1,kind:\'general\',subtypes:\'\',unit:\'ชิ้น\',sigLabel:\'\',keywords:\'\',color:\'#64748b\',active:true});renderDeptEditor()">+ เพิ่มแผนก</button></div>' +
+  $('view').innerHTML = '<div class="card"><div class="row"><div class="grow">' + secHead('🧩', 'ตั้งค่าแผนก', 'ข้อมูลโรงงาน — ชื่อ ลำดับ ฝ่าย เครื่องจักร และคำสำคัญอ่าน PDF', '#fef9c3') + '</div><button class="btn sm" onclick="S.deptDraft.push({code:\'\',name:\'\',order:S.deptDraft.length+1,kind:\'general\',subtypes:\'\',unit:\'ชิ้น\',sigLabel:\'\',keywords:\'\',color:\'#64748b\',active:true});renderDeptEditor()">+ เพิ่มแผนก</button></div>' +
     '<p class="muted">ลำดับ = ลำดับเริ่มต้นเมื่อระบบเสนอขั้นตอนจาก PDF (เลขเท่ากัน = ทำพร้อมกัน) · คำสำคัญ = คำที่ถ้าพบในใบสั่ง จะเพิ่มแผนกนี้ให้อัตโนมัติ (คั่นด้วย ,) · ประเภทงานย่อย/เครื่อง = ตัวเลือกให้เลือกตอนวางแผน (คั่นด้วย ,)</p>' +
     S.deptDraft.map(function (d, i) {
       function inp(k, label, ph) { return '<label class="f">' + label + '<input value="' + esc(d[k]) + '" placeholder="' + esc(ph || '') + '" oninput="S.deptDraft[' + i + '].' + k + '=this.value"></label>'; }
@@ -3330,7 +3469,7 @@ function saveDepts() { call('saveDepartments', S.token, S.deptDraft).then(functi
 /* ===================== ตั้งค่าการอ่าน PDF (admin) ===================== */
 var PARSER_LABELS = { jobNo: 'เลขที่งาน (Job)', jobName: 'ชื่องาน', customer: 'ชื่อลูกค้า', openDate: 'วันเปิดใบสั่ง', dueDate: 'วันกำหนดส่งลูกค้า', qty: 'จำนวนสั่งผลิต', size: 'ขนาด', pages: 'จำนวนหน้า', paper: 'กระดาษ', colors: 'สีพิมพ์', paperBrands: 'ยี่ห้อกระดาษที่รู้จัก' };
 function viewSettings() {
-  $('view').innerHTML = aiSettingsHtml() + '<div class="card"><h2>ตั้งค่าการอ่านใบสั่งงาน (PDF) แบบไม่ใช้ AI</h2><p class="muted">ใส่ "ป้ายข้อความ" ที่ปรากฏในใบสั่งของคุณ คั่นด้วยเครื่องหมาย , — ระบบจะเอาข้อความที่อยู่หลังป้ายนั้นมาใส่ช่องให้ (ป้ายที่อยู่ก่อนมีความสำคัญกว่า) ส่วนการตรวจหาแผนกให้ตั้งค่าที่ "ตั้งค่าแผนก" → คำสำคัญ</p>' +
+  $('view').innerHTML = aiSettingsHtml() + '<div class="card">' + secHead('📄', 'ตั้งค่าการอ่านใบสั่งงาน (PDF) แบบไม่ใช้ AI', 'ป้ายข้อความที่ใช้หาข้อมูลในใบสั่ง', '#f1f5f9') + '<p class="muted">ใส่ "ป้ายข้อความ" ที่ปรากฏในใบสั่งของคุณ คั่นด้วยเครื่องหมาย , — ระบบจะเอาข้อความที่อยู่หลังป้ายนั้นมาใส่ช่องให้ (ป้ายที่อยู่ก่อนมีความสำคัญกว่า) ส่วนการตรวจหาแผนกให้ตั้งค่าที่ "ตั้งค่าแผนก" → คำสำคัญ</p>' +
     Object.keys(PARSER_LABELS).map(function (k) { return '<label class="f" style="margin-bottom:8px">' + PARSER_LABELS[k] + '<input id="ps_' + k + '" value="' + esc(S.settings[k] || '') + '"></label>'; }).join('') +
     '<button class="btn ok" onclick="saveParser()">💾 บันทึก</button></div>' +
     '<div class="card"><h3>ทดสอบการอ่าน</h3><p class="muted">วางข้อความจากใบสั่ง หรืออัปโหลด PDF เพื่อดูผลการอ่าน</p><input type="file" accept=".pdf" onchange="testPdf(this.files[0])"><textarea id="ptest" rows="8" style="margin-top:8px" placeholder="เลขที่ใบสั่ง: J69-0012\nชื่องาน: ...\nลูกค้า: ..."></textarea><button class="btn sm" style="margin-top:6px" onclick="testParse()">ทดสอบ</button><div id="pres"></div></div>';
@@ -3347,7 +3486,7 @@ function testParse() {
 function aiSettingsHtml() {
   var ai = S.ai || {};
   setTimeout(function () { call('aiStatus', S.token).then(function (st) { S.ai = st; var h = $('aiState'); if (h) h.innerHTML = st.enabled ? '✅ เปิดใช้งานแล้ว (key ' + esc(st.keyHint) + ', รุ่น ' + esc(st.model) + ')' : '⚪ ยังไม่ได้ตั้งค่า'; }).catch(function () {}); }, 0);
-  return '<div class="card"><h2>🤖 AI — Google Gemini (ใช้ API key ฟรี)</h2>' +
+  return '<div class="card">' + secHead('🤖', 'AI — Google Gemini', 'ใช้ API key ฟรี · อ่าน PDF และผู้ช่วยแชท', '#e0e7ff') +
     '<p class="muted">ใช้ AI อ่านใบสั่ง PDF (แม่นกว่า และอ่านไฟล์สแกนได้) และใช้ในแชท "ถาม AI" ให้ทุกแผนกถามเรื่องงาน<br>' +
     'ขอ key ฟรี: เข้า <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> → ล็อกอินบัญชี Google → <b>Create API key</b> → คัดลอกมาวางด้านล่าง</p>' +
     '<p>สถานะ: <span id="aiState">' + (ai.enabled ? '✅ เปิดใช้งานแล้ว' : '⚪ ยังไม่ได้ตั้งค่า') + '</span></p>' +

@@ -1821,8 +1821,29 @@ function doLog(stepId, data) {
 
 /* ===================== รับงาน / รอลงแผน (PPC) ===================== */
 var inbox = { sel: {}, log: [] };
+/** โหมดทดลอง: ใบสั่งตัวอย่างที่วางไว้ข้างหน้าเว็บ (orders/list.json) — ไม่มีไฟล์ = ไม่แสดงปุ่ม */
+var SAMPLE = { list: null, tried: false };
+function loadSampleList() {
+  if (SAMPLE.tried || !window.DemoBackend || IS_GAS || window.SERVER_API) return;
+  SAMPLE.tried = true;
+  try {
+    fetch('orders/list.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (l) {
+      if (!Array.isArray(l) || !l.length) return;
+      SAMPLE.list = l; if (curRoute === '#/inbox' && S.inboxJobs) renderInbox();
+    }).catch(function () {});
+  } catch (e) {}
+}
+function loadSamples() {
+  toast('กำลังโหลดใบสั่งตัวอย่าง ' + SAMPLE.list.length + ' ใบ ...');
+  Promise.all(SAMPLE.list.map(function (name) {
+    return fetch('orders/' + encodeURIComponent(name)).then(function (r) { if (!r.ok) throw new Error(name); return r.blob(); }).then(function (b) {
+      var f = new File([b], name, { type: 'application/pdf' }); f._sampleUrl = 'orders/' + encodeURIComponent(name); return f;
+    });
+  })).then(uploadMany).catch(function (e) { toast('โหลดใบสั่งตัวอย่างไม่สำเร็จ: ' + e.message, true); });
+}
 function viewInbox() {
   if (curRoute !== '#/inbox') return;
+  loadSampleList();
   var seq = routeSeq;
   if (!S.inboxJobs) $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
   call('listJobs', S.token, { status: 'planning' }).then(function (jobs) {
@@ -1852,6 +1873,7 @@ function renderInbox() {
     '<p class="muted" style="margin:6px 0 10px">ขั้นที่ 1: อัปโหลดใบสั่งงาน (เลือกได้หลายไฟล์พร้อมกัน) ระบบจะอ่านข้อมูลและเสนอขั้นตอนให้ แล้วเก็บไว้ในสถานะ <b>"รอลงแผน"</b> — แผนกยังไม่เห็นงาน<br>ขั้นที่ 2: เลือกงานด้านล่างมา <b>วางแผน</b> (จัดลำดับแผนก/เครื่อง/ยอด) แล้วกด <b>ลงแผน</b> เพื่อส่งเข้าแผนก</p>' +
     '<div class="drop" id="drop2" onclick="$(\'pdfMulti\').click()">📄 แตะเพื่อเลือกไฟล์ PDF (หลายไฟล์ได้) หรือ ลากไฟล์มาวางที่นี่</div>' +
     '<input type="file" id="pdfMulti" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadMany(this.files);this.value=\'\'">' +
+    (SAMPLE.list ? '<div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="btn sm" id="sampleBtn" onclick="loadSamples()">📎 โหลดใบสั่งตัวอย่าง (' + SAMPLE.list.length + ' ใบ)</button><span class="muted" style="font-size:12.5px">โหมดทดลอง — อ่านใบสั่งจริงผ่านตัวอ่าน PDF เหมือนกดอัปโหลดเอง</span></div>' : '') +
     (inbox.log.length ? '<div class="uplog">' + inbox.log.map(function (l) { return '<div class="' + l.cls + '">' + l.html + '</div>'; }).join('') + '</div>' : '') + '</div>' +
     '<div class="card"><div class="row" style="margin-bottom:8px"><div class="grow">' + secHead('🗂️', 'งานที่ยังไม่ลงแผนผลิต (' + jobs.length + ' งาน)', 'ขั้นที่ 2 — วางแผนลำดับแผนก/เครื่อง แล้ว "ลงแผน" เพื่อส่งเข้าแผนก', '#f5f3ff') + '</div>' +
     (nSel ? '<button class="btn ok" onclick="releaseJobs(Object.keys(inbox.sel))">🚀 ลงแผนที่เลือก (' + nSel + ')</button>' : '') + '</div>' +
@@ -1907,7 +1929,9 @@ function uploadMany(files) {
     inbox.log[k] = { cls: 'wait', html: '📖 กำลังอ่าน ' + esc(f.name) + ' ...' }; renderInbox();
     parsePdfFile(f).then(function (r) {
       if (!r.job.jobNo && !r.job.jobName) r.job.jobName = f.name.replace(/\.pdf$/i, '');
+      window.DEMO_PDF_URL = f._sampleUrl || '';
       return call('saveJob', S.token, r.job, r.steps, { draft: true }).then(function (saved) {
+        window.DEMO_PDF_URL = '';
         inbox.log[k] = { cls: 'ok', html: '✅ ' + esc(f.name) + ' → <b>' + esc(saved.jobNo || saved.jobName) + '</b> ' + esc(saved.jobName || '') + ' · ' + saved.steps.length + ' ขั้นตอน <span class="muted">(' + esc(r.by) + ')</span>' };
       });
     }).catch(function (e) { inbox.log[k] = { cls: 'err', html: '❌ ' + esc(f.name) + ' — ' + esc(e.message) }; })

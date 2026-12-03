@@ -50,7 +50,8 @@ function LocalStore(prefix) {
   this.remove = function (t, k, v) { mem[t] = load(t).filter(function (r) { return String(r[k]) !== String(v); }); save(t); };
   this.uuid = function () { return (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); };
   this.hash = sha256;
-  this.saveFile = function () { return ''; };
+  // ใบสั่งตัวอย่าง (ถ้ามีไฟล์วางไว้ข้างหน้าเว็บ) ใช้ลิงก์ไฟล์นั้นเป็น "เปิด PDF"
+  this.saveFile = function () { return window.DEMO_PDF_URL || ''; };
   // โหมดทดลอง: เก็บ API key ใน localStorage ของเบราว์เซอร์นี้ และเรียก Gemini ตรงจากเบราว์เซอร์ (แบบ synchronous)
   this.getSecret = function (n) { try { return localStorage.getItem(prefix + 'secret_' + n) || ''; } catch (e) { return ''; } };
   this.setSecret = function (n, v) { try { if (v) localStorage.setItem(prefix + 'secret_' + n, v); else localStorage.removeItem(prefix + 'secret_' + n); } catch (e) {} };

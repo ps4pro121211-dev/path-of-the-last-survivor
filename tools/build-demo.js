@@ -46,6 +46,7 @@ function LocalStore(prefix) {
   this.read = function (t) { return load(t); };
   this.insert = function (t, o) { var c = {}; SCHEMA[t].forEach(function (k) { c[k] = o[k] === undefined || o[k] === null ? '' : o[k]; }); load(t).push(c); save(t); return c; };
   this.update = function (t, k, v, p) { load(t).forEach(function (r) { if (String(r[k]) === String(v)) Object.keys(p).forEach(function (x) { if (SCHEMA[t].indexOf(x) >= 0) r[x] = p[x]; }); }); save(t); };
+  this.replaceAll = function (t, rows) { var self = this; mem[t] = []; rows.forEach(function (r) { self.insert(t, r); }); save(t); };
   this.remove = function (t, k, v) { mem[t] = load(t).filter(function (r) { return String(r[k]) !== String(v); }); save(t); };
   this.uuid = function () { return (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/-/g, ''); };
   this.hash = sha256;

@@ -10,7 +10,7 @@
 
 /** เมธอดที่มีการเขียนข้อมูล ต้องล็อกเพื่อกันการบันทึกชนกัน (aiChat / aiParsePdf ไม่ล็อก เพราะใช้เวลานานและอ่านอย่างเดียว) */
 var WRITE_METHODS = {
-  register: 1, login: 1, logout: 1, changePassword: 1, updateUser: 1, deleteUser: 1, saveDepartments: 1,
+  register: 1, login: 1, logout: 1, changePassword: 1, updateUser: 1, deleteUser: 1, saveDepartments: 1, applyFactoryDefaults: 1, importFactory: 1, saveStaff: 1, deleteStaff: 1,
   saveSettings: 1, saveJob: 1, setJobStatus: 1, deleteJob: 1, startStep: 1, logProduction: 1,
   completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1, releaseJobs: 1
 };
@@ -152,6 +152,26 @@ function SheetStore(ss) {
       .map(function (r) { return r._row; }).sort(function (a, b) { return b - a; });
     targets.forEach(function (rowNo) { sh.deleteRow(rowNo); });
     if (targets.length) delete cache[name];
+  };
+
+  /** เขียนทับข้อมูลทั้งตารางครั้งเดียว (เร็วกว่าเพิ่มทีละแถว — ใช้ตอนนำเข้าเครื่องจักร/พนักงาน) */
+  this.replaceAll = function (name, list) {
+    this_.read(name);
+    var sh = this_.sheet(name), h = cache[name].header, last = sh.getLastRow();
+    if (last > 1) sh.getRange(2, 1, last - 1, h.length).clearContent();
+    if (list.length) {
+      if (list.length + 1 > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), list.length + 1 - sh.getMaxRows());
+      sh.getRange(2, 1, list.length, h.length).setNumberFormat('@').setValues(list.map(function (o) { return toRow(name, o); }));
+    }
+    delete cache[name];
+  };
+
+  /** อ่านแท็บจาก Google Sheets อื่น (เช่น ชีตแผนผลิต) — คืนค่าเป็นตาราง 2 มิติตามที่แสดงในชีต หรือ null ถ้าไม่มีแท็บ */
+  this.readExternal = function (id, tab) {
+    var sh = SpreadsheetApp.openById(id).getSheetByName(tab);
+    if (!sh) return null;
+    var lr = Math.min(sh.getLastRow(), 1000), lc = Math.min(sh.getLastColumn(), 30);
+    return lr && lc ? sh.getRange(1, 1, lr, lc).getDisplayValues() : [];
   };
 
   this.uuid = function () { return Utilities.getUuid().replace(/-/g, ''); };

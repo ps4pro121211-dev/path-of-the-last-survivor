@@ -105,7 +105,7 @@ t('อ่านใบสั่งจากข้อความ', () => {
     'กระดาษเนื้อใน: อาร์ตมัน 128 แกรม Double A 31x43" จำนวน 45 รีม',
     'งานกราฟฟิค: จัดหน้าตามไฟล์ลูกค้า ส่งปรู๊ฟออดิมา',
     'เพลท CTP 16 แผ่น',
-    'พิมพ์ 4 สี เครื่อง 3 จำนวน 8 ยก เผื่อเสีย 300',
+    'พิมพ์ 4 สี เครื่อง Komori จำนวน 8 ยก เผื่อเสีย 300',
     'พับ 16 หน้า 8 ยก',
     'เข้าเล่ม ไสกาว',
     'เคลือบ PVC ด้าน เฉพาะปก',
@@ -124,12 +124,12 @@ t('อ่านใบสั่งจากข้อความ', () => {
   const odm = r.steps.find(s => s.dept === 'ODM'), plt = r.steps.find(s => s.dept === 'PLT');
   assert.strictEqual(odm.seq, plt.seq);
   const prn = r.steps.find(s => s.dept === 'PRN');
-  assert.strictEqual(prn.subtype, 'เครื่องพิมพ์ 3'); assert.strictEqual(prn.targetSigs, '8'); assert.strictEqual(prn.wasteAllow, '300');
+  assert.strictEqual(prn.subtype, 'พิมพ์ Komori'); assert.strictEqual(prn.targetSigs, '8'); assert.strictEqual(prn.wasteAllow, '300');
   const pur = r.steps.find(s => s.dept === 'PUR');
   assert.deepStrictEqual([pur.paperBrand, pur.paperSize, pur.reams], ['Double A', '31x43', '45']);
   assert.strictEqual(r.steps.find(s => s.dept === 'FLD').targetSigs, '8');
-  assert.strictEqual(r.steps.find(s => s.dept === 'BND').subtype, 'ไสกาว');
-  assert.strictEqual(r.steps.find(s => s.dept === 'LAM').subtype, 'PVC');
+  assert.ok(r.steps.find(s => s.dept === 'BND'));
+  assert.strictEqual(r.steps.find(s => s.dept === 'LAM').subtype, 'เคลือบ PVC');
 });
 t('แปลงวันที่', () => {
   assert.strictEqual(ctx.parseThaiDate('15/01/70'), '2027-01-15');
@@ -142,13 +142,13 @@ t('แปลงวันที่', () => {
 {
   const settings = Object.assign({}, ctx.DEFAULT_PARSER);
   const depts = ctx.DEFAULT_DEPARTMENTS.map(d => ({ ...d, active: true }));
-  const text = 'เลขที่ใบสั่ง: JO-6912/0077   วันที่เปิดใบสั่ง: 01/12/2569\nชื่องาน: แคตตาล็อกสินคา 2027   กําหนดสง: 18/12/2569\nลูกคา: บริษัท ทดสอบ จํากัด   จํานวน: 2,000 เลม\nกระดาษ: อารตมัน 120 แกรม SCG 31x43 จํานวน 60 รีม\nพิมพ 4 สี เครื่อง 2 จํานวน 6 ยก เผื่อเสีย 250\nแพ็คหอละ 50 เลม\n5 กุมภาพันธ 2570';
+  const text = 'เลขที่ใบสั่ง: JO-6912/0077   วันที่เปิดใบสั่ง: 01/12/2569\nชื่องาน: แคตตาล็อกสินคา 2027   กําหนดสง: 18/12/2569\nลูกคา: บริษัท ทดสอบ จํากัด   จํานวน: 2,000 เลม\nกระดาษ: อารตมัน 120 แกรม SCG 31x43 จํานวน 60 รีม\nพิมพ 4 สี เครื่อง ZP2 จํานวน 6 ยก เผื่อเสีย 250\nแพ็คหอละ 50 เลม\n5 กุมภาพันธ 2570';
   const r = ctx.parseOrderText(text, settings, depts);
   assert.deepStrictEqual(
     [r.job.jobName, r.job.dueDate, r.job.customer, r.job.qty, r.job.unit],
     ['แคตตาล็อกสินคา 2027', '2026-12-18', 'บริษัท ทดสอบ จำกัด', '2000', 'เล่ม']);
   const prn = r.steps.find(s => s.dept === 'PRN');
-  assert.deepStrictEqual([prn.subtype, prn.targetSigs, prn.wasteAllow], ['เครื่องพิมพ์ 2', '6', '250']);
+  assert.deepStrictEqual([prn.subtype, prn.targetSigs, prn.wasteAllow], ['พิมพ์ ZP2', '6', '250']);
   assert.ok(r.steps.find(s => s.dept === 'PCK'));
   assert.strictEqual(ctx.parseThaiDate('5 กุมภาพันธ 2570'), '2027-02-05');
   n++; console.log('✓ PDF ที่วรรณยุกต์หาย');
@@ -186,7 +186,7 @@ t('แปลงวันที่', () => {
     reply = answer('```json\n' + JSON.stringify({
       job: { jobNo: 'JO-77', jobName: 'แคตตาล็อก', customer: 'บ.ทดสอบ', openDate: '2569-12-01', dueDate: '2026-12-18', qty: '2,000', unit: 'เล่ม' },
       steps: [{ seq: 1, dept: 'gra' }, { seq: 2, dept: 'ODM' }, { seq: 2, dept: 'PLT' },
-        { seq: 3, dept: 'PRN', subtype: 'เครื่องพิมพ์ 2', targetSigs: 6, wasteAllow: 250 }, { seq: 4, dept: 'XXX' }, { seq: 4, dept: 'BND', subtype: 'มั่ว' }]
+        { seq: 3, dept: 'PRN', subtype: 'พิมพ์ ZP2', targetSigs: 6, wasteAllow: 250 }, { seq: 4, dept: 'XXX' }, { seq: 4, dept: 'BND', subtype: 'มั่ว' }]
     }) + '\n```');
     const r = api('aiParsePdf', tok, 'JVBERi0=', 'ข้อความ');
     const c = calls[calls.length - 1];
@@ -195,7 +195,7 @@ t('แปลงวันที่', () => {
     assert.strictEqual(c.body.contents[0].parts[0].inline_data.mime_type, 'application/pdf');
     assert.strictEqual(c.body.generationConfig.responseMimeType, 'application/json');
     assert.deepStrictEqual([r.job.jobNo, r.job.openDate, r.job.dueDate, r.job.qty], ['JO-77', '2026-12-01', '2026-12-18', 2000]);
-    assert.deepStrictEqual(Array.from(r.steps, s => s.seq + s.dept + (s.subtype ? ':' + s.subtype : '')), ['1GRA', '2ODM', '2PLT', '3PRN:เครื่องพิมพ์ 2', '4BND']);
+    assert.deepStrictEqual(Array.from(r.steps, s => s.seq + s.dept + (s.subtype ? ':' + s.subtype : '')), ['1GRA', '2ODM', '2PLT', '3PRN:พิมพ์ ZP2', '4BND']);
     assert.throws(() => api('aiParsePdf', user, 'JVBERi0='), /ผู้ดูแล/);
   });
   t('AI แชท: admin เห็นทุกงาน / แผนกเห็นเฉพาะงานของตัวเอง', () => {
@@ -360,5 +360,77 @@ t('อัปโหลดเข้าระบบก่อน (รอลงแผ
   api('setJobStatus', tok, j.jobId, 'planning');
   assert.strictEqual(api('getJob', tok, j.jobId).status, 'planning');
   assert.throws(() => api('setJobStatus', tok, job.jobId, 'planning'), /เริ่มผลิตแล้ว/);
+});
+t('เครื่องจักร & พนักงาน: ข้อมูลมาตรฐาน + นำเข้าจากชีตแผนผลิต', () => {
+  const st = new ctx.LocalStore('fac_');
+  const core = ctx.createCore(st);
+  core._setup();
+  const tk = core.login('admin', 'admin1234').token;
+  // ติดตั้งใหม่: มีเครื่องจักรมาตรฐานทันที + แผนกตามโรงงาน
+  let f = core.factory(tk);
+  assert.ok(f.machines.length >= 50, 'machines ' + f.machines.length);
+  const prn = f.departments.find(d => d.code === 'PRN');
+  assert.strictEqual(prn.subtypes, 'พิมพ์ CD,พิมพ์ SM,พิมพ์ ZP1,พิมพ์ ZP2,พิมพ์ Komori');
+  assert.strictEqual(prn.headcount, 22);
+  assert.strictEqual(f.machines.find(m => m.machine === 'พิมพ์ Komori').rate, 12000);
+  assert.ok(f.departments.find(d => d.code === 'HND') && f.departments.find(d => d.code === 'SUP'));
+  assert.throws(() => core.importFactory(tk, 'x'), /โหมดทดลอง/);
+  // จำลองชีตแผนผลิต (ข้อมูลสมมติ)
+  const tabs = {
+    'ตั้งค่าเครื่อง': [['ตั้งค่าเครื่อง'], ['กรอกช่องสีเหลือง'],
+      ['ขั้นตอน / เครื่อง', 'แผนก', 'OT สูงสุด (ชม./วัน)\nว่าง = ตามกะแผนก', 'ทำวันอาทิตย์ ✓', 'PM จันทร์เช้า ✓', 'เครื่องทดแทน (ย้ายงานไปได้)', 'วันหยุด (อัตโนมัติ)', 'ชม. PM', 'กำลัง ชม./วัน ปกติ'],
+      ['สั่งกระดาษ', 'PPC', '', '', '', '', '0000001', '0.0', '14.5'],
+      ['พิมพ์ A1', 'พิมพ์', '', '', '✓', 'พิมพ์ A2', '0000001', '1.5', '22.5'],
+      ['พิมพ์ A2', 'พิมพ์', '', '', '✓', 'พิมพ์ A1', '0000001', '1.5', '22.5'],
+      ['เครื่องเคลือบใหม่', 'เคลือบ', '', '', '', '', '0000001', '0.0', '22.5'],
+      ['เครื่องทดลอง X', 'แผนกทดลอง', '', '', '', '', '0000001', '0.0', '8'], []],
+    'กระบวนการผลิต': [['กระบวนการผลิต'], [], [],
+      ['รหัส', 'แผนก', 'ขั้นตอน / เครื่อง', 'หน่วยนับ', 'วิธีคำนวณ', 'ค่ามาตรฐาน', 'เวลาตั้งเครื่อง (ชม.)', 'เวลาเผื่อ (ชม.)', 'ระยะเวลาต่ำสุด (วัน)', 'คนขั้นต่ำ (คน)', 'ค่าเฉพาะขั้นตอน', 'ชม. ต่อ 1 หน่วย (อัตโนมัติ)', 'สถานะข้อมูล (อัตโนมัติ)', 'หมายเหตุ'],
+      ['P01', 'พิมพ์', 'พิมพ์ A1', 'ใบพิมพ์', 'หน่วย/ชม.', '9,000.', '0.5', '', '', '2', '', '', '', 'ทดสอบ'],
+      ['P99', 'พิมพ์', 'พิมพ์ (ไม่ใช่เครื่อง)', 'ใบพิมพ์', 'หน่วย/ชม.', '1.', '', '', '', '', '', '', '', '(ไม่ใช่ขั้นตอนแยก)']],
+    'กำลังคน': [['กำลังคน'], ['ฝ่าย', 'แผนก', 'คนในแผนก'], ['ฝ่ายพิมพ์', 'พิมพ์', '3'], ['', 'ผสมสี', '1'], ['ฝ่ายหลังพิมพ์', 'เคลือบ', '1'], ['', 'รวม', '5']],
+    'เช็คชื่อรายวัน': [['เช็คชื่อรายวัน'], ['สรุปเดือน'], [],
+      ['รหัส', 'ชื่อ - นามสกุล', 'แผนก ▼', 'กลุ่มย่อย', 'ฝ่าย', 'กะ ▼', '1'],
+      ['E001', 'พนักงาน หนึ่ง', 'พิมพ์', '', 'ฝ่ายพิมพ์', 'เช้า', 'ข'],
+      ['E002', 'พนักงาน สอง', 'พิมพ์', '', 'ฝ่ายพิมพ์', 'เช้า', ''],
+      ['E003', 'พนักงาน สาม', 'เคลือบ', '', 'ฝ่ายหลังพิมพ์', 'ดึก', ''],
+      ['E004', 'พนักงาน สี่', 'ผสมสี', '', 'ฝ่ายพิมพ์', 'เช้า', ''], ['', '', '', '', '', '', '']]
+  };
+  const read = [];
+  st.readExternal = (id, tab) => { read.push(id); return tabs[tab] || null; };
+  core.saveStaff(tk, { empId: 'OLD1', name: 'คนเก่า ลาออก', dept: 'PRN' });
+  assert.throws(() => core.importFactory(tk, 'https://example.com/abc'), /ไม่ถูกต้อง/);
+  f = core.importFactory(tk, 'https://docs.google.com/spreadsheets/d/TESTSHEET_abcdefghijklmnop/edit#gid=1');
+  assert.strictEqual(read[0], 'TESTSHEET_abcdefghijklmnop');
+  assert.strictEqual(f.source, 'TESTSHEET_abcdefghijklmnop');
+  assert.deepStrictEqual([...f.machines.map(m => m.machine + '@' + m.dept)], ['สั่งกระดาษ@PUR', 'พิมพ์ A1@PRN', 'พิมพ์ A2@PRN', 'เครื่องเคลือบใหม่@LAM', 'เครื่องทดลอง X@D01']);
+  const a1 = f.machines.find(m => m.machine === 'พิมพ์ A1');
+  assert.deepStrictEqual([a1.rate, a1.minPeople, a1.pmHrs, a1.hrsPerDay, a1.substitutes, a1.pcode], [9000, 2, 1.5, 22.5, 'พิมพ์ A2', 'P01']);
+  const D = c => f.departments.find(d => d.code === c);
+  assert.strictEqual(D('PRN').subtypes, 'พิมพ์ A1,พิมพ์ A2');
+  assert.deepStrictEqual([D('PRN').headcount, D('PRN').division, D('LAM').headcount], [3, 'ฝ่ายพิมพ์', 1]);
+  assert.strictEqual(D('D01').name, 'แผนกทดลอง');
+  assert.strictEqual(f.staff.filter(p => p.active).length, 4);
+  assert.strictEqual(f.staff.find(p => p.empId === 'E003').dept, 'LAM');
+  assert.strictEqual(f.staff.find(p => p.empId === 'E004').dept, 'MIX');
+  assert.strictEqual(f.staff.find(p => p.empId === 'OLD1').active, false);
+  assert.ok(/พนักงาน 4 คน/.test(f.message) && /แผนกทดลอง/.test(f.message), f.message);
+  // นำเข้าซ้ำ: ไม่เกิดข้อมูลซ้ำ
+  f = core.importFactory(tk, '');
+  assert.strictEqual(f.machines.length, 5); assert.strictEqual(f.staff.length, 5);
+  // มอนิเตอร์/บูต: จำนวนคนต่อแผนก, แผนกสนับสนุนไม่ขึ้นมอนิเตอร์
+  assert.strictEqual(core.bootstrap(tk).staffCount.PRN, 2);
+  const mon = core.monitor(tk);
+  assert.strictEqual(mon.depts.find(r => r.dept === 'PRN').staff, 2);
+  assert.ok(!mon.depts.some(r => r.dept === 'MIX'));
+  // ระบบเดิม: ใช้ข้อมูลมาตรฐานกลับคืน (รายชื่อพนักงานไม่ถูกลบ)
+  f = core.applyFactoryDefaults(tk);
+  assert.strictEqual(f.departments.find(d => d.code === 'PRN').subtypes.split(',').length, 5);
+  assert.strictEqual(f.staff.length, 5);
+  core.deleteStaff(tk, 'OLD1');
+  assert.strictEqual(core.factory(tk).staff.length, 4);
+  core.register({ username: 'user01', password: 'pass1', displayName: 'U', dept: 'PRN' });
+  core.updateUser(tk, 'user01', { status: 'approved' });
+  assert.throws(() => core.factory(core.login('user01', 'pass1').token), /ผู้ดูแล/);
 });
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

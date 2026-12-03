@@ -17,6 +17,8 @@ var WRITE_METHODS = {
 };
 
 function doGet() {
+  var moved = PropertiesService.getScriptProperties().getProperty('MOVED_TO');
+  if (moved) return movedPage_(moved);
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('ระบบติดตามและวางแผนงานพิมพ์')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
@@ -28,6 +30,7 @@ function api(method, args) {
   if (method.charAt(0) === '_') throw new Error('Unknown method');
   var core = createCore(new SheetStore(getSpreadsheet_()));
   if (typeof core[method] !== 'function') throw new Error('Unknown method: ' + method);
+  if (PropertiesService.getScriptProperties().getProperty('MOVED_TO')) throw new Error('ระบบย้ายไปใช้เซิร์ฟเวอร์ในโรงงานแล้ว — กรุณาเปิดลิงก์ใหม่ (ข้อมูลในชีตนี้เป็นสำเนาสำรองเท่านั้น)');
   if (!WRITE_METHODS[method]) return core[method].apply(null, args || []);
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -46,6 +49,68 @@ function setup() {
   Object.keys(SCHEMA).forEach(function (t) { store.sheet(t); });
   createCore(store)._setup();
   Logger.log('ตั้งค่าเรียบร้อย — ผู้ดูแลเริ่มต้น: admin / admin1234 (กรุณาเปลี่ยนรหัสผ่าน)');
+}
+
+/* ===================== สะพานสำหรับเซิร์ฟเวอร์ในโรงงาน (server/server.js) =====================
+ * เซิร์ฟเวอร์ส่งคำขอ POST มาที่ URL เว็บแอปนี้ พร้อม key ที่ได้จาก setupServerBridge
+ *  - ping: ทดสอบการเชื่อมต่อ
+ *  - export: ส่งข้อมูลทุกตารางในชีตให้เซิร์ฟเวอร์ (ย้ายข้อมูลจากระบบบน Google ไปเซิร์ฟเวอร์)
+ *  - backup: เซิร์ฟเวอร์ส่งข้อมูลทั้งหมดมาเขียนทับในชีต (สำรองข้อมูลรายวัน) — หลังจากนี้ลิงก์เว็บแอปเดิมจะแจ้งให้ไปใช้ลิงก์ใหม่
+ *  - readExternal: อ่านชีตแผนผลิต (นำเข้าเครื่องจักร/พนักงาน)
+ */
+function setupServerBridge() {
+  var key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+  PropertiesService.getScriptProperties().setProperty('BRIDGE_KEY', key);
+  Logger.log('BRIDGE_KEY = ' + key);
+  Logger.log('คัดลอกรหัสด้านบนไปวางที่หน้า "เซิร์ฟเวอร์ & สำรองข้อมูล" ของเซิร์ฟเวอร์ในโรงงาน แล้ว Deploy เวอร์ชันใหม่');
+  return key;
+}
+/** ยกเลิกการย้ายระบบ: ให้ลิงก์เว็บแอปบน Google กลับมาใช้งานได้ตามเดิม */
+function cancelServerMove() { PropertiesService.getScriptProperties().deleteProperty('MOVED_TO'); }
+
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var props = PropertiesService.getScriptProperties();
+    var key = props.getProperty('BRIDGE_KEY');
+    if (!key || String(req.key) !== key) throw new Error('BRIDGE_KEY ไม่ถูกต้อง — รัน setupServerBridge ใน Apps Script แล้วคัดลอกรหัสใหม่');
+    var ss = getSpreadsheet_();
+    var store = new SheetStore(ss);
+    if (req.action === 'ping') out = { ok: true, sheet: ss.getName(), version: APP_VERSION };
+    else if (req.action === 'export') {
+      var tables = {};
+      Object.keys(SCHEMA).forEach(function (t) {
+        if (t === 'Sessions') return;
+        tables[t] = store.read(t).map(function (r) { var o = {}; SCHEMA[t].forEach(function (k) { o[k] = r[k] === undefined ? '' : r[k]; }); return o; });
+      });
+      out = { ok: true, tables: tables };
+    } else if (req.action === 'backup') {
+      var lock = LockService.getScriptLock();
+      lock.waitLock(30000);
+      try {
+        var rows = 0;
+        Object.keys(req.tables || {}).forEach(function (t) {
+          if (!SCHEMA[t] || t === 'Sessions' || !Array.isArray(req.tables[t])) return;
+          store.replaceAll(t, req.tables[t]); rows += req.tables[t].length;
+        });
+        props.setProperty('MOVED_TO', String(req.publicUrl || '-'));
+        SpreadsheetApp.flush();
+        out = { ok: true, rows: rows, at: new Date().toISOString() };
+      } finally { lock.releaseLock(); }
+    } else if (req.action === 'readExternal') out = { ok: true, values: store.readExternal(String(req.id), String(req.tab)) };
+    else throw new Error('Unknown action');
+  } catch (err) {
+    out = { ok: false, error: String(err && err.message || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function movedPage_(url) {
+  var link = /^https?:\/\//.test(url) ? '<p><a href="' + url.replace(/[<>"']/g, '') + '" target="_top" style="font-size:20px">เปิดระบบที่ลิงก์ใหม่</a></p>' : '<p>สอบถามลิงก์ใหม่จาก PPC / ผู้ดูแลระบบ</p>';
+  return HtmlService.createHtmlOutput('<div style="font-family:sans-serif;text-align:center;padding:40px 16px"><h2>ระบบย้ายไปใช้เซิร์ฟเวอร์ในโรงงานแล้ว</h2>' + link +
+    '<p style="color:#64748b">ข้อมูลในชีตนี้เป็นสำเนาสำรองที่ส่งมาจากเซิร์ฟเวอร์ทุกวัน</p></div>')
+    .setTitle('ระบบติดตามและวางแผนงานพิมพ์').addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 function getSpreadsheet_() {

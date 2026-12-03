@@ -1,0 +1,69 @@
+@echo off
+chcp 65001 >nul
+setlocal
+cd /d "%~dp0"
+title ติดตั้งเซิร์ฟเวอร์ระบบติดตามงานพิมพ์
+
+net session >nul 2>&1
+if errorlevel 1 (
+  echo.
+  echo  [!] กรุณาคลิกขวาที่ไฟล์นี้ แล้วเลือก "Run as administrator"
+  echo.
+  pause
+  exit /b 1
+)
+
+where node >nul 2>&1
+if errorlevel 1 (
+  echo.
+  echo  [!] ยังไม่ได้ติดตั้ง Node.js
+  echo      ดาวน์โหลดรุ่น LTS จาก https://nodejs.org แล้วติดตั้ง จากนั้นรันไฟล์นี้อีกครั้ง
+  echo.
+  start "" https://nodejs.org
+  pause
+  exit /b 1
+)
+node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>22||(a===22&&b>=13)?0:1)"
+if errorlevel 1 (
+  echo.
+  echo  [!] Node.js เวอร์ชันเก่าเกินไป ต้องเป็น 22.13 ขึ้นไป ดาวน์โหลดรุ่น LTS ล่าสุดจาก https://nodejs.org
+  echo.
+  pause
+  exit /b 1
+)
+if not exist "%~dp0..\apps-script\Core.gs" (
+  echo  [!] ไม่พบโฟลเดอร์ apps-script ข้างโฟลเดอร์ server — แตกไฟล์ zip ให้ครบทั้งโฟลเดอร์
+  pause
+  exit /b 1
+)
+if not exist "%~dp0data" mkdir "%~dp0data"
+
+echo  - เปิดไฟร์วอลล์พอร์ต 8080 ให้มือถือ/คอมใน Wi-Fi เดียวกันเข้าได้
+netsh advfirewall firewall delete rule name="PrintTracker" >nul 2>&1
+netsh advfirewall firewall add rule name="PrintTracker" dir=in action=allow protocol=TCP localport=8080 profile=private,domain >nul
+
+echo  - ตั้งให้เซิร์ฟเวอร์เปิดเองทุกครั้งที่เปิดเครื่อง (ไม่ต้องล็อกอิน Windows)
+schtasks /Create /TN "PrintTracker" /TR "\"%~dp0run-server.bat\"" /SC ONSTART /RU SYSTEM /RL HIGHEST /F >nul
+if errorlevel 1 (
+  echo  [!] ตั้งงานอัตโนมัติไม่สำเร็จ
+  pause
+  exit /b 1
+)
+powershell -NoProfile -Command "$s=New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1); Set-ScheduledTask -TaskName 'PrintTracker' -Settings $s | Out-Null" >nul 2>&1
+if errorlevel 1 echo  [!] ตั้งค่าให้ทำงานต่อเนื่องไม่สำเร็จ - เปิด Task Scheduler แล้วเอาติ๊ก "Stop the task if it runs longer than" ของงาน PrintTracker ออก
+
+echo  - เริ่มเซิร์ฟเวอร์
+schtasks /Run /TN "PrintTracker" >nul
+timeout /t 5 /nobreak >nul
+powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing http://localhost:8080/health).Content } catch { 'ยังเปิดไม่ได้ ดูข้อผิดพลาดใน data\server.log' }"
+
+echo.
+echo  ติดตั้งเสร็จแล้ว
+echo  - เปิดในเครื่องนี้: http://localhost:8080
+echo  - มือถือ/คอมใน Wi-Fi โรงงาน ใช้ที่อยู่ด้านล่าง (IPv4 Address):
+for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do echo        http://%%a:8080
+echo    (ตัดช่องว่างหน้าเลข IP ออก เช่น http://192.168.1.20:8080)
+echo  - ผู้ดูแลระบบเริ่มต้น: เลือกแผนก PPC แล้วใช้ admin / admin1234 (เปลี่ยนรหัสผ่านทันที)
+echo.
+start "" http://localhost:8080
+pause

@@ -330,7 +330,7 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.03-d';
+var APP_VERSION = '2026.12.03-e';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -1879,7 +1879,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.03-d';
+var UI_VERSION = '2026.12.03-e';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 var pending = 0;
@@ -1895,7 +1895,13 @@ function call(method) {
       if (msg.indexOf('SESSION_EXPIRED') >= 0) { clearSession(); toast('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่', true); go('#/login'); }
       reject(new Error(msg));
     }
-    if (IS_GAS) {
+    if (window.SERVER_API) {
+      // เซิร์ฟเวอร์ในโรงงาน (server/server.js)
+      fetch(window.SERVER_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method: method, args: args }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j.ok) { done(); resolve(j.result); } else onErr(new Error(j.error)); },
+          function () { onErr(new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ — ตรวจสอบอินเทอร์เน็ต/Wi-Fi หรือเครื่องเซิร์ฟเวอร์ในโรงงานอาจปิดอยู่')); });
+    } else if (IS_GAS) {
       google.script.run.withSuccessHandler(function (r) { done(); resolve(r); }).withFailureHandler(onErr).api(method, args);
     } else if (window.DemoBackend) {
       setTimeout(function () { try { var r = window.DemoBackend.api(method, args); done(); resolve(JSON.parse(JSON.stringify(r))); } catch (e) { onErr(e); } }, 60);
@@ -2008,6 +2014,7 @@ function route() {
   if (p === 'monitor' && isAdmin()) return viewMonitor();
   if (p === 'inbox' && isAdmin()) return viewInbox();
   if (p === 'factory' && isAdmin()) return viewFactory();
+  if (p === 'server' && isAdmin() && window.SERVER_API) return viewServer();
   curRoute = '#/';
   if (isAdmin()) return viewDashboard();
   return viewDept(S.user.dept);
@@ -2038,7 +2045,7 @@ function navGroups() {
     g.push(['📚', 'ข้อมูลโรงงาน', '#ffedd5', [['#/departments', '🧩 จัดการแผนก'], ['#/factory', '⚙️ เครื่องจักร & พนักงาน'], ['#/departments/edit', '📝 แก้ไขแผนกแบบตาราง']]]);
     g.push(['🛠️', 'ตั้งค่าระบบ', '#f1f5f9', [
       ['#/users', '👥 ผู้ใช้' + (S.pendingUsers ? '<span class="badge">' + S.pendingUsers + '</span>' : '')],
-      ['#/settings', '🤖 ตั้งค่า PDF / AI'], ['#/account', '🔑 บัญชีของฉัน']]]);
+      ['#/settings', '🤖 ตั้งค่า PDF / AI']].concat(window.SERVER_API ? [['#/server', '🖥️ เซิร์ฟเวอร์ & สำรองข้อมูล']] : []).concat([['#/account', '🔑 บัญชีของฉัน']])]);
   } else {
     var code = S.user.dept, d = dept(code), c = S.myCounts || {}, h = curRoute || '#/';
     var onDept = h === '#/' || h === '#' || h.indexOf('#/dept/') === 0, sub = deptSub(code);
@@ -3775,6 +3782,58 @@ function renderDeptEditor() {
     '<div class="row"><button class="btn ok" onclick="saveDepts()">💾 บันทึกการตั้งค่าแผนก</button></div></div>';
 }
 function saveDepts() { call('saveDepartments', S.token, S.deptDraft).then(function (list) { S.depts = list; toast('บันทึกแล้ว'); renderChrome(); viewDeptEditor(); }).catch(function (e) { toast(e.message, true); }); }
+
+/* ===================== เซิร์ฟเวอร์ในโรงงาน (admin, เฉพาะเมื่อใช้ server/server.js) ===================== */
+function fmtBytes(n) { n = Number(n) || 0; return n > 1e9 ? (n / 1e9).toFixed(2) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.round(n / 1e3) + ' KB'; }
+function viewServer() {
+  var seq = routeSeq;
+  $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
+  call('serverStatus', S.token).then(function (st) { if (seq === routeSeq) renderServer(st); }).catch(function (e) { toast(e.message, true); });
+}
+function renderServer(st) {
+  var urls = st.lanUrls.map(function (u) { return '<div><a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(u) + '</b></a></div>'; }).join('') || '<span class="muted">ไม่พบเครือข่าย</span>';
+  $('view').innerHTML =
+    '<div class="card">' + secHead('🖥️', 'เซิร์ฟเวอร์ในโรงงาน', 'เครื่อง ' + st.host + ' · เวอร์ชัน ' + st.version + ' · Node ' + st.node, '#dcfce7') +
+    '<div class="kv"><div><b>ใช้ใน Wi-Fi โรงงาน</b>' + urls + '</div><div><b>ใช้จากนอกโรงงาน (มือถือเน็ต)</b>' + (st.publicUrl ? '<a href="' + esc(st.publicUrl) + '" target="_blank" rel="noopener"><b>' + esc(st.publicUrl) + '</b></a>' : '<span class="muted">ยังไม่ได้ตั้ง — ดูวิธีตั้ง Cloudflare Tunnel ในคู่มือ</span>') + '</div>' +
+    '<div><b>ฐานข้อมูล</b>' + fmtBytes(st.dbSize) + '</div><div><b>งานในระบบ</b>' + fmtN(st.jobs) + ' งาน · ' + fmtN(st.logs) + ' บันทึก</div><div><b>ไฟล์ PDF</b>' + fmtN(st.pdfCount) + ' ไฟล์</div><div><b>เปิดเครื่องเมื่อ</b>' + fmtDT(st.startedAt) + '</div></div></div>' +
+    '<div class="card">' + secHead('💾', 'สำรองข้อมูล', 'สำรองอัตโนมัติทุกวันเวลา ' + st.backupTime + ' น. เก็บย้อนหลังในเครื่อง + ส่งสำเนาขึ้น Google Sheets (ถ้าเชื่อมต่อไว้)', '#fef9c3',
+      '<button class="btn ok sm" onclick="serverBackupNow()">💾 สำรองตอนนี้</button>') +
+    '<div class="kv"><div><b>สำรองในเครื่องล่าสุด</b>' + (st.lastLocal ? fmtDT(st.lastLocal) : '<span class="muted">ยังไม่เคย</span>') + '</div>' +
+    '<div><b>สำรองขึ้น Google Sheets ล่าสุด</b>' + (st.lastSheets ? fmtDT(st.lastSheets) : '<span class="muted">' + (st.bridgeUrl ? 'ยังไม่เคย' : 'ยังไม่ได้เชื่อมต่อ') + '</span>') + (st.lastSheetsError ? '<div style="color:var(--bad)">⚠️ ' + esc(st.lastSheetsError) + '</div>' : '') + '</div>' +
+    '<div><b>โฟลเดอร์สำรอง</b><span style="word-break:break-all">' + esc(st.backupDir) + '</span></div></div>' +
+    (st.backups.length ? '<details style="margin-top:8px"><summary>ไฟล์สำรองล่าสุด (' + st.backups.length + ')</summary><div class="muted" style="margin-top:6px">' + st.backups.map(esc).join('<br>') + '</div></details>' : '') + '</div>' +
+    '<div class="card">' + secHead('🔗', 'เชื่อมต่อ Google Sheets', 'ใช้สำรองข้อมูลขึ้นชีต · ย้ายข้อมูลจากระบบบน Google · นำเข้าเครื่องจักร/พนักงานจากชีตแผนผลิต', '#e0e7ff') +
+    '<ol class="muted" style="margin:0 0 10px;padding-left:20px"><li>ใน Apps Script ของชีต อัปเดต Code.gs เป็นรุ่นล่าสุด แล้วเลือกฟังก์ชัน <b>setupServerBridge</b> กด เรียกใช้</li><li>คัดลอก <b>BRIDGE_KEY</b> จากบันทึกการดำเนินการ (Execution log) มาวางด้านล่าง</li><li>Deploy → จัดการการทำให้ใช้งานได้ → เวอร์ชันใหม่ แล้วคัดลอก URL เว็บแอป (ลงท้าย /exec)</li></ol>' +
+    '<div class="grid"><label class="f">URL เว็บแอป Apps Script<input id="svBridge" value="' + esc(st.bridgeUrl) + '" placeholder="https://script.google.com/macros/s/…/exec"></label>' +
+    '<label class="f">BRIDGE_KEY<input id="svKey" type="password" autocomplete="off" placeholder="' + (st.bridgeKeySet ? 'ตั้งค่าแล้ว — ใส่ใหม่เพื่อเปลี่ยน' : 'วางรหัสจาก Apps Script') + '"></label>' +
+    '<label class="f">ลิงก์ใช้จากนอกโรงงาน (ถ้ามี)<input id="svPublic" value="' + esc(st.publicUrl) + '" placeholder="https://print.ชื่อโดเมน.com"></label>' +
+    '<label class="f">เวลาสำรองอัตโนมัติ<input id="svTime" type="time" value="' + esc(st.backupTime) + '"></label></div>' +
+    '<div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn ok" onclick="serverSave()">💾 บันทึก</button><button class="btn" onclick="serverTest()">🔌 ทดสอบการเชื่อมต่อ</button>' +
+    '<span class="grow"></span><button class="btn warn" onclick="serverImport()">📥 ย้ายข้อมูลทั้งหมดจาก Google Sheets มาที่นี่</button></div>' +
+    '<p class="muted" style="margin:10px 0 0">⚠️ หลังย้ายมาใช้เซิร์ฟเวอร์แล้ว ให้ทุกคนเลิกใช้ลิงก์ Apps Script เดิม — การสำรองข้อมูลจะเขียนทับข้อมูลในชีต และลิงก์เดิมจะแจ้งให้ไปใช้ลิงก์ใหม่โดยอัตโนมัติ</p></div>';
+}
+function serverSave() {
+  var c = { bridgeUrl: val('svBridge'), publicUrl: val('svPublic'), backupTime: val('svTime') };
+  if (val('svKey')) c.bridgeKey = val('svKey');
+  call('serverSaveConfig', S.token, c).then(function (st) { toast('บันทึกแล้ว'); renderServer(st); }).catch(function (e) { toast(e.message, true); });
+}
+function serverTest() {
+  call('serverTestBridge', S.token).then(function (r) { toast('✅ เชื่อมต่อได้: ' + (r.sheet || 'Google Sheets')); }).catch(function (e) { toast(e.message, true); });
+}
+function serverBackupNow() {
+  call('serverBackupNow', S.token).then(function (r) {
+    toast('สำรองในเครื่องแล้ว' + (r.sheets ? ' + ขึ้น Google Sheets แล้ว' : '')); if (r.sheetsError) toast('Google Sheets: ' + r.sheetsError, true); renderServer(r.status);
+  }).catch(function (e) { toast(e.message, true); });
+}
+function serverImport() {
+  ask('ย้ายข้อมูลทั้งหมด (ผู้ใช้ แผนก งาน บันทึกยอด พนักงาน เครื่องจักร) จาก Google Sheets มาแทนข้อมูลในเซิร์ฟเวอร์นี้? ระบบจะสำรองข้อมูลปัจจุบันไว้ก่อน', { ok: 'ย้ายข้อมูล', danger: true }).then(function (ok) {
+    if (!ok) return;
+    call('serverImportSheets', S.token).then(function (r) {
+      toast('ย้ายข้อมูลแล้ว: งาน ' + r.counts.Jobs + ' · ผู้ใช้ ' + r.counts.Users + ' — กรุณาเข้าสู่ระบบใหม่');
+      setTimeout(logout, 1500);
+    }).catch(function (e) { toast(e.message, true); });
+  });
+}
 
 /* ===================== ตั้งค่าการอ่าน PDF (admin) ===================== */
 var PARSER_LABELS = { jobNo: 'เลขที่งาน (Job)', jobName: 'ชื่องาน', customer: 'ชื่อลูกค้า', openDate: 'วันเปิดใบสั่ง', dueDate: 'วันกำหนดส่งลูกค้า', qty: 'จำนวนสั่งผลิต', size: 'ขนาด', pages: 'จำนวนหน้า', paper: 'กระดาษ', colors: 'สีพิมพ์', paperBrands: 'ยี่ห้อกระดาษที่รู้จัก' };

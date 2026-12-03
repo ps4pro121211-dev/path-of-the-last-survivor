@@ -100,6 +100,18 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
 .chat-sugg{display:block;width:100%;text-align:left;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:10px;padding:8px 10px;margin:5px 0;cursor:pointer;font-size:14px}
 .chat-in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
 @media(max-width:640px){.chat-panel{right:0;bottom:0;width:100vw;max-width:100vw;height:85vh;max-height:85vh;border-radius:16px 16px 0 0}.chat-fab span{display:none}}
+.deptHero{background:var(--dc);color:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.deptHero h2{margin:2px 0;font-size:26px}.deptHero .dh-sub{opacity:.85;font-size:13px}
+.deptHero .btn{background:rgba(255,255,255,.2);color:#fff}
+.dh-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.dh-stats button{border:0;border-radius:10px;padding:10px 6px;background:rgba(255,255,255,.16);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dh-stats button b{font-size:24px;line-height:1}.dh-stats button span{font-size:12px;opacity:.95}
+.dh-stats button.on{background:#fff;color:var(--dc)}
+.dh-warn{margin-top:10px;background:rgba(0,0,0,.18);border-radius:8px;padding:6px 10px;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;max-width:100%}
+.chips button{flex:none;border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer;font-size:14px}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chips .cnt{background:#fee2e2;color:#991b1b;border-radius:999px;padding:0 6px;font-size:12px}
 @media(max-width:640px){.hide-sm{display:none}main{padding:10px}.topbar h1{font-size:15px}}
 </style>
 </head>
@@ -452,8 +464,9 @@ function createCore(store) {
   };
 
   // ----- งาน (Jobs) -----
+  /** ภาพรวมทุกงาน — เฉพาะ PPC/admin (พนักงานแผนกเห็นเฉพาะงานของแผนกตัวเองผ่าน deptQueue) */
   api.listJobs = function (token, filter) {
-    auth(token);
+    auth(token, { admin: true });
     filter = filter || {};
     var steps = stepsByJob();
     var jobs = store.read('Jobs').map(function (j) {
@@ -471,12 +484,20 @@ function createCore(store) {
   };
 
   api.getJob = function (token, jobId) {
-    auth(token);
+    var user = auth(token);
     var j = store.read('Jobs').filter(function (x) { return x.jobId === jobId; })[0];
     if (!j) fail('ไม่พบงานนี้');
-    var job = normJob(j, true);
+    var limited = user.role !== 'admin';
+    var job = normJob(j, !limited);
     job.steps = stepsByJob()[jobId] || [];
-    job.logs = store.read('Logs').filter(function (l) { return l.jobId === jobId; }).map(function (l) {
+    if (limited) {
+      // พนักงานแผนก: เห็นเฉพาะขั้นตอนและประวัติของแผนกตัวเอง
+      job.steps = job.steps.filter(function (s) { return s.dept === user.dept; });
+      if (!job.steps.length) fail('งานนี้ไม่มีขั้นตอนของแผนกคุณ');
+      delete job.pdfUrl;
+      job.limited = true;
+    }
+    job.logs = store.read('Logs').filter(function (l) { return l.jobId === jobId && (!limited || l.dept === user.dept); }).map(function (l) {
       return { logId: l.logId, stepId: l.stepId, dept: l.dept, username: l.username, at: str(l.at), action: l.action,
         good: num(l.good), waste: num(l.waste), sigs: num(l.sigs), note: str(l.note) };
     }).sort(function (a, b) { return b.at.localeCompare(a.at); });
@@ -574,7 +595,7 @@ function createCore(store) {
         var next = all.filter(function (o) { return o.seq > s.seq; });
         out.push({
           step: s, job: job, onHold: job.status === 'hold',
-          route: all.map(function (o) { return { dept: o.dept, seq: o.seq, stage: o.stage, me: o.stepId === s.stepId }; }),
+          route: user.role === 'admin' ? all.map(function (o) { return { dept: o.dept, seq: o.seq, stage: o.stage, me: o.stepId === s.stepId }; }) : [],
           prevDone: prev.filter(function (o) { return o.stage === 'done'; }).map(function (o) { return o.dept; }),
           nextDepts: next.length ? next.filter(function (o) { return o.seq === next[0].seq; }).map(function (o) { return o.dept; }) : []
         });
@@ -641,7 +662,7 @@ function createCore(store) {
   };
 
   api.overview = function (token) {
-    auth(token);
+    auth(token, { admin: true });
     var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
     var steps = stepsByJob();
     var counts = {};
@@ -805,6 +826,7 @@ function createCore(store) {
         (num(j.priority) > 0 ? ' | ด่วน' : '') + (j.paper ? ' | กระดาษ: ' + j.paper : '') + (j.note ? ' | หมายเหตุ: ' + j.note : '')];
       (steps[j.jobId] || []).forEach(function (s) {
         var own = user.role === 'admin' || s.dept === user.dept;
+        if (!own) return; // พนักงานแผนก: ไม่ส่งข้อมูลของแผนกอื่นให้ AI
         var t = '  ' + s.seq + '. ' + dn(s.dept) + (s.subtype ? ' (' + s.subtype + ')' : '') + ': ' + (stageTh[s.stage] || s.stage);
         if (own) {
           t += ' | ดี ' + s.goodQty + (s.targetQty ? '/' + s.targetQty : '') + ' ' + (s.unit || '') + ' เสีย ' + s.wasteQty +
@@ -812,6 +834,7 @@ function createCore(store) {
             (s.reams ? ' | กระดาษ ' + s.paperType + ' ' + s.paperBrand + ' ' + s.paperSize + ' ' + s.reams + ' รีม' : '') +
             (s.assignee ? ' | ผู้รับงาน ' + s.assignee : '') + (s.detail ? ' | รายละเอียด: ' + s.detail.replace(/\s+/g, ' ').slice(0, 150) : '');
         }
+        if (user.role !== 'admin' && s.waitingFor.length) t += ' | รอแผนก: ' + s.waitingFor.map(dn).join(', ');
         lines.push(t);
       });
       return lines.join('\n');
@@ -1064,7 +1087,7 @@ function routeHtml(steps) {
   return '<div class="route">' + out.join('') + '</div>';
 }
 function setSession(token, user) { S.token = token; S.user = user; store('pt_token', token); }
-function clearSession() { S.token = null; S.user = null; S.ai = null; chat.msgs = []; store('pt_token', null); renderChrome(); renderChat(); }
+function clearSession() { $('toast').innerHTML = ''; document.querySelector('.topbar').style.background = ''; S.queue = null; S.queueDept = null; S.token = null; S.user = null; S.ai = null; chat.msgs = []; store('pt_token', null); renderChrome(); renderChat(); }
 /** กล่องยืนยันในหน้าเว็บ (แทน confirm/prompt ของเบราว์เซอร์) */
 function ask(msg, opts) {
   opts = opts || {};
@@ -1106,7 +1129,7 @@ function route() {
   if (p === 'departments' && isAdmin()) return viewDepartments();
   if (p === 'settings' && isAdmin()) return viewSettings();
   if (p === 'account') return viewAccount();
-  if (p === 'jobs') return viewDashboard();
+  if (p === 'jobs' && isAdmin()) return viewDashboard();
   curRoute = '#/';
   if (isAdmin()) return viewDashboard();
   return viewDept(S.user.dept);
@@ -1115,6 +1138,7 @@ function route() {
 function renderChrome(parts) {
   var nav = $('nav');
   if (!S.user) { nav.style.display = 'none'; $('who').innerHTML = ''; $('logoutBtn').style.display = 'none'; return; }
+  document.querySelector('.topbar').style.background = isAdmin() ? '' : dept(S.user.dept).color;
   $('who').innerHTML = esc(S.user.displayName) + '<br><span style="opacity:.8">' + esc(deptName(S.user.dept)) + (isAdmin() ? ' · admin' : '') + '</span>';
   $('logoutBtn').style.display = '';
   nav.style.display = 'flex';
@@ -1128,8 +1152,7 @@ function renderChrome(parts) {
     items.push(['#/departments', '🏭 ตั้งค่าแผนก']);
     items.push(['#/settings', '🤖 ตั้งค่า PDF / AI']);
   } else {
-    items.push(['#/dept/' + S.user.dept, '📋 งานแผนก ' + esc(deptName(S.user.dept))]);
-    items.push(['#/jobs', '📊 ภาพรวมงาน']);
+    items.push(['#/dept/' + S.user.dept, '📋 งานของแผนก' + esc(deptName(S.user.dept))]);
   }
   items.push(['#/account', '🔑 บัญชี']);
   nav.innerHTML = items.map(function (it) {
@@ -1267,8 +1290,8 @@ function viewJob(id) {
       '<div class="kv"><div><b>ลูกค้า</b>' + esc(j.customer || '-') + '</div><div><b>วันเปิดใบสั่ง</b>' + fmtDate(j.openDate) + '</div><div><b>กำหนดส่งลูกค้า</b>' + dueHtml(j.dueDate, j.status === 'completed') + '</div>' +
       '<div><b>จำนวน</b>' + fmtN(j.qty) + ' ' + esc(j.unit) + '</div><div><b>ขนาด</b>' + esc(j.size || '-') + '</div><div><b>จำนวนหน้า</b>' + esc(j.pages || '-') + '</div>' +
       '<div><b>กระดาษ</b>' + esc(j.paper || '-') + '</div><div><b>สี</b>' + esc(j.colors || '-') + '</div>' + (j.pdfUrl ? '<div><b>ไฟล์ใบสั่ง</b><a href="' + esc(j.pdfUrl) + '" target="_blank">เปิด PDF</a></div>' : '') + '</div>' +
-      (j.note ? '<div class="detail">' + esc(j.note) + '</div>' : '') + routeHtml(j.steps) + '</div>' +
-      '<div class="card"><h3>ขั้นตอนการผลิต</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>แผนก</th><th>สถานะ</th><th>รายละเอียดงาน</th><th>ยอดผลิต</th>' + (isAdmin() ? '<th></th>' : '') + '</tr></thead><tbody>' + stepsHtml + '</tbody></table></div></div>' +
+      (j.note ? '<div class="detail">' + esc(j.note) + '</div>' : '') + (j.limited ? '<a class="btn ghost sm" href="#/dept/' + S.user.dept + '">← กลับหน้างานแผนก</a>' : routeHtml(j.steps)) + '</div>' +
+      '<div class="card"><h3>' + (j.limited ? 'งานของแผนก' + esc(deptName(S.user.dept)) : 'ขั้นตอนการผลิต') + '</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>แผนก</th><th>สถานะ</th><th>รายละเอียดงาน</th><th>ยอดผลิต</th>' + (isAdmin() ? '<th></th>' : '') + '</tr></thead><tbody>' + stepsHtml + '</tbody></table></div></div>' +
       '<div class="card"><h3>ประวัติการบันทึก</h3>' + (logs ? '<div class="tbl-wrap"><table><thead><tr><th>เวลา</th><th>แผนก</th><th>ผู้บันทึก</th><th>รายการ</th><th>ยอด</th></tr></thead><tbody>' + logs + '</tbody></table></div>' : '<p class="muted">ยังไม่มี</p>') + '</div>';
   }).catch(function (e) { toast(e.message, true); });
 }
@@ -1640,24 +1663,50 @@ function parseThaiDate(s) {
 /* PARSER-END */
 
 /* ===================== คิวงานแผนก ===================== */
-var deptTab = 'ready';
+var deptTab = 'ready', deptQ = '';
+/** หน้าทำงานของแผนก — พนักงานเห็นเฉพาะแผนกตัวเอง (admin/PPC เปิดดูได้ทุกแผนก) */
 function viewDept(code) {
   if (!(/^#\/dept\//.test(curRoute) || curRoute === '#/')) return; // ผู้ใช้เปลี่ยนไปหน้าอื่นแล้ว
-  if (!isAdmin() && code !== S.user.dept) return go('#/dept/' + S.user.dept);
-  var d = dept(code);
+  if (!isAdmin() && code !== S.user.dept) code = S.user.dept;
   var seq = routeSeq;
-  $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
-  call('deptQueue', S.token, code).then(function (items) { if (seq !== routeSeq) return;
+  if (S.queueDept !== code) { S.queue = null; deptQ = ''; }
+  if (!S.queue) $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
+  call('deptQueue', S.token, code).then(function (items) {
+    if (seq !== routeSeq) return;
     S.queue = items; S.queueDept = code;
-    var groups = { upcoming: [], ready: [], in_progress: [], done: [] };
-    items.forEach(function (it) { if (groups[it.step.stage]) groups[it.step.stage].push(it); });
-    if (deptTab === 'ready' && !groups.ready.length && groups.in_progress.length) deptTab = 'in_progress';
-    var tabs = [['ready', '🟡 พร้อมผลิต'], ['in_progress', '🔵 กำลังผลิต'], ['upcoming', '⏳ งานที่จะเข้ามา (เตรียมตัว)'], ['done', '✅ เสร็จแล้ว']];
-    $('view').innerHTML = '<div class="card" style="border-top:5px solid ' + d.color + '"><div class="row"><h2 class="grow" style="margin:0">แผนก' + esc(d.name) + '</h2><button class="btn sm" onclick="viewDept(\'' + code + '\')">🔄 รีเฟรช</button></div>' +
-      '<p class="muted" style="margin:6px 0 0">พร้อมผลิต = ขั้นตอนก่อนหน้าเสร็จแล้ว กด "ดึงงานเข้าผลิต" · กำลังผลิต = บันทึกยอดดี/ยอดเสีย' + (d.sigLabel ? '/' + esc(d.sigLabel) : '') + ' และกด "ปิดงาน ส่งต่อ" เมื่อเสร็จ · งานที่จะเข้ามา = งานที่วางแผนมาแผนกนี้ แต่ยังรอแผนกก่อนหน้า</p></div>' +
-      '<div class="tabs">' + tabs.map(function (t) { return '<button class="' + (deptTab === t[0] ? 'on' : '') + '" onclick="deptTab=\'' + t[0] + '\';viewDept(\'' + code + '\')">' + t[1] + '<span class="cnt">' + groups[t[0]].length + '</span></button>'; }).join('') + '</div>' +
-      '<div id="qlist">' + (groups[deptTab].length ? groups[deptTab].map(function (it) { return queueCard(it, d); }).join('') : '<div class="card muted">ไม่มีรายการ</div>') + '</div>';
+    renderDept();
   }).catch(function (e) { toast(e.message, true); });
+}
+function deptSub(code, v) { if (v === undefined) return store('pt_sub_' + code) || ''; store('pt_sub_' + code, v || null); }
+function renderDept() {
+  var code = S.queueDept, d = dept(code), items = S.queue || [];
+  var subs = d.subtypes ? d.subtypes.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+  var sub = deptSub(code); if (sub && subs.indexOf(sub) < 0) sub = '';
+  var q = deptQ.toLowerCase();
+  var shown = items.filter(function (it) {
+    if (sub && it.step.subtype !== sub) return false;
+    if (q && (it.job.jobNo + ' ' + it.job.jobName + ' ' + it.job.customer).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  var groups = { upcoming: [], ready: [], in_progress: [], done: [] };
+  shown.forEach(function (it) { if (groups[it.step.stage]) groups[it.step.stage].push(it); });
+  if (deptTab === 'ready' && !groups.ready.length && groups.in_progress.length) deptTab = 'in_progress';
+  var late = shown.filter(function (it) { var dl = daysLeft(it.job.dueDate); return it.step.stage !== 'done' && dl !== null && dl <= 2; }).length;
+  var tabs = [['ready', 'พร้อมผลิต', '🟡'], ['in_progress', 'กำลังผลิต', '🔵'], ['upcoming', 'งานที่จะเข้ามา', '⏳'], ['done', 'เสร็จแล้ว', '✅']];
+  $('view').innerHTML =
+    '<div class="deptHero" style="--dc:' + esc(d.color) + '"><div class="row"><div class="grow"><div class="dh-sub">หน้าทำงานแผนก</div><h2>' + esc(d.name) + '</h2>' +
+    '<div class="dh-sub">' + (isAdmin() && S.user.dept !== code ? 'ดูในฐานะ PPC' : esc(S.user.displayName)) + '</div></div>' +
+    '<button class="btn sm" onclick="viewDept(\'' + code + '\')">🔄 รีเฟรช</button></div>' +
+    '<div class="dh-stats">' + tabs.map(function (t) { return '<button class="' + (deptTab === t[0] ? 'on' : '') + '" onclick="deptTab=\'' + t[0] + '\';renderDept()"><b>' + groups[t[0]].length + '</b><span>' + t[2] + ' ' + t[1] + '</span></button>'; }).join('') + '</div>' +
+    (late ? '<div class="dh-warn">⚠️ มี ' + late + ' งานที่ใกล้ถึง/เลยกำหนดส่งลูกค้า (ภายใน 2 วัน)</div>' : '') + '</div>' +
+    '<div class="row" style="margin-bottom:10px">' +
+    (subs.length ? '<div class="chips"><button class="' + (!sub ? 'on' : '') + '" onclick="deptSub(\'' + code + '\',\'\');renderDept()">ทั้งหมด</button>' + subs.map(function (x) {
+      var n = items.filter(function (it) { return it.step.subtype === x && it.step.stage !== 'done'; }).length;
+      return '<button class="' + (sub === x ? 'on' : '') + '" onclick="deptSub(\'' + code + '\',' + esc(JSON.stringify(x)) + ');renderDept()">' + esc(x) + (n ? ' <span class="cnt">' + n + '</span>' : '') + '</button>';
+    }).join('') + '</div>' : '') +
+    '<input id="deptQ" class="grow" style="max-width:320px" placeholder="🔎 ค้นหาเลขที่งาน / ชื่องาน / ลูกค้า" value="' + esc(deptQ) + '" oninput="deptQ=this.value;clearTimeout(window._dq);window._dq=setTimeout(function(){renderDept();var i=$(\'deptQ\');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)"></div>' +
+    '<p class="muted" style="margin:0 0 10px">' + ({ ready: 'ขั้นตอนก่อนหน้าเสร็จแล้ว กด "ดึงงานเข้าผลิต" เพื่อเริ่ม', in_progress: 'บันทึกยอดดี/ยอดเสีย' + (d.sigLabel ? '/' + esc(d.sigLabel) : '') + ' ได้หลายครั้ง แล้วกด "ปิดงาน ส่งต่อ" เมื่อเสร็จ', upcoming: 'งานที่วางแผนมาแผนกนี้ แต่ยังรอแผนกก่อนหน้า — ใช้เตรียมวัสดุ/เครื่องล่วงหน้า', done: 'งานที่ปิดแล้วใน 30 วันล่าสุด' }[deptTab]) + '</p>' +
+    '<div id="qlist">' + (groups[deptTab].length ? groups[deptTab].map(function (it) { return queueCard(it, d); }).join('') : '<div class="card muted">ไม่มีรายการ' + (sub || q ? ' (ลองเปลี่ยนตัวกรอง)' : '') + '</div>') + '</div>';
 }
 function queueCard(it, d) {
   var s = it.step, j = it.job;
@@ -1681,7 +1730,7 @@ function queueCard(it, d) {
     ' · <b style="color:var(--bad)">เสีย ' + fmtN(s.wasteQty) + '</b>' + (s.wasteAllow ? ' (เผื่อ ' + fmtN(s.wasteAllow) + ')' : '') +
     (d.sigLabel || s.targetSigs ? ' · <b>' + esc(d.sigLabel || 'ยก') + ' ' + fmtN(s.doneSigs) + '</b>' + (s.targetSigs ? ' / ' + fmtN(s.targetSigs) + ' ยก' : '') : '') +
     (s.targetQty ? '<div class="prog"><i style="width:' + pct + '%"></i></div>' : '') + '</div>' +
-    '<details><summary>เส้นทางการผลิตของงานนี้</summary><div style="margin-top:6px">' + routeHtml(it.route) + '</div></details>' +
+    (it.route && it.route.length ? '<details><summary>เส้นทางการผลิตของงานนี้</summary><div style="margin-top:6px">' + routeHtml(it.route) + '</div></details>' : '') +
     '<div class="row" style="margin-top:10px">' + actions + '<a class="btn ghost sm" href="#/job/' + j.jobId + '">ดูรายละเอียดงาน</a></div></div>';
 }
 function startStep(id) {

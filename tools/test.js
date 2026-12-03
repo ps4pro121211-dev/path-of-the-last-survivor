@@ -219,4 +219,22 @@ t('แปลงวันที่', () => {
     assert.throws(() => api('aiTest', tok), /ไม่พบรุ่นโมเดล/);
   });
 }
+
+t('แผนกเห็นเฉพาะงานของแผนกตัวเอง (ภาพรวม/รายละเอียด/เส้นทาง)', () => {
+  const plt = api('login', 'plt', '1234').token;
+  assert.throws(() => api('listJobs', plt, {}), /ผู้ดูแล/);
+  assert.throws(() => api('overview', plt), /ผู้ดูแล/);
+  const q = api('deptQueue', plt, 'PLT');
+  assert.ok(q.length && q.every(x => x.step.dept === 'PLT' && x.route.length === 0));
+  const job = api('getJob', plt, q[0].job.jobId);
+  assert.ok(job.limited && job.steps.length && job.steps.every(s => s.dept === 'PLT'));
+  assert.ok(job.logs.every(l => l.dept === 'PLT'));
+  assert.strictEqual(job.rawText, undefined); assert.strictEqual(job.pdfUrl, undefined);
+  const onlyGra = api('listJobs', tok, { status: 'all' }).find(j => j.jobNo === 'ONLY-GRA');
+  assert.throws(() => api('getJob', plt, onlyGra.jobId), /ไม่มีขั้นตอนของแผนกคุณ/);
+  // admin ยังเห็นครบ
+  const full = api('getJob', tok, q[0].job.jobId);
+  assert.ok(full.steps.some(s => s.dept !== 'PLT') && !full.limited);
+  assert.ok(api('deptQueue', tok, 'PLT')[0].route.length > 1);
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

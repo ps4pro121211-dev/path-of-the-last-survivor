@@ -331,8 +331,9 @@ function createCore(store) {
   };
 
   // ----- งาน (Jobs) -----
+  /** ภาพรวมทุกงาน — เฉพาะ PPC/admin (พนักงานแผนกเห็นเฉพาะงานของแผนกตัวเองผ่าน deptQueue) */
   api.listJobs = function (token, filter) {
-    auth(token);
+    auth(token, { admin: true });
     filter = filter || {};
     var steps = stepsByJob();
     var jobs = store.read('Jobs').map(function (j) {
@@ -350,12 +351,20 @@ function createCore(store) {
   };
 
   api.getJob = function (token, jobId) {
-    auth(token);
+    var user = auth(token);
     var j = store.read('Jobs').filter(function (x) { return x.jobId === jobId; })[0];
     if (!j) fail('ไม่พบงานนี้');
-    var job = normJob(j, true);
+    var limited = user.role !== 'admin';
+    var job = normJob(j, !limited);
     job.steps = stepsByJob()[jobId] || [];
-    job.logs = store.read('Logs').filter(function (l) { return l.jobId === jobId; }).map(function (l) {
+    if (limited) {
+      // พนักงานแผนก: เห็นเฉพาะขั้นตอนและประวัติของแผนกตัวเอง
+      job.steps = job.steps.filter(function (s) { return s.dept === user.dept; });
+      if (!job.steps.length) fail('งานนี้ไม่มีขั้นตอนของแผนกคุณ');
+      delete job.pdfUrl;
+      job.limited = true;
+    }
+    job.logs = store.read('Logs').filter(function (l) { return l.jobId === jobId && (!limited || l.dept === user.dept); }).map(function (l) {
       return { logId: l.logId, stepId: l.stepId, dept: l.dept, username: l.username, at: str(l.at), action: l.action,
         good: num(l.good), waste: num(l.waste), sigs: num(l.sigs), note: str(l.note) };
     }).sort(function (a, b) { return b.at.localeCompare(a.at); });
@@ -453,7 +462,7 @@ function createCore(store) {
         var next = all.filter(function (o) { return o.seq > s.seq; });
         out.push({
           step: s, job: job, onHold: job.status === 'hold',
-          route: all.map(function (o) { return { dept: o.dept, seq: o.seq, stage: o.stage, me: o.stepId === s.stepId }; }),
+          route: user.role === 'admin' ? all.map(function (o) { return { dept: o.dept, seq: o.seq, stage: o.stage, me: o.stepId === s.stepId }; }) : [],
           prevDone: prev.filter(function (o) { return o.stage === 'done'; }).map(function (o) { return o.dept; }),
           nextDepts: next.length ? next.filter(function (o) { return o.seq === next[0].seq; }).map(function (o) { return o.dept; }) : []
         });
@@ -520,7 +529,7 @@ function createCore(store) {
   };
 
   api.overview = function (token) {
-    auth(token);
+    auth(token, { admin: true });
     var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
     var steps = stepsByJob();
     var counts = {};
@@ -684,6 +693,7 @@ function createCore(store) {
         (num(j.priority) > 0 ? ' | ด่วน' : '') + (j.paper ? ' | กระดาษ: ' + j.paper : '') + (j.note ? ' | หมายเหตุ: ' + j.note : '')];
       (steps[j.jobId] || []).forEach(function (s) {
         var own = user.role === 'admin' || s.dept === user.dept;
+        if (!own) return; // พนักงานแผนก: ไม่ส่งข้อมูลของแผนกอื่นให้ AI
         var t = '  ' + s.seq + '. ' + dn(s.dept) + (s.subtype ? ' (' + s.subtype + ')' : '') + ': ' + (stageTh[s.stage] || s.stage);
         if (own) {
           t += ' | ดี ' + s.goodQty + (s.targetQty ? '/' + s.targetQty : '') + ' ' + (s.unit || '') + ' เสีย ' + s.wasteQty +
@@ -691,6 +701,7 @@ function createCore(store) {
             (s.reams ? ' | กระดาษ ' + s.paperType + ' ' + s.paperBrand + ' ' + s.paperSize + ' ' + s.reams + ' รีม' : '') +
             (s.assignee ? ' | ผู้รับงาน ' + s.assignee : '') + (s.detail ? ' | รายละเอียด: ' + s.detail.replace(/\s+/g, ' ').slice(0, 150) : '');
         }
+        if (user.role !== 'admin' && s.waitingFor.length) t += ' | รอแผนก: ' + s.waitingFor.map(dn).join(', ');
         lines.push(t);
       });
       return lines.join('\n');

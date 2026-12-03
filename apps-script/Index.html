@@ -60,6 +60,14 @@ th{color:var(--mute);font-weight:600;font-size:13px;background:#f8fafc}
 .jobcard .title{font-weight:700;font-size:16px}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 12px;margin:8px 0}
 .kv div{font-size:13px}.kv b{display:block;font-size:12px;color:var(--mute);font-weight:600}
+.items{margin-top:6px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.items .ihead{background:#f1f5f9;padding:4px 10px;font-size:13px}
+.items .irow{padding:6px 10px;border-top:1px solid var(--line);font-size:14px}
+.irow.idone,.logi.idone{background:#f0fdf4}
+.prog.thin{height:5px}
+.logi{border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:6px}
+.logi .row{gap:6px}
+.itemsEd{margin-top:8px}.itemsEd table input{padding:6px;font-size:14px}
 .prog{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:4px}
 .prog i{display:block;height:100%;background:var(--ok)}
 .detail{white-space:pre-wrap;background:#f8fafc;border-radius:8px;padding:8px;font-size:14px;margin:6px 0}
@@ -402,7 +410,7 @@ function viewJob(id) {
     }).join('');
     var logs = j.logs.slice(0, 100).map(function (l) {
       var act = { start: 'รับงานเข้าผลิต', output: 'บันทึกยอด', done: 'ปิดขั้นตอน/ส่งต่อ', reopen: 'เปิดใหม่', skip: 'ข้ามขั้นตอน', unskip: 'ยกเลิกการข้าม' }[l.action] || l.action;
-      return '<tr><td>' + fmtDT(l.at) + '</td><td>' + esc(deptName(l.dept)) + '</td><td>' + esc(l.username) + '</td><td>' + act + '</td><td>' + (l.good ? 'ดี ' + fmtN(l.good) + ' ' : '') + (l.waste ? 'เสีย ' + fmtN(l.waste) + ' ' : '') + (l.sigs ? 'ยก ' + fmtN(l.sigs) : '') + (l.note ? '<div class="muted">' + esc(l.note) + '</div>' : '') + '</td></tr>';
+      return '<tr><td>' + fmtDT(l.at) + '</td><td>' + esc(deptName(l.dept)) + '</td><td>' + esc(l.username) + '</td><td>' + act + (l.item ? '<div class="muted">' + esc(l.item) + '</div>' : '') + '</td><td>' + (l.good ? 'ดี ' + fmtN(l.good) + ' ' : '') + (l.waste ? 'เสีย ' + fmtN(l.waste) + ' ' : '') + (l.sigs ? 'ยก ' + fmtN(l.sigs) : '') + (l.note ? '<div class="muted">' + esc(l.note) + '</div>' : '') + '</td></tr>';
     }).join('');
     $('view').innerHTML =
       '<div class="card"><div class="row"><div class="grow"><div class="muted">เลขที่งาน</div><h2 style="margin:0">' + esc(j.jobNo || '-') + ' — ' + esc(j.jobName) + '</h2></div>' + pill(j.status) +
@@ -428,8 +436,23 @@ function stepSpecHtml(s, d) {
     if (s.reams) p.push('จำนวน: <b>' + fmtN(s.reams) + ' รีม</b>');
     if (p.length) parts.push('<div>' + p.join(' · ') + '</div>');
   }
-  if (s.targetSigs) parts.push('<div>' + esc(d.sigLabel || 'ยก') + ': <b>' + fmtN(s.targetSigs) + ' ยก</b></div>');
+  if (s.targetSigs && !(s.items && s.items.length)) parts.push('<div>' + esc(d.sigLabel || 'ยก') + ': <b>' + fmtN(s.targetSigs) + ' ยก</b></div>');
+  if (s.items && s.items.length) parts.push(itemsHtml(s, d));
   return parts.join('') || '<span class="muted">-</span>';
+}
+/** ตารางรายการย่อยของขั้นตอน (ยกพิมพ์ / กรอบเพลท / ชิ้นส่วน) พร้อมความคืบหน้า */
+function itemLabel(s, d) { return d.kind === 'print' ? 'ยกพิมพ์' : d.code === 'PLT' || s.unit === 'กรอบ' ? 'เพลท (นับเป็นกรอบ)' : 'รายการ'; }
+function itemsHtml(s, d) {
+  var done = s.items.filter(function (it) { return it.done; }).length;
+  return '<div class="items"><div class="ihead">' + esc(itemLabel(s, d)) + ' · เสร็จ <b>' + done + '/' + s.items.length + '</b></div>' + s.items.map(function (it) {
+    var u = it.unit || s.unit || d.unit || '';
+    var pct = it.target ? Math.min(100, Math.round(it.good * 100 / it.target)) : (it.done ? 100 : 0);
+    return '<div class="irow' + (it.done ? ' idone' : '') + '"><div class="row"><span class="grow"><b>' + (it.done ? '✅ ' : '') + esc(it.name) + '</b></span>' +
+      '<span>ดี <b>' + fmtN(it.good) + '</b>' + (it.target ? ' / ' + fmtN(it.target) : '') + ' ' + esc(u) + (it.waste || it.allow ? ' · <span style="color:var(--bad)">เสีย ' + fmtN(it.waste) + '</span>' + (it.allow ? ' (เผื่อ ' + fmtN(it.allow) + ')' : '') : '') + '</span></div>' +
+      (it.sheets ? '<div class="muted">แผ่นพิมพ์ ' + fmtN(it.sheets) + (it.after ? ' + เผื่อหลัง ' + fmtN(it.after) : '') + (it.allow ? ' · เผื่อเสียพิมพ์ ' + fmtN(it.allow) + ' → กระดาษเข้าเครื่อง ' + fmtN(it.sheets + it.after + it.allow) : '') + '</div>' : '') +
+      (it.info ? '<div class="muted">' + esc(it.info) + '</div>' : '') +
+      (it.target ? '<div class="prog thin"><i style="width:' + pct + '%"></i></div>' : '') + '</div>';
+  }).join('') + '</div>';
 }
 function setJobStatus(id, st) { if (!st) return; call('setJobStatus', S.token, id, st).then(function () { toast('บันทึกแล้ว'); viewJob(id); }).catch(function (e) { toast(e.message, true); }); }
 function deleteJob(id) { ask('ลบงานนี้รวมถึงขั้นตอนและประวัติทั้งหมด?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('deleteJob', S.token, id).then(function () { toast('ลบแล้ว'); go('#/'); }).catch(function (e) { toast(e.message, true); });  }); }
@@ -495,9 +518,43 @@ function renderSteps() {
       '<button class="btn sm" onclick="moveStep(' + i + ',-1)" title="ขึ้น">▲</button><button class="btn sm" onclick="moveStep(' + i + ',1)" title="ลง">▼</button>' +
       '<button class="btn sm" onclick="dupStep(' + i + ')" title="ทำซ้ำ">⧉</button><button class="btn sm bad" onclick="delStep(' + i + ')" title="ลบ">✕</button></div>' +
       '<div class="grid tight">' + extra + '</div>' +
-      '<label class="f" style="margin-top:8px">รายละเอียด/คำสั่งงานสำหรับแผนกนี้<textarea rows="2" oninput="S.draft.steps[' + i + '].detail=this.value">' + esc(s.detail) + '</textarea></label></div>';
+      '<label class="f" style="margin-top:8px">รายละเอียด/คำสั่งงานสำหรับแผนกนี้<textarea rows="2" oninput="S.draft.steps[' + i + '].detail=this.value">' + esc(s.detail) + '</textarea></label>' +
+      itemsEditHtml(s, d, i) + '</div>';
   }).join('');
 }
+/** แก้ไขรายการย่อย: พิมพ์ = 1 แถวต่อ 1 ยก (แผ่นพิมพ์ + เผื่อหลัง = ยอดดีที่ต้องได้, เผื่อพิมพ์ = เผื่อเสีย) · เพลท = นับเป็นกรอบ */
+function itemsEditHtml(s, d, i) {
+  var items = s.items || [], pr = d.kind === 'print';
+  var open = S.openItems && S.openItems[i];
+  function cell(k, j, w, type) { var v = items[j][k]; return '<input type="' + (type || 'number') + '" value="' + esc(v === undefined || v === null ? '' : v) + '" style="width:' + w + '" oninput="setItem(this,' + i + ',' + j + ',\'' + k + '\',' + (type ? 0 : 1) + ')">'; }
+  return '<details class="itemsEd"' + (open ? ' open' : '') + ' ontoggle="(S.openItems=S.openItems||{})[' + i + ']=this.open"><summary>' + esc(itemLabel(s, d)) + ' (' + items.length + ' รายการ)' + (pr ? ' — ใส่ยอดแยกเป็นยก' : '') + '</summary>' +
+    (items.length ? '<div class="tbl-wrap"><table><thead><tr><th>ชื่อ' + (pr ? ' (ยก/ส่วนประกอบ)' : '') + '</th>' + (pr ? '<th>แผ่นพิมพ์</th><th>เผื่อหลัง</th>' : '') + '<th>ยอดดีที่ต้องได้</th><th>เผื่อเสีย</th><th>หน่วย</th><th>รายละเอียด</th><th></th></tr></thead><tbody>' +
+      items.map(function (it, j) {
+        return '<tr><td>' + cell('name', j, '150px', 'text') + '</td>' + (pr ? '<td>' + cell('sheets', j, '80px') + '</td><td>' + cell('after', j, '70px') + '</td>' : '') +
+          '<td>' + cell('target', j, '80px') + '</td><td>' + cell('allow', j, '70px') + '</td><td>' + cell('unit', j, '60px', 'text') + '</td><td>' + cell('info', j, '200px', 'text') + '</td>' +
+          '<td><button class="btn sm bad" onclick="delItem(' + i + ',' + j + ')">✕</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="muted">ยังไม่มีรายการย่อย — ยอดจะบันทึกรวมทั้งขั้นตอน</p>') +
+    '<button class="btn sm" onclick="addItem(' + i + ')">+ เพิ่ม' + (pr ? 'ยก' : d.code === 'PLT' ? 'กรอบ' : 'รายการ') + '</button></details>';
+}
+function setItem(el, i, j, k, isNum) {
+  var s = S.draft.steps[i], it = s.items[j], d = dept(s.dept), v = el.value;
+  it[k] = isNum ? (v === '' ? 0 : Number(v)) : v;
+  if (d.kind === 'print' && (k === 'sheets' || k === 'after')) { it.target = (Number(it.sheets) || 0) + (Number(it.after) || 0); el.closest('tr').querySelectorAll('input')[3].value = it.target; }
+  syncItemTotals(s, d);
+}
+function syncItemTotals(s, d) {
+  if (!s.items || !s.items.length) return;
+  var units = {}; s.items.forEach(function (it) { units[it.unit || s.unit] = 1; });
+  if (Object.keys(units).length === 1) s.targetQty = s.items.reduce(function (a, it) { return a + (Number(it.target) || 0); }, 0);
+  if (d.kind === 'print' || d.kind === 'fold') { s.targetSigs = s.items.length; s.wasteAllow = s.items.reduce(function (a, it) { return a + (Number(it.allow) || 0); }, 0); }
+}
+function addItem(i) {
+  var s = S.draft.steps[i], d = dept(s.dept); s.items = s.items || [];
+  var n = s.items.length + 1;
+  s.items.push(d.kind === 'print' ? { name: 'ยก ' + n, sheets: 0, after: 0, target: 0, allow: 0, unit: 'แผ่น', info: '' } : { name: d.code === 'PLT' ? 'กรอบ ' + n : 'รายการ ' + n, target: d.code === 'PLT' ? 1 : 0, allow: 0, unit: s.unit || d.unit || '', info: '' });
+  (S.openItems = S.openItems || {})[i] = true; syncItemTotals(s, d); renderSteps();
+}
+function delItem(i, j) { var s = S.draft.steps[i]; s.items.splice(j, 1); syncItemTotals(s, dept(s.dept)); renderSteps(); }
 function addStep() {
   var last = S.draft.steps[S.draft.steps.length - 1];
   var d = S.depts.filter(function (x) { return x.active && x.kind !== 'plan'; })[0];
@@ -552,33 +609,19 @@ function loadPdfJs() {
   }
   return tryAt(0);
 }
-function pdfToText(buf) {
+/** อ่าน PDF -> { text: ข้อความทั้งหมด, pages: [บรรทัดพร้อมตำแหน่ง] } */
+function pdfExtract(buf) {
   return loadPdfJs().then(function () { return pdfjsLib.getDocument({ data: buf }).promise; }).then(function (pdf) {
     var pages = []; for (var i = 1; i <= pdf.numPages; i++) pages.push(i);
     return Promise.all(pages.map(function (n) { return pdf.getPage(n).then(function (p) { return p.getTextContent(); }); }));
   }).then(function (contents) {
-    return contents.map(function (c) {
-      var items = c.items.filter(function (it) { return it.str && it.str.trim(); }).map(function (it) { return { s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || 10 }; });
-      items.sort(function (a, b) { return b.y - a.y || a.x - b.x; });
-      var lines = [];
-      items.forEach(function (it) {
-        var ln = lines.filter(function (l) { return Math.abs(l.y - it.y) < Math.max(3, it.h * 0.45); })[0];
-        if (!ln) { ln = { y: it.y, items: [] }; lines.push(ln); }
-        ln.items.push(it);
-      });
-      lines.sort(function (a, b) { return b.y - a.y; });
-      return lines.map(function (l) {
-        l.items.sort(function (a, b) { return a.x - b.x; });
-        var out = '', endX = null;
-        l.items.forEach(function (it) {
-          if (endX !== null) { var gap = it.x - endX; out += gap > it.h * 1.5 ? '   ' : gap > it.h * 0.15 ? ' ' : ''; }
-          out += it.s; endX = it.x + it.w;
-        });
-        return out;
-      }).join('\n');
-    }).join('\n');
-  }).then(fixThaiText);
+    var pages = contents.map(function (c) {
+      return buildLines(c.items.map(function (it) { return { s: it.str, x: it.transform[4], y: it.transform[5], w: it.width || 0, h: Math.abs(it.transform[3]) || 10 }; }));
+    });
+    return { pages: pages, text: pages.map(linesToText).join('\n') };
+  });
 }
+function pdfToText(buf) { return pdfExtract(buf).then(function (r) { return r.text; }); }
 function handlePdf(file) {
   if (!file) return;
   if (file.size > 15 * 1024 * 1024) return toast('ไฟล์ใหญ่เกิน 15MB', true);
@@ -588,8 +631,13 @@ function handlePdf(file) {
     var buf = reader.result;
     var b64 = arrayBufferToBase64(buf);
     S.draft.job.pdfBase64 = b64; S.draft.pdfName = file.name;
-    pdfToText(new Uint8Array(buf.slice(0))).catch(function () { return ''; }).then(function (text) {
+    pdfExtract(new Uint8Array(buf.slice(0))).catch(function () { return { text: '', pages: [] }; }).then(function (px) {
+      var text = px.text;
       S.draft.job.rawText = text;
+      // ใบสั่งผลิตแบบตาราง (ERP) อ่านตามตำแหน่งคอลัมน์ได้แม่นยำ ไม่ต้องใช้ AI
+      if (px.pages.length && isErpOrder(px.pages)) {
+        try { return applyParsed(parseErpOrder(px.pages, S.depts), file.name, 'ตัวอ่านใบสั่งผลิต (ตาราง)'); } catch (e) { console.error(e); }
+      }
       if (S.ai && S.ai.enabled) return readWithAI(file.name, b64, text);
       if (!text.trim()) { $('pdfStatus').innerHTML = '⚠️ ไม่พบข้อความใน PDF (อาจเป็นไฟล์สแกนเป็นรูปภาพ) — ตั้งค่า AI (Gemini) เพื่ออ่านไฟล์สแกนได้ หรือกรอกข้อมูลเอง'; return; }
       applyParsed(parseOrderText(text, S.settings, S.depts), file.name, 'ตัวอ่านในระบบ');
@@ -740,8 +788,17 @@ function parseOrderText(text, settings, departments) {
 // รหัส PUA -> รหัสตัวอักษรไทยจริง (เรียงตั้งแต่ U+F700 ถึง U+F71A)
 var THAI_PUA = [0x0E10, 0x0E34, 0x0E35, 0x0E36, 0x0E37, 0x0E48, 0x0E49, 0x0E4A, 0x0E4B, 0x0E4C, 0x0E48, 0x0E49, 0x0E4A, 0x0E4B,
   0x0E4C, 0x0E0D, 0x0E31, 0x0E4D, 0x0E47, 0x0E48, 0x0E49, 0x0E4A, 0x0E4B, 0x0E4C, 0x0E38, 0x0E39, 0x0E3A];
+/** คำที่ PDF บางไฟล์ทำวรรณยุกต์หายเป็นอักขระ \u0000 -> คำที่ถูกต้อง */
+var NUL_WORDS = { 'ที\u0000': 'ที่', 'สั\u0000ง': 'สั่ง', 'ชื\u0000อ': 'ชื่อ', 'เนื\u0000อ': 'เนื้อ', 'ซื\u0000อ': 'ซื้อ', 'ชิ\u0000น': 'ชิ้น', 'เพิ\u0000ม': 'เพิ่ม',
+  'สติ\u0000ก': 'สติ๊ก', 'ฝ\u0000าย': 'ฝ่าย', 'ฟ\u0000ค': 'ฟิค', 'ฟ\u0000ศ': 'ฟิศ', 'ชั\u0000น': 'ชั่น', 'ปั\u0000ม': 'ปั๊ม', 'ป\u0000\u0000ม': 'ปั๊ม', 'เผื\u0000อ': 'เผื่อ', 'อื\u0000น': 'อื่น',
+  'นี\u0000': 'นี้', 'ทั\u0000ง': 'ทั้ง', 'ตั\u0000ง': 'ตั้ง', 'กั\u0000น': 'กั้น', 'ยี\u0000ห': 'ยี่ห', 'ชี\u0000': 'ชี้', 'ปี\u0000': 'ปี่', 'จี\u0000': 'จี้' };
 function fixThaiText(t) {
-  return String(t || '').replace(/[\uF700-\uF71A]/g, function (c) { return String.fromCharCode(THAI_PUA[c.charCodeAt(0) - 0xF700]); })
+  t = String(t || '');
+  if (t.indexOf('\u0000') >= 0) {
+    Object.keys(NUL_WORDS).forEach(function (k) { t = t.split(k).join(NUL_WORDS[k]); });
+    t = t.replace(/([\u0E31\u0E34-\u0E37])\u0000/g, '$1\u0E48').replace(/\u0000/g, '');
+  }
+  return t.replace(/[\uF700-\uF71A]/g, function (c) { return String.fromCharCode(THAI_PUA[c.charCodeAt(0) - 0xF700]); })
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
     .replace(/\u0E4D([\u0E48-\u0E4B]?)\u0E32/g, '$1\u0E33');
 }
@@ -781,6 +838,318 @@ function parseThaiDate(s) {
     }
   }
   return '';
+}
+
+/* ---------- ใบสั่งผลิตแบบตาราง (ERP เช่น Greenlife) : อ่านตามตำแหน่งคอลัมน์ ---------- */
+/** รวมชิ้นข้อความของ pdf.js (s,x,y,w,h) เป็นบรรทัด แต่ละบรรทัดมีกลุ่มข้อความ (segs) พร้อมตำแหน่ง x และขนาดตัวอักษร */
+function buildLines(items) {
+  var spaces = items.filter(function (it) { return it.s && /^\s+$/.test(it.s); });
+  var its = items.filter(function (it) { return it.s && String(it.s).trim(); });
+  its.sort(function (a, b) { return b.y - a.y || a.x - b.x; });
+  var lines = [];
+  its.forEach(function (it) {
+    var ln = null;
+    for (var i = 0; i < lines.length; i++) if (Math.abs(lines[i].y - it.y) < Math.max(2.5, it.h * 0.4)) { ln = lines[i]; break; }
+    if (!ln) { ln = { y: it.y, items: [] }; lines.push(ln); }
+    ln.items.push(it);
+  });
+  lines.sort(function (a, b) { return b.y - a.y; });
+  return lines.map(function (l) {
+    l.items.sort(function (a, b) { return a.x - b.x; });
+    var segs = [];
+    l.items.forEach(function (it) {
+      var p = segs[segs.length - 1];
+      var gap = p ? it.x - (p.x + p.w) : 99;
+      var sp = p && spaces.some(function (q) { return Math.abs(q.y - l.y) < 2 && q.x >= p.x + p.w - 1 && q.x <= it.x + 1; });
+      if (p && Math.abs(p.h - it.h) < 0.6 && (gap < it.h * (/\u0000$/.test(p.s) ? 0.4 : 0.15) || (sp && gap < it.h * 0.6))) { p.s += (sp ? ' ' : '') + it.s; p.w = it.x + it.w - p.x; }
+      else segs.push({ s: it.s, x: it.x, w: it.w, h: it.h });
+    });
+    segs.forEach(function (sg) { sg.s = fixThaiText(sg.s).replace(/\s+/g, ' ').trim(); });
+    segs = segs.filter(function (sg) { return sg.s; });
+    return { y: l.y, h: Math.max.apply(null, segs.map(function (sg) { return sg.h; }).concat([0])), segs: segs };
+  }).filter(function (l) { return l.segs.length; });
+}
+function linesToText(lines) {
+  return lines.map(function (l) {
+    var out = '', end = null;
+    l.segs.forEach(function (sg) { if (end !== null) out += sg.x - end > sg.h * 1.5 ? '   ' : ' '; out += sg.s; end = sg.x + sg.w; });
+    return out;
+  }).join('\n');
+}
+/** โครงคำไทย (ตัดสระบน/ล่างและวรรณยุกต์ทั้งหมด) ใช้เทียบหัวตารางให้ทนต่อตัวอักษรที่ PDF ทำหาย */
+function skel(s) { return String(s || '').replace(/[\u0000\sัิ-ฺ็-๎]/g, '').replace(/ำ/g, 'า').toLowerCase(); }
+function isErpOrder(pages) {
+  var t = skel(pages.map(linesToText).join(' '));
+  return t.indexOf(skel('ผู้รับทราบ')) >= 0 && (t.indexOf('pre-press') >= 0 || t.indexOf(skel('ก่อนพิมพ์')) >= 0) && t.indexOf(skel('ใบสั่งผลิต')) >= 0;
+}
+function joinWrap(a, b) {
+  if (!a) return b; if (!b) return a;
+  var thaiEnd = /[ก-๎]$/.test(a), thaiStart = /^[ก-๎]/.test(b);
+  return a + ((thaiEnd && thaiStart && !/^(จำกัด|จํากัด)/.test(b)) || /[-/]$/.test(a) ? '' : ' ') + b;
+}
+function numIn(v) { var m = String(v || '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : 0; }
+
+/** อ่านใบสั่งผลิตแบบตาราง -> { job, steps } (steps มี items แยกยก/กรอบ/ชิ้นส่วน) */
+function parseErpOrder(pages, departments) {
+  var depts = {}; (departments || []).forEach(function (d) { if (d.active !== false) depts[d.code] = d; });
+  var all = [];
+  pages.forEach(function (lines, pi) { lines.forEach(function (l) { all.push({ y: l.y, h: l.h, segs: l.segs, p: pi }); }); });
+  var job = {}, info = {}, extraNote = [];
+  // ----- เลขที่งาน / อ้างอิง -----
+  all.forEach(function (l) {
+    l.segs.forEach(function (sg) {
+      var k = skel(sg.s);
+      if (!job.jobNo && k.indexOf(skel('เลขที่')) === 0) { var m = sg.s.replace(/^.*?(เลข\S*)\s*/, '').match(/[A-Za-z0-9][A-Za-z0-9\-\/]*/); if (m) job.jobNo = m[0]; }
+      if (!info.quote && /^QT-/i.test(sg.s)) info.quote = sg.s;
+    });
+  });
+  var body = all.filter(function (l) { return l.y < 730 && l.y > 25; });
+  function isStage(l) { return /^\d$/.test(l.segs[0].s) && l.segs.length > 1 && /·/.test(linesToText([l])); }
+  // ----- ข้อมูลหัวใบสั่ง (ป้ายตัวเล็กด้านบน ค่าอยู่บรรทัดถัดไป) -----
+  var firstStage = 0; while (firstStage < body.length && !isStage(body[firstStage])) firstStage++;
+  var head = body.slice(0, firstStage).filter(function (l) { return l.p === 0; });
+  for (var i = 0; i < head.length; i++) {
+    var L = head[i]; if (L.h > 8.6) continue;
+    var labels = L.segs.slice().sort(function (a, b) { return a.x - b.x; });
+    var vals = labels.map(function () { return ''; });
+    for (var j = i + 1; j < head.length && head[j].h > 8.6; j++) {
+      head[j].segs.forEach(function (sg) {
+        var k = -1; labels.forEach(function (lb, li) { if (lb.x <= sg.x + 4) k = li; });
+        if (k >= 0) vals[k] = vals[k] && head[j].y !== head[j - 1].y ? joinWrap(vals[k], sg.s) : (vals[k] ? vals[k] + ' ' + sg.s : sg.s);
+      });
+    }
+    labels.forEach(function (lb, li) { info[skel(lb.s)] = vals[li]; });
+  }
+  function I(name) { return info[skel(name)] || ''; }
+  job.customer = I('ลูกค้า'); job.jobName = I('ชื่องาน'); job.size = I('ขนาดสำเร็จ'); job.pages = I('จำนวนหน้า');
+  job.openDate = parseThaiDate(I('วันที่ออกใบสั่งผลิต')); job.dueDate = parseThaiDate(I('กำหนดส่ง'));
+  var qtyTxt = I('จำนวนสั่งผลิต');
+  job.qty = numIn(qtyTxt.indexOf('=') >= 0 ? qtyTxt.split('=').pop() : qtyTxt) || '';
+  var um = qtyTxt.match(/([ก-๎]+)\s*$/); job.unit = um ? um[1] : '';
+  [['ประเภทงาน', 'ประเภทงาน'], ['ฝ่ายขาย', 'ฝ่ายขาย'], ['กราฟฟิคที่ดูแล', 'กราฟฟิค'], ['การจัดการเพลท', 'เพลท'], ['ผู้อนุมัติใบสั่งผลิต', 'ผู้อนุมัติ']].forEach(function (f) {
+    var v = I(f[0]); if (v && v !== '—' && v !== '-') extraNote.push(f[1] + ': ' + v);
+  });
+  if (qtyTxt.indexOf('=') >= 0) extraNote.push('จำนวน: ' + qtyTxt);
+  if (info.quote) extraNote.push('อ้างอิง ' + info.quote);
+
+  // ----- แยกเป็นส่วนตาราง (หัวข้อ -> หัวตาราง -> แถวข้อมูล -> ผู้รับทราบ) -----
+  var KNOWN = ['จัดซื้อ', 'เพลท', 'เจียน', 'พิมพ์', 'เคลือบ', 'ไดคัท', 'ตัด', 'เข้าเล่ม', 'ปกแข็ง', 'งานประกอบเพิ่มเติม', 'แพ็ค', 'จัดส่ง', 'รายการอื่นจากแผน', 'หมายเหตุพิเศษ'].map(skel);
+  var sections = [], cur = null, mode = 'out';
+  body.slice(firstStage).forEach(function (l) {
+    var t = l.segs[0].s, k = skel(t);
+    var titleLike = l.segs.length === 1 && l.segs[0].x < 31.5 && KNOWN.some(function (n) { return k === n || k.indexOf(n) === 0; });
+    if (isStage(l)) { mode = 'out'; return; }
+    if (titleLike || (mode === 'out' && l.segs.length === 1 && l.segs[0].x < 45 && l.h >= 9.5)) {
+      cur = { title: t, key: k, header: [], lines: [] }; sections.push(cur);
+      mode = k === skel('หมายเหตุพิเศษ') ? 'note' : 'header'; return;
+    }
+    if (!cur) return;
+    if (mode === 'note') { cur.lines.push(l); return; }
+    if (k.indexOf(skel('ผู้รับทราบ')) === 0) { mode = 'out'; return; }
+    if (mode === 'out') return;
+    if (mode === 'header' && l.h < 9.6) { cur.header.push(l); return; }
+    mode = 'data'; cur.lines.push(l);
+  });
+  function table(sec) {
+    var cols = [];
+    sec.header.forEach(function (l) {
+      l.segs.forEach(function (sg) {
+        var c = cols.filter(function (c) { return Math.abs(c.x - sg.x) < 6; })[0];
+        if (!c) { c = { x: sg.x, parts: [] }; cols.push(c); }
+        c.parts.push({ y: l.y, s: sg.s });
+      });
+    });
+    cols.sort(function (a, b) { return a.x - b.x; });
+    cols.forEach(function (c) { c.label = c.parts.sort(function (a, b) { return b.y - a.y; }).map(function (p) { return p.s; }).join(''); c.key = skel(c.label); });
+    var rows = [], row = null, prevY = null;
+    sec.lines.forEach(function (l) {
+      if (prevY === null || prevY - l.y > l.h * 1.75) { row = {}; rows.push(row); }
+      prevY = l.y;
+      var byCol = {};
+      l.segs.forEach(function (sg) {
+        var ci = 0; cols.forEach(function (c, i) { if (c.x <= sg.x + 5) ci = i; });
+        byCol[ci] = byCol[ci] ? byCol[ci] + ' ' + sg.s : sg.s;
+      });
+      Object.keys(byCol).forEach(function (ci) { var key = cols.length ? cols[ci].key : 'c' + ci; row[key] = joinWrap(row[key] || '', byCol[ci]); });
+    });
+    return rows;
+  }
+  function G(row, names) {
+    for (var a = 0; a < names.length; a++) { var n = skel(names[a]); if (row[n] !== undefined) return row[n]; }
+    for (a = 0; a < names.length; a++) { n = skel(names[a]); for (var k in row) if (k.indexOf(n) >= 0) return row[k]; }
+    return '';
+  }
+  function J(arr, sep) { return arr.filter(function (x) { return x && x !== '—' && x !== '-'; }).join(sep || ' · '); }
+
+  var steps = {}, order = [];
+  function step(key, dept, seq, extra) {
+    if (!depts[dept]) dept = depts.OTH ? 'OTH' : null;
+    if (!dept) return null;
+    if (!steps[key]) {
+      steps[key] = { seq: seq, dept: dept, subtype: '', unit: depts[dept].unit || '', detail: '', targetQty: '', targetSigs: '', wasteAllow: '', items: [] };
+      Object.keys(extra || {}).forEach(function (k) { steps[key][k] = extra[k]; });
+      order.push(key);
+    }
+    return steps[key];
+  }
+  function addDetail(st, line) { if (st && line) st.detail = st.detail ? st.detail + '\n' + line : line; }
+  function subOf(dept, text) {
+    var d = depts[dept]; if (!d || !d.subtypes) return '';
+    var t = skel(text), hit = '';
+    d.subtypes.split(',').forEach(function (sb) { sb = sb.trim(); if (!hit && sb && t.indexOf(skel(sb)) >= 0) hit = sb; });
+    return hit;
+  }
+  var papers = [], colors = [], delivery = [];
+  sections.forEach(function (sec) {
+    var k = sec.key, rows = table(sec), st;
+    if (k === skel('หมายเหตุพิเศษ')) { var nt = linesToText(sec.lines).trim(); if (nt) extraNote.push('หมายเหตุพิเศษ: ' + nt); return; }
+    if (k === skel('รายการอื่นจากแผน')) return;
+    if (k === skel('จัดซื้อ')) {
+      st = step('PUR', 'PUR', 1, { subtype: subOf('PUR', 'สั่งกระดาษ') });
+      var reams = 0;
+      rows.forEach(function (r) {
+        var part = G(r, ['ส่วนประกอบ']), type = G(r, ['ชนิดกระดาษ']), brand = G(r, ['แบรนด์']), gram = G(r, ['แกรม']), size = G(r, ['ขนาดแผ่นใหญ่']);
+        var buy = G(r, ['จำนวนที่ต้องซื้อ', 'ต้องซื้อ']), used = G(r, ['จำนวนที่ใช้(แผ่น)', 'จำนวนที่ใช้']), cust = G(r, ['วัสดุลูกค้า']), note = G(r, ['หมายเหตุ']);
+        var paper = J([type, gram ? gram + ' แกรม' : '']), bu = buy.match(/[ก-๎]+/);
+        if (/รีม/.test(buy)) reams += numIn(buy);
+        papers.push(J([part + ':', paper, brand], ' '));
+        st.items.push({ name: J([part, paper], ' · '), target: numIn(buy), unit: bu ? bu[0] : 'รีม',
+          info: J([brand && 'ยี่ห้อ ' + brand, size && 'ขนาด ' + size, used && 'ใช้ ' + used + ' แผ่น', cust && 'วัสดุลูกค้า ' + cust, note]) });
+        if (!st.paperType && type) { st.paperType = paper; st.paperBrand = brand; st.paperSize = size; }
+        addDetail(st, J([part, paper, brand, size, buy ? 'สั่ง ' + buy : '', note]));
+      });
+      if (reams) { st.reams = Math.round(reams * 100) / 100; st.targetQty = st.reams; st.unit = 'รีม'; }
+      if (rows.length && rows.every(function (r) { return !numIn(G(r, ['จำนวนที่ต้องซื้อ', 'ต้องซื้อ'])); })) st.detail = 'มีในสต็อค / ไม่ต้องสั่งซื้อ\n' + st.detail;
+      return;
+    }
+    if (k === skel('เพลท')) {
+      st = step('PLT', 'PLT', 2, { unit: 'กรอบ' });
+      rows.forEach(function (r) {
+        var sig = G(r, ['ยกที่']), part = G(r, ['ส่วนประกอบ']), pl = G(r, ['จำนวนเพลท']), col = G(r, ['สีหน้า/หลัง']);
+        var style = G(r, ['ลักษณะการพิมพ์']), file = G(r, ['ชื่อไฟล์']), maker = G(r, ['ชื่อคนทำไฟล์']), note = G(r, ['หมายเหตุ']);
+        var m = pl.replace(/,/g, '').match(/(\d+)\s*แ\S*\s*\/\s*(\d+)/);
+        var plates = m ? Number(m[1]) : numIn(pl), frames = m ? Number(m[2]) : 1;
+        st.items.push({ name: J([sig && 'ยก ' + sig, part, col && '(' + col + ')'], ' '), target: frames, unit: 'กรอบ',
+          info: J([plates + ' แผ่น / ' + frames + ' กรอบ', style, file && 'ไฟล์ ' + file, maker && 'คนทำไฟล์ ' + maker, note]) });
+      });
+      var fr = st.items.reduce(function (a, it) { return a + it.target; }, 0);
+      st.targetQty = fr; st.detail = 'รวม ' + fr + ' กรอบ (' + st.items.length + ' รายการ)';
+      return;
+    }
+    if (k === skel('เจียน')) {
+      st = step('CUTIN', 'CUT', 2, { subtype: subOf('CUT', 'ตัดเข้าเครื่อง'), unit: 'แผ่น' });
+      rows.forEach(function (r) {
+        var part = G(r, ['ส่วนประกอบ']), type = G(r, ['ชนิดกระดาษ']), brand = G(r, ['แบรนด์']), gram = G(r, ['แกรม']), size = G(r, ['ขนาดกระดาษ']);
+        var cut = G(r, ['ผ่า/เจียน']), ss = G(r, ['ขนาดแผ่นพิมพ์']), sheets = G(r, ['จำนวนแผ่นพิมพ์']), rm = G(r, ['จำนวนรีม']), note = G(r, ['หมายเหตุ']);
+        st.items.push({ name: J([part, J([type, gram && gram + 'g', brand], ' ')], ' · '), target: numIn(sheets), unit: 'แผ่น',
+          info: J([size && cut ? size + ' ' + cut + ' → ' + ss : J([size, cut, ss], ' '), rm && rm + ' รีม', note]) });
+      });
+      return;
+    }
+    if (k === skel('พิมพ์')) {
+      st = step('PRN', 'PRN', 3, { unit: 'แผ่น' });
+      var tS = 0, tA = 0, tAfter = 0;
+      rows.forEach(function (r, idx) {
+        var sig = G(r, ['ยกที่']) || String(idx + 1), part = G(r, ['ส่วนประกอบ']), opt = G(r, ['ตัวเลือกการพิมพ์']), col = G(r, ['สีหน้า/หลัง']);
+        var style = G(r, ['ลักษณะการพิมพ์']), paper = G(r, ['กระดาษ']), ss = G(r, ['ขนาดแผ่นพิมพ์']), note = G(r, ['หมายเหตุ']);
+        var sheets = numIn(G(r, ['แผ่นพิมพ์'])), allow = numIn(G(r, ['เผื่อพิมพ์'])), after = numIn(G(r, ['เผื่อหลัง']));
+        tS += sheets; tA += allow; tAfter += after;
+        if (col && colors.indexOf(col) < 0) colors.push(col);
+        st.items.push({ name: 'ยก ' + sig + ' · ' + part, sheets: sheets, after: after, allow: allow, target: sheets + after, unit: 'แผ่น',
+          info: J([col, opt, style, paper, ss && 'แผ่น ' + ss, note]) });
+      });
+      st.targetSigs = st.items.length; st.targetQty = tS + tAfter; st.wasteAllow = tA;
+      st.detail = 'รวม ' + st.items.length + ' ยก · แผ่นพิมพ์ ' + tS.toLocaleString() + ' + เผื่อหลัง ' + tAfter.toLocaleString() + ' = ต้องได้ดี ' + (tS + tAfter).toLocaleString() +
+        ' แผ่น · เผื่อเสียพิมพ์ ' + tA.toLocaleString() + ' · กระดาษเข้าเครื่อง ' + (tS + tAfter + tA).toLocaleString() + ' แผ่น';
+      if (rows.some(function (r) { return /ดิจิทัล|ondemand|konica/i.test(G(r, ['ตัวเลือกการพิมพ์']) + G(r, ['ลักษณะการพิมพ์'])); })) st.detail += '\nงานพิมพ์ดิจิทัล';
+      return;
+    }
+    if (k === skel('เคลือบ')) {
+      st = step('LAM', 'LAM', 4, { unit: 'แผ่น' });
+      rows.forEach(function (r) {
+        var part = G(r, ['ส่วนประกอบ']), side = G(r, ['ด้าน']), item = G(r, ['รายการ']), det = G(r, ['รายละเอียด']), sub = G(r, ['ส่งซัพ/ผลิตเอง']);
+        st.items.push({ name: J([part, side], ' · '), target: numIn(G(r, ['แผ่นพิมพ์'])), allow: numIn(G(r, ['เผื่อหลัง'])), unit: 'แผ่น',
+          info: J([item, det, G(r, ['การผ่า']), sub, G(r, ['หมายเหตุ'])]) });
+        if (!st.subtype) st.subtype = subOf('LAM', item);
+      });
+      return;
+    }
+    if (k.indexOf(skel('ไดคัท')) === 0 || k.indexOf(skel('ปั๊ม')) === 0) {
+      st = step('DIE', 'DIE', 5, { unit: 'แผ่น' });
+      rows.forEach(function (r) {
+        var item = G(r, ['รายการ']), sub = G(r, ['ส่งซัพ/ผลิตเอง']), note = G(r, ['หมายเหตุ']);
+        if (skel(item).indexOf(skel('ค่า')) === 0) { addDetail(st, J([item, note, sub])); return; }
+        st.items.push({ name: item || G(r, ['ส่วนประกอบ']), target: numIn(G(r, ['แผ่นพิมพ์'])), allow: numIn(G(r, ['เผื่อหลัง'])), unit: 'แผ่น',
+          info: J([G(r, ['รายละเอียด']), G(r, ['การผ่า']), sub, note]) });
+        if (!st.subtype) st.subtype = subOf('DIE', item);
+      });
+      return;
+    }
+    if (k === skel('ตัด')) {
+      st = step('CUTOUT', 'CUT', 6, { subtype: subOf('CUT', 'ตัดงานสำเร็จ'), unit: 'แผ่น' });
+      rows.forEach(function (r) {
+        var sig = G(r, ['ยกที่']);
+        st.items.push({ name: J([sig && 'ยก ' + sig, G(r, ['ส่วนประกอบ'])], ' · '), target: numIn(G(r, ['แผ่นพิมพ์'])), allow: numIn(G(r, ['เผื่อหลัง'])), unit: 'แผ่น',
+          info: J([G(r, ['รายละเอียด']), G(r, ['หมายเหตุ'])]) });
+      });
+      return;
+    }
+    if (k === skel('เข้าเล่ม') || k === skel('ปกแข็ง')) {
+      var code = k === skel('ปกแข็ง') ? 'HCV' : 'BND';
+      st = step(code, code, 7, { unit: job.unit || '' });
+      rows.forEach(function (r) {
+        var item = G(r, ['รายการ']) || G(r, ['ส่วนประกอบ']);
+        st.items.push({ name: item, target: Number(job.qty) || 0, unit: job.unit || '', info: J([G(r, ['รายละเอียด']), G(r, ['ส่งซัพ/ผลิตเอง']), G(r, ['หมายเหตุ'])]) });
+        if (!st.subtype) st.subtype = subOf(code, item);
+      });
+      return;
+    }
+    if (k === skel('งานประกอบเพิ่มเติม')) {
+      rows.forEach(function (r) {
+        var item = G(r, ['รายการ']), part = G(r, ['ส่วนประกอบ']);
+        var info2 = J([part, G(r, ['ตำแหน่ง/จุดที่ทำ']), G(r, ['วิธีทำ']), G(r, ['รายละเอียด']), G(r, ['ส่งซัพ/ผลิตเอง']), G(r, ['หมายเหตุ'])]);
+        if (/^ตัด/.test(item.replace(/\u0E4D\u0E32/g, '\u0E33'))) { addDetail(step('CUTOUT', 'CUT', 6, { subtype: subOf('CUT', 'ตัดงานสำเร็จ'), unit: 'แผ่น' }), J([item, info2])); return; }
+        var hs = step('HAND', 'LAM', 8, { subtype: subOf('LAM', 'งานทำมือ'), unit: 'ชิ้น' });
+        if (hs) hs.items.push({ name: item, target: numIn(G(r, ['จำนวน'])), unit: G(r, ['หน่วย']).replace(/\s/g, ''), info: info2 });
+      });
+      return;
+    }
+    if (k === skel('แพ็ค')) {
+      st = step('PCK', 'PCK', 10, {});
+      rows.forEach(function (r) {
+        var how = G(r, ['วิธีห่อ']), per = numIn(G(r, ['จำนวน/ห่อ'])), packs = numIn(G(r, ['จำนวนห่อ'])), note = G(r, ['หมายเหตุ']);
+        if (!packs && per && job.qty) packs = Math.ceil(Number(job.qty) / per);
+        st.items.push({ name: how, target: packs, unit: 'ห่อ', info: J([G(r, ['วัสดุ/รายละเอียด']), per && 'ห่อละ ' + per, note]) });
+      });
+      return;
+    }
+    if (k === skel('จัดส่ง')) {
+      rows.forEach(function (r) {
+        delivery.push('จัดส่ง ' + J([parseThaiDate(G(r, ['วันที่จัดส่ง'])) || G(r, ['วันที่จัดส่ง']), G(r, ['จำนวน']) && 'จำนวน ' + G(r, ['จำนวน']), G(r, ['วิธีส่ง']),
+          G(r, ['สถานที่จัดส่ง']), G(r, ['ชื่อผู้รับ']), G(r, ['เบอร์โทร']), G(r, ['หมายเหตุ'])]));
+      });
+      return;
+    }
+    // ส่วนอื่นที่ไม่รู้จัก -> แผนกอื่นๆ
+    st = step('X' + k, 'OTH', 8, {});
+    if (st) rows.forEach(function (r) { var vals = Object.keys(r).map(function (c) { return r[c]; }); st.items.push({ name: J([sec.title, vals[0]], ' · '), target: 0, unit: '', info: J(vals.slice(1)) }); });
+  });
+  // กราฟฟิค (ทุกงาน) และ QC ก่อนแพ็ค
+  var gfx = I('กราฟฟิคที่ดูแล');
+  var g = step('GRA', 'GRA', 1, {});
+  if (g) addDetail(g, J(['เตรียมไฟล์งาน', gfx && gfx !== '—' ? 'กราฟฟิคที่ดูแล: ' + gfx : '']));
+  if (depts.QC) step('QC', 'QC', 9, { targetQty: job.qty || '', unit: job.unit || depts.QC.unit });
+  if (delivery.length) addDetail(step('PCK', 'PCK', 10, {}), delivery.join('\n'));
+  job.paper = papers.join(' / ').slice(0, 200);
+  job.colors = colors.join(', ');
+  job.note = extraNote.join('\n');
+  var list = order.map(function (k) { return steps[k]; }).filter(Boolean);
+  list.forEach(function (st) { st.items = st.items.filter(function (it) { return it.name; }); });
+  list.sort(function (a, b) { return a.seq - b.seq; });
+  var map = {}, n = 0;
+  list.forEach(function (s) { if (!(s.seq in map)) map[s.seq] = ++n; });
+  list.forEach(function (s) { s.seq = map[s.seq]; });
+  return { job: job, steps: list, lines: [] };
 }
 /* PARSER-END */
 
@@ -864,16 +1233,43 @@ function openLog(stepId, complete) {
   var goodLbl = d.kind === 'purchase' ? 'จำนวนที่สั่ง/ได้รับ (' + (unit || 'รีม') + ')' : 'ยอดดี (' + unit + ')';
   openModal('<h3>' + (complete ? '✅ ปิดงานและส่งต่อ' : '📝 บันทึกยอดผลิต') + '</h3><div class="muted">' + esc(it.job.jobNo + ' · ' + it.job.jobName) + ' — ' + esc(d.name) + (s.subtype ? ' (' + esc(s.subtype) + ')' : '') + '</div>' +
     '<div class="detail">สะสมแล้ว: ดี ' + fmtN(s.goodQty) + (s.targetQty ? ' / ' + fmtN(s.targetQty) : '') + ' · เสีย ' + fmtN(s.wasteQty) + (d.sigLabel || s.targetSigs ? ' · ' + esc(d.sigLabel || 'ยก') + ' ' + fmtN(s.doneSigs) + (s.targetSigs ? ' / ' + fmtN(s.targetSigs) : '') : '') + '</div>' +
+    (s.items && s.items.length ? logItemsHtml(s, d) :
     '<div class="grid tight"><label class="f">' + esc(goodLbl) + '<input id="lg" type="number" inputmode="numeric"></label>' +
     (d.kind !== 'purchase' ? '<label class="f">ยอดเสีย (' + esc(unit) + ')<input id="lw" type="number" inputmode="numeric"></label>' : '') +
-    (d.sigLabel || s.targetSigs ? '<label class="f">' + esc(d.sigLabel || 'ยก') + ' ที่เสร็จ (ยก)<input id="ls" type="number" inputmode="numeric"></label>' : '') + '</div>' +
+    (d.sigLabel || s.targetSigs ? '<label class="f">' + esc(d.sigLabel || 'ยก') + ' ที่เสร็จ (ยก)<input id="ls" type="number" inputmode="numeric"></label>' : '') + '</div>') +
     '<label class="f" style="margin-top:8px">หมายเหตุ<textarea id="ln" rows="2" placeholder="เช่น ปัญหาที่พบ, เลขที่ใบสั่งซื้อ, ชื่อเครื่อง"></textarea></label>' +
     '<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="lc" style="width:auto"' + (complete ? ' checked' : '') + '> ปิดขั้นตอนนี้ — ส่งต่อให้ ' + esc(it.nextDepts.length ? it.nextDepts.map(deptName).join(' + ') : '(จบงาน)') + '</label>' +
     '<div class="row" style="margin-top:14px"><button class="btn ok grow" onclick="submitLog(\'' + stepId + '\')">บันทึก</button><button class="btn" onclick="closeModal()">ยกเลิก</button></div>');
-  setTimeout(function () { $('lg') && $('lg').focus(); }, 50);
+  setTimeout(function () { var f = $('lg') || document.querySelector('.logi input[type=number]'); f && f.focus(); }, 50);
 }
+/** ช่องกรอกยอดแยกตามยก/กรอบ/ชิ้นส่วน */
+function logItemsHtml(s, d) {
+  var noWaste = d.kind === 'purchase';
+  return '<div class="muted" style="margin:8px 0 4px">กรอกยอดที่ผลิตได้ <b>ครั้งนี้</b> แยกตาม' + esc(itemLabel(s, d)) + ' (ระบบจะบวกสะสมให้) · ติ๊ก ✓ เมื่อ' + (d.kind === 'print' ? 'ยกนั้น' : 'รายการนั้น') + 'เสร็จ</div>' +
+    s.items.map(function (it, i) {
+      var u = it.unit || s.unit || d.unit || '';
+      return '<div class="logi' + (it.done ? ' idone' : '') + '"><div class="row"><b class="grow">' + esc(it.name) + '</b><span class="muted">สะสม ดี ' + fmtN(it.good) + (it.target ? '/' + fmtN(it.target) : '') + ' ' + esc(u) + (noWaste ? '' : ' · เสีย ' + fmtN(it.waste) + (it.allow ? ' (เผื่อ ' + fmtN(it.allow) + ')' : '')) + '</span></div>' +
+        '<div class="row"><input id="li_g_' + i + '" type="number" inputmode="numeric" placeholder="ดี (' + esc(u) + ')" style="flex:1;min-width:90px" oninput="autoDone(' + i + ',' + (it.good || 0) + ',' + (it.target || 0) + ')">' +
+        (noWaste ? '' : '<input id="li_w_' + i + '" type="number" inputmode="numeric" placeholder="เสีย" style="flex:1;min-width:80px">') +
+        '<label style="display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" id="li_d_' + i + '" style="width:auto"' + (it.done ? ' checked' : '') + '> เสร็จ</label></div></div>';
+    }).join('');
+}
+function autoDone(i, had, target) { var g = Number(val('li_g_' + i)) || 0, c = $('li_d_' + i); if (target && c && had + g >= target) c.checked = true; }
 function submitLog(stepId) {
-  var data = { good: val('lg'), waste: val('lw'), sigs: val('ls'), note: val('ln'), complete: $('lc').checked };
+  var it = S.queue.filter(function (x) { return x.step.stepId === stepId; })[0];
+  var data = { note: val('ln'), complete: $('lc').checked };
+  var items = it && it.step.items && it.step.items.length ? it.step.items : null;
+  if (items) {
+    data.items = []; var open = 0;
+    items.forEach(function (x, i) {
+      var g = Number(val('li_g_' + i)) || 0, w = Number(val('li_w_' + i)) || 0, dn = !!($('li_d_' + i) && $('li_d_' + i).checked);
+      if (g || w || dn !== !!x.done) data.items.push({ i: i, good: g, waste: w, done: dn });
+      if (!dn) open++;
+    });
+    if (data.complete && open) return ask('ยังมี ' + open + ' รายการที่ยังไม่ติ๊กเสร็จ — ยืนยันปิดขั้นตอนและส่งต่อ?', { ok: 'ปิดงาน ส่งต่อ' }).then(function (ok) { if (ok) doLog(stepId, data); });
+  } else {
+    data.good = val('lg'); data.waste = val('lw'); data.sigs = val('ls');
+  }
   (data.complete ? ask('ยืนยันปิดขั้นตอนนี้และส่งต่อแผนกถัดไป?', { ok: 'ปิดงาน ส่งต่อ' }) : Promise.resolve(true)).then(function (ok) { if (ok) doLog(stepId, data); });
 }
 function doLog(stepId, data) {

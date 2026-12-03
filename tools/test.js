@@ -237,4 +237,71 @@ t('แผนกเห็นเฉพาะงานของแผนกตั�
   assert.ok(full.steps.some(s => s.dept !== 'PLT') && !full.limited);
   assert.ok(api('deptQueue', tok, 'PLT')[0].route.length > 1);
 });
+
+t('บันทึกยอดแยกยกพิมพ์ / เพลทนับเป็นกรอบ', () => {
+  const j = api('saveJob', tok, { jobNo: 'J-ITEM', jobName: 'หนังสือ', customer: 'ลูกค้า C', qty: 500 }, [
+    { seq: 1, dept: 'PLT', items: [{ name: 'ยก 1 · ปก (4/0)', target: 1 }, { name: 'ยก 2 · เนื้อใน (4/4)', target: 2 }] },
+    { seq: 2, dept: 'PRN', items: [{ name: 'ยก 1 · ปก', sheets: 500, after: 100, allow: 150, target: 600 }, { name: 'ยก 2 · เนื้อใน', sheets: 1000, after: 50, allow: 100, target: 1050 }] }
+  ]);
+  const plt = j.steps.find(s => s.dept === 'PLT'), prn = j.steps.find(s => s.dept === 'PRN');
+  assert.strictEqual(plt.unit, 'กรอบ'); assert.strictEqual(plt.targetQty, 3);
+  assert.strictEqual(prn.targetSigs, 2); assert.strictEqual(prn.targetQty, 1650);
+  api('logProduction', tok, plt.stepId, { items: [{ i: 0, good: 1, done: true }, { i: 1, good: 2, done: true }], complete: true });
+  api('logProduction', tok, prn.stepId, { items: [{ i: 0, good: 600, waste: 40, done: true }, { i: 1, good: 300, waste: 5 }] });
+  api('logProduction', tok, prn.stepId, { items: [{ i: 1, good: 750, waste: 20, done: true }] });
+  let g = api('getJob', tok, j.jobId), p = g.steps.find(s => s.dept === 'PRN');
+  assert.strictEqual(p.goodQty, 1650); assert.strictEqual(p.wasteQty, 65); assert.strictEqual(p.doneSigs, 2);
+  assert.deepStrictEqual(Array.from(p.items, x => [x.good, x.waste, x.done]), [[600, 40, true], [1050, 25, true]]);
+  assert.ok(g.logs.some(l => l.item === 'ยก 2 · เนื้อใน' && l.good === 750));
+  // แก้ไขงาน (เพิ่มยก) ยอดเดิมของแต่ละยกต้องยังอยู่
+  const steps = g.steps.map(s => Object.assign({}, s, { items: Array.from(s.items) }));
+  steps[1].items.push({ name: 'ยก 3 · แทรก', sheets: 200, after: 0, allow: 20, target: 200 });
+  g = api('saveJob', tok, g, steps);
+  p = g.steps.find(s => s.dept === 'PRN');
+  assert.strictEqual(p.items.length, 3); assert.strictEqual(p.items[0].good, 600); assert.strictEqual(p.goodQty, 1650); assert.strictEqual(p.targetSigs, 3);
+});
+
+t('อ่านใบสั่งผลิตแบบตาราง (ERP) ตามตำแหน่งคอลัมน์', () => {
+  // จำลองชิ้นข้อความจาก pdf.js: s, x, y, w, h  (\u0000 = วรรณยุกต์ที่ PDF ทำหาย)
+  const T = [], put = (y, h, ...cells) => cells.forEach(([x, s]) => T.push({ s, x, y, w: s.length * h * 0.45, h }));
+  put(800, 36, [20, 'A6909999']); put(780, 9, [400, 'เลขที\u0000 A6909999'], [480, 'QT-2569-00001']);
+  put(700, 8.25, [19, 'ลูกค้า'], [162, 'ชื\u0000องาน'], [305, 'จำนวนสั\u0000งผลิต'], [448, 'ขนาดสำเร็จ']);
+  put(688, 10, [19, 'บริษัท ทดสอบ'], [162, 'หนังสือเรียน'], [305, '200 + แถม 20 = 220 เล่ม'], [448, 'A4']);
+  put(674, 10, [19, 'จำกัด']);
+  put(650, 8.25, [19, 'จำนวนหน้า'], [162, 'วันที\u0000ออกใบสั\u0000งผลิต'], [305, 'กำหนดส่ง'], [448, 'ฝ\u0000ายขาย']);
+  put(638, 10, [19, '64 หน้า'], [162, '02 ธ.ค. 69'], [305, '11 ธ.ค. 69'], [448, 'คุณเอ']);
+  put(600, 11, [34, '1'], [50, 'ก่อนพิมพ์'], [100, '· Pre-Press']);
+  put(580, 10, [29, 'เพลท']);
+  put(560, 9, [33, 'ยกที\u0000'], [80, 'ส่วนประกอบ'], [160, 'จำนวนเพลท'], [250, 'สีหน้า/หลัง']);
+  put(540, 10, [33, '1'], [80, 'ปก'], [160, '4 แผ่น / 1 กรอบ'], [250, '4/0']);
+  put(520, 10, [33, '2'], [80, 'เนื\u0000อใน'], [160, '8 แผ่น / 2 กรอบ'], [250, '4/4']);
+  put(480, 8.6, [31, 'ผู้รับทราบ'], [239, 'วันที\u0000']);
+  put(460, 11, [34, '2'], [50, 'พิมพ์'], [100, '· Press']);
+  put(440, 10, [29, 'พิมพ์']);
+  put(420, 9, [33, 'ยกที\u0000'], [80, 'ส่วนประกอบ'], [160, 'สีหน้า/หลัง'], [250, 'แผ่นพิมพ์'], [320, 'เผื\u0000อพิมพ์'], [390, 'เผื\u0000อหลัง']);
+  put(400, 10, [33, '1'], [80, 'ปก'], [160, '4/0'], [250, '500'], [320, '150'], [390, '100']);
+  put(380, 10, [33, '2'], [80, 'เนื\u0000อใน'], [160, '4/4'], [250, '1,000'], [320, '80'], [390, '50']);
+  put(340, 8.6, [31, 'ผู้รับทราบ'], [239, 'วันที\u0000']);
+  put(300, 10, [29, 'ใบสั\u0000งผลิต']);
+  const pages = [ctx.buildLines(T)];
+  assert.ok(ctx.isErpOrder(pages));
+  const depts = ctx.DEFAULT_DEPARTMENTS.map(d => Object.assign({ active: true }, d));
+  const r = ctx.parseErpOrder(pages, depts);
+  assert.strictEqual(r.job.jobNo, 'A6909999');
+  assert.strictEqual(r.job.customer, 'บริษัท ทดสอบ จำกัด');
+  assert.strictEqual(r.job.jobName, 'หนังสือเรียน');
+  assert.strictEqual(r.job.qty, 220); assert.strictEqual(r.job.unit, 'เล่ม');
+  assert.strictEqual(r.job.openDate, '2026-12-02'); assert.strictEqual(r.job.dueDate, '2026-12-11');
+  assert.ok(/ฝ่ายขาย: คุณเอ/.test(r.job.note));
+  const plt = r.steps.find(s => s.dept === 'PLT'), prn = r.steps.find(s => s.dept === 'PRN');
+  assert.strictEqual(plt.unit, 'กรอบ'); assert.strictEqual(plt.targetQty, 3);
+  assert.deepStrictEqual(Array.from(plt.items, x => x.target), [1, 2]);
+  assert.strictEqual(plt.items[1].name, 'ยก 2 เนื้อใน (4/4)');
+  assert.strictEqual(prn.targetSigs, 2); assert.strictEqual(prn.targetQty, 1650); assert.strictEqual(prn.wasteAllow, 230);
+  assert.deepStrictEqual(Array.from(prn.items, x => [x.name, x.sheets, x.after, x.allow, x.target]), [['ยก 1 · ปก', 500, 100, 150, 600], ['ยก 2 · เนื้อใน', 1000, 50, 80, 1050]]);
+  assert.ok(plt.seq < prn.seq);
+  assert.ok(r.steps.some(s => s.dept === 'GRA') && r.steps.some(s => s.dept === 'QC'));
+  // ใบสั่งทั่วไป (ไม่ใช่ตาราง ERP) ต้องไม่ถูกตรวจจับผิด
+  assert.ok(!ctx.isErpOrder([ctx.buildLines([{ s: 'ใบสั่งงาน เลขที่ J-1', x: 10, y: 700, w: 100, h: 12 }])]));
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

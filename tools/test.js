@@ -308,7 +308,7 @@ t('อ่านใบสั่งผลิตแบบตาราง (ERP) ต�
 t('มอนิเตอร์ PPC: แผนกไหนกำลังทำอะไร / งานรอ / ยอดวันนี้', () => {
   const u = api('login', 'somchai', 'pass1').token;
   assert.throws(() => api('monitor', u), /ผู้ดูแล/);
-  const m = api('monitor', tok);
+  const m = api('monitor', tok).depts;
   const prn = m.find(r => r.dept === 'PRN');
   assert.ok(prn && Array.isArray(prn.working) && Array.isArray(prn.ready) && Array.isArray(prn.upcoming));
   const w = prn.working.find(x => x.jobNo === 'J-ITEM');
@@ -332,5 +332,33 @@ t('ยอดติดลบ: พนักงานทำไม่ได้ / PPC
   const g = api('getJob', tok, j.jobId);
   s2 = api('saveJob', tok, g, g.steps.map(x => Object.assign({}, x, { items: Array.from(x.items) }))).steps[0];
   assert.deepStrictEqual(Array.from(s2.items, x => x.good), [0, 80]);
+});
+
+t('อัปโหลดเข้าระบบก่อน (รอลงแผน) -> แผนกยังไม่เห็น -> PPC ลงแผน -> แผนกเห็นงาน', () => {
+  const u = api('login', 'somchai', 'pass1').token; // แผนกพิมพ์
+  const j = api('saveJob', tok, { jobNo: 'J-PLAN', jobName: 'รอลงแผน', dueDate: '2026-12-20' }, [{ seq: 1, dept: 'PRN', targetQty: 100 }], { draft: true });
+  assert.strictEqual(j.status, 'planning');
+  const empty = api('saveJob', tok, { jobNo: 'J-PLAN2', jobName: 'ไม่มีขั้นตอน' }, [], { draft: true });
+  assert.ok(!api('deptQueue', u, 'PRN').some(x => x.job.jobNo === 'J-PLAN'));
+  assert.throws(() => api('getJob', u, j.jobId), /ยังไม่ลงแผน/);
+  assert.throws(() => api('startStep', tok, j.steps[0].stepId), /ยังไม่ลงแผน/);
+  assert.ok(api('bootstrap', tok).planningJobs >= 2);
+  assert.ok(api('monitor', tok).planning >= 2);
+  assert.ok(!api('monitor', tok).depts.find(r => r.dept === 'PRN').ready.some(x => x.jobNo === 'J-PLAN'));
+  // แก้ไขร่างแล้วยังเป็นรอลงแผน
+  const g = api('getJob', tok, j.jobId);
+  assert.strictEqual(api('saveJob', tok, g, g.steps).status, 'planning');
+  const r = api('releaseJobs', tok, [j.jobId, empty.jobId]);
+  assert.deepStrictEqual(Array.from(r.released), ['J-PLAN']);
+  assert.ok(/ยังไม่มีขั้นตอน/.test(r.errors[0]));
+  assert.ok(api('deptQueue', u, 'PRN').some(x => x.job.jobNo === 'J-PLAN' && x.step.stage === 'ready'));
+  assert.strictEqual(api('getJob', tok, j.jobId).plannedBy, 'admin');
+  // ลงแผนผ่าน saveJob ที่ไม่มีขั้นตอน ไม่ได้
+  const e = api('getJob', tok, empty.jobId);
+  assert.throws(() => api('saveJob', tok, e, [], { release: true }), /อย่างน้อย 1 ขั้นตอน/);
+  // ดึงกลับไปรอลงแผนได้ถ้ายังไม่เริ่มผลิต
+  api('setJobStatus', tok, j.jobId, 'planning');
+  assert.strictEqual(api('getJob', tok, j.jobId).status, 'planning');
+  assert.throws(() => api('setJobStatus', tok, job.jobId, 'planning'), /เริ่มผลิตแล้ว/);
 });
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

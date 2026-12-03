@@ -12,7 +12,7 @@
 var WRITE_METHODS = {
   register: 1, login: 1, logout: 1, changePassword: 1, updateUser: 1, deleteUser: 1, saveDepartments: 1,
   saveSettings: 1, saveJob: 1, setJobStatus: 1, deleteJob: 1, startStep: 1, logProduction: 1,
-  completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1
+  completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1, releaseJobs: 1
 };
 
 function doGet() {

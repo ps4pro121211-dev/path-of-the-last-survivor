@@ -44,7 +44,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #93c5fd;border-color:v
 .pill.st-done::before,.pill.st-in_progress::before,.pill.st-ready::before,.pill.st-upcoming::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
 .st-done{background:#dcfce7;color:#14532d;border-color:#86efac}.st-in_progress{background:#dbeafe;color:#1e3a8a;border-color:#93c5fd}.st-ready{background:#fef3c7;color:#78350f;border-color:#fcd34d}
 .st-upcoming{background:#f8fafc;color:#475569;border:1px dashed #94a3b8}.st-skipped{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
-.st-active{background:#dbeafe;color:#1e3a8a}.st-completed{background:#dcfce7;color:#166534}.st-hold{background:#fef3c7;color:#92400e}.st-cancelled{background:#fee2e2;color:#991b1b}
+.st-planning{background:#ede9fe;color:#4c1d95;border-color:#c4b5fd}.st-active{background:#dbeafe;color:#1e3a8a}.st-completed{background:#dcfce7;color:#166534}.st-hold{background:#fef3c7;color:#92400e}.st-cancelled{background:#fee2e2;color:#991b1b}
 .route{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .route .arrow{color:#cbd5e1;font-size:11px}
 .due{font-weight:700}.due.late{color:var(--bad)}.due.soon{color:var(--warn)}
@@ -69,37 +69,38 @@ tr.sg-in_progress td:first-child{box-shadow:inset 4px 0 var(--c-prog)}tr.sg-read
 .jobcard .title{font-weight:700;font-size:16px}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 12px;margin:8px 0}
 .kv div{font-size:13px}.kv b{display:block;font-size:12px;color:var(--mute);font-weight:600}
-/* ---- มอนิเตอร์ ---- */
+/* ---- มอนิเตอร์ (ธีมสว่าง) ---- */
 body.tv .topbar,body.tv nav#nav,body.tv .chat-fab{display:none!important}
 body.tv main,body.tv #view{max-width:none!important}
-.monitor{background:#0b1220;color:#e2e8f0;border-radius:16px;padding:14px;margin:-4px 0 0}
+.monitor{background:#fff;color:var(--ink);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
 body.tv .monitor{border-radius:0;min-height:100vh;margin:0}
 .monitor a{color:inherit;text-decoration:none}
 .mhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .mtitle{font-size:22px;font-weight:700}
-.monitor .msub{font-size:12.5px;color:#94a3b8}
-.mclock{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:#f8fafc;letter-spacing:1px}
-.mtoggle{display:flex;gap:6px;align-items:center;font-size:13px;color:#cbd5e1}.mtoggle input{width:auto}
-.monitor .btn{background:#1e293b;color:#e2e8f0;border-color:#334155}
+.monitor .msub{font-size:12.5px;color:var(--mute)}
+.mclock{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--pri);letter-spacing:1px}
+.mtoggle{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute)}.mtoggle input{width:auto}
 .mstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:12px 0}
-.mstats div{background:#111a2e;border:1px solid #1e293b;border-radius:12px;padding:10px 12px}
-.mstats b{display:block;font-size:28px;line-height:1.1}.mstats b small{font-size:15px;color:#64748b}
-.mstats span{font-size:12.5px;color:#94a3b8}
-.mstats .ok{color:#4ade80}.mstats .wa{color:#fbbf24}.mstats .bad{color:#f87171}
+.mstats>*{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.mstats b{display:block;font-size:30px;line-height:1.1}.mstats b small{font-size:15px;color:#94a3b8}
+.mstats span{font-size:12.5px;color:var(--mute)}
+.mstats .ok{color:var(--ok)}.mstats .wa{color:var(--c-ready)}.mstats .bad{color:var(--bad)}
+.mstats .mplan.has{background:#f5f3ff;border-color:#c4b5fd}.mstats .mplan.has b{color:#6d28d9}
 .mgrid{display:grid;grid-auto-flow:dense;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
-.mcard{background:#111a2e;border:1px solid #1e293b;border-top:4px solid var(--dc);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px}
-.mcard.run{box-shadow:0 0 0 1px rgba(74,222,128,.25),0 0 22px -6px rgba(74,222,128,.45)}
-.mdname{font-size:17px;font-weight:700}
-.mstate{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#1e293b;color:#94a3b8}
-.mcard.run .mstate{background:rgba(34,197,94,.15);color:#4ade80;animation:blink 1.6s infinite}
-.mcard.wait .mstate{background:rgba(251,191,36,.15);color:#fbbf24}
-.mst{display:flex;flex-wrap:wrap;gap:6px}
 @media (min-width:700px){.mcard.wide{grid-column:span 2}}
-.station{flex:1 0 96px;max-width:170px;background:#0b1220;border:1px solid #1e293b;border-radius:10px;padding:6px;text-align:center}
-.station.on{border-color:rgba(74,222,128,.45)}
-.stn{font-size:12px;font-weight:700}.stj{font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.station.on .stj{color:#4ade80}
-.mach{width:100%;height:auto;display:block;filter:grayscale(1) brightness(.6);transition:filter .3s}
+.mcard{background:#fff;border:1px solid var(--line);border-top:5px solid var(--dc);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.mcard.run{border-color:#86efac;border-top-color:var(--dc);box-shadow:0 0 0 2px rgba(34,197,94,.18)}
+.mcard.idle{background:#fcfcfd}
+.mdname{font-size:17px;font-weight:700}
+.mstate{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:#f1f5f9;color:var(--mute);border:1px solid var(--line)}
+.mcard.run .mstate{background:#dcfce7;color:#14532d;border-color:#86efac;animation:blink 1.6s infinite}
+.mcard.wait .mstate{background:#fef3c7;color:#78350f;border-color:#fcd34d}
+.mst{display:flex;flex-wrap:wrap;gap:6px}
+.station{flex:1 0 96px;max-width:170px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center}
+.station.on{background:#f0fdf4;border-color:#86efac}
+.stn{font-size:12px;font-weight:700}.stj{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.station.on .stj{color:var(--ok);font-weight:700}
+.mach{width:100%;height:auto;display:block;filter:grayscale(1) opacity(.55);transition:filter .3s}
 .mach.run{filter:none}
 .mach .spin{animation:spin 1.1s linear infinite}.mach .spin.rev{animation-direction:reverse}
 .mach .sheet{animation:sheet 1.4s linear infinite}.mach .sheet.d2{animation-delay:-.7s}
@@ -121,19 +122,27 @@ body.tv .monitor{border-radius:0;min-height:100vh;margin:0}
 @keyframes pressd{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 @keyframes blink{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.mach *,.mcard.run .mstate{animation:none!important}}
-.msec{font-size:13px;font-weight:700;color:#cbd5e1;margin-top:4px}
-.mjob{display:block;background:#0b1220;border:1px solid #1e293b;border-left:3px solid var(--dc);border-radius:9px;padding:6px 9px}
-.mjob:hover{border-color:#475569}
-.mjob.near{border-left-color:#fbbf24}.mjob.late{border-left-color:#f87171;background:rgba(248,113,113,.07)}
-.mjob .mname{font-size:13.5px;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mdue{font-size:12px;color:#94a3b8}.mjob.late .mdue{color:#f87171;font-weight:700}.mjob.near .mdue{color:#fbbf24}
-.mbar{height:6px;background:#1e293b;border-radius:99px;overflow:hidden;margin:4px 0 2px}
-.mbar i{display:block;height:100%;background:linear-gradient(90deg,#22c55e,#4ade80);background-size:200% 100%;animation:barflow 2s linear infinite}
+.msec{font-size:13px;font-weight:700;color:var(--ink);margin-top:4px}
+.mjob{display:block;background:#fff;border:1px solid var(--line);border-left:4px solid var(--dc);border-radius:9px;padding:6px 9px}
+.mjob:hover{border-color:#94a3b8;background:#f8fafc}
+.mjob.near{border-left-color:var(--c-ready);background:#fffbeb}.mjob.late{border-left-color:var(--bad);background:#fef2f2}
+.mjob .mname{font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdue{font-size:12px;color:var(--mute)}.mjob.late .mdue{color:var(--bad);font-weight:700}.mjob.near .mdue{color:var(--warn);font-weight:700}
+.mbar{height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:4px 0 2px}
+.mbar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#4ade80,#16a34a);background-size:200% 100%;animation:barflow 2s linear infinite}
 @keyframes barflow{from{background-position:200% 0}to{background-position:0 0}}
-.mempty{font-size:12.5px;color:#64748b;padding:2px 2px}
-.mup summary{font-size:13px;color:#cbd5e1;cursor:pointer;margin-top:4px}.mup .mjob{margin-top:4px}
+.mempty{font-size:12.5px;color:#94a3b8;padding:2px 2px}
+.mup summary{font-size:13px;color:var(--mute);cursor:pointer;margin-top:4px}.mup .mjob{margin-top:4px}
 .mcard .mjob+.mjob{margin-top:4px}
-.mfoot{margin-top:auto;padding-top:6px;border-top:1px dashed #1e293b;font-size:12.5px;color:#94a3b8}.mfoot b{color:#e2e8f0}
+.mfoot{margin-top:auto;padding-top:6px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--mute)}.mfoot b{color:var(--ink)}
+.planAlert{display:flex;gap:12px;align-items:center;background:#f5f3ff;border:1px solid #c4b5fd;border-left:6px solid #7c3aed;border-radius:var(--r);padding:12px 14px;margin-bottom:12px;color:var(--ink);text-decoration:none}
+.planAlert.urgent{background:#fff7ed;border-color:#fdba74;border-left-color:#ea580c}
+.planAlert .pa-n{font-size:28px;font-weight:700;color:#6d28d9;min-width:40px;text-align:center}.planAlert.urgent .pa-n{color:#c2410c}
+.uplog{margin-top:10px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.uplog div{padding:6px 10px;border-radius:8px;background:#f8fafc}.uplog .ok{background:#f0fdf4}.uplog .err{background:#fef2f2;color:#991b1b}.uplog .wait{background:#eff6ff}
+tr.urgentRow td{background:#fff7ed}
+@media(max-width:700px){.inboxTbl thead{display:none}.inboxTbl tr{display:grid;grid-template-columns:30px 1fr;gap:2px 8px;border-bottom:1px solid var(--line);padding:10px 0}.inboxTbl td{border:0;padding:2px 0;grid-column:2}.inboxTbl td:first-child{grid-column:1;grid-row:1 / span 5}.inboxTbl td.hide-sm{display:none}.inboxTbl tr.urgentRow{background:#fff7ed}}
+.pill.st-plan{background:#faf5ff;color:#5b21b6;border:1px dashed #c4b5fd}
 .items{margin-top:6px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .items .ihead{background:#f1f5f9;padding:4px 10px;font-size:13px}
 .items .irow{padding:6px 10px;border-top:1px solid var(--line);font-size:14px}
@@ -242,7 +251,7 @@ function call(method) {
 /* ===================== สถานะ & ตัวช่วย ===================== */
 var S = { token: null, user: null, depts: [], settings: {}, draft: null };
 var STAGE = { upcoming: 'งานที่จะเข้ามา', ready: 'พร้อมผลิต', in_progress: 'กำลังผลิต', done: 'เสร็จแล้ว', skipped: 'ข้าม' };
-var JOBST = { active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก' };
+var JOBST = { planning: 'รอลงแผน', active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก' };
 var KINDS = { plan: 'วางแผน (PPC)', purchase: 'จัดซื้อ (กระดาษ)', print: 'พิมพ์ (มียกพิมพ์)', fold: 'พับ (มียกพับ)', general: 'ทั่วไป' };
 
 function $(id) { return document.getElementById(id); }
@@ -281,7 +290,7 @@ function dueHtml(iso, completed) {
   return '<span class="due ' + cls + '">' + fmtDate(iso) + '</span><span class="muted">' + note + '</span>';
 }
 function pill(stage, txt) { return '<span class="pill st-' + stage + '">' + esc(txt || STAGE[stage] || JOBST[stage] || stage) + '</span>'; }
-function routeHtml(steps) {
+function routeHtml(steps, planning) {
   if (!steps || !steps.length) return '<span class="muted">ยังไม่กำหนดขั้นตอน</span>';
   var out = [], lastSeq = null, cnt = {};
   steps.forEach(function (s) { cnt[s.dept] = (cnt[s.dept] || 0) + 1; });
@@ -289,7 +298,7 @@ function routeHtml(steps) {
     if (lastSeq !== null) out.push(s.seq === lastSeq ? '<span class="arrow">+</span>' : '<span class="arrow">▶</span>');
     lastSeq = s.seq;
     var d = dept(s.dept);
-    out.push('<span class="pill st-' + s.stage + '" title="' + esc(d.name + (s.subtype ? ' - ' + s.subtype : '') + ': ' + (STAGE[s.stage] || '')) + '"' + (s.me ? ' style="outline:2px solid ' + d.color + '"' : '') + '>' + s.seq + '. ' + esc(d.name) + (cnt[s.dept] > 1 && s.subtype ? ' · ' + esc(s.subtype) : '') + '</span>');
+    out.push('<span class="pill ' + (planning ? 'st-plan' : 'st-' + s.stage) + '" title="' + esc(d.name + (s.subtype ? ' - ' + s.subtype : '') + ': ' + (planning ? 'รอลงแผน' : STAGE[s.stage] || '')) + '"' + (s.me ? ' style="outline:2px solid ' + d.color + '"' : '') + '>' + s.seq + '. ' + esc(d.name) + (cnt[s.dept] > 1 && s.subtype ? ' · ' + esc(s.subtype) : '') + '</span>');
   });
   return '<div class="route">' + out.join('') + '</div>';
 }
@@ -338,6 +347,7 @@ function route() {
   if (p === 'account') return viewAccount();
   if (p === 'jobs' && isAdmin()) return viewDashboard();
   if (p === 'monitor' && isAdmin()) return viewMonitor();
+  if (p === 'inbox' && isAdmin()) return viewInbox();
   curRoute = '#/';
   if (isAdmin()) return viewDashboard();
   return viewDept(S.user.dept);
@@ -354,8 +364,8 @@ function renderChrome(parts) {
   var items = [];
   if (isAdmin()) {
     items.push(['#/', '📊 ภาพรวมงาน']);
+    items.push(['#/inbox', '📥 รับงาน / รอลงแผน' + (S.planningJobs ? '<span class="badge">' + S.planningJobs + '</span>' : '')]);
     items.push(['#/monitor', '🖥️ มอนิเตอร์งาน']);
-    items.push(['#/job/new', '➕ เปิดงานใหม่ (PDF)']);
     S.depts.filter(function (d) { return d.active && d.kind !== 'plan'; }).forEach(function (d) { items.push(['#/dept/' + d.code, '<span class="dot" style="background:' + d.color + '"></span> ' + esc(d.name)]); });
     items.push(['#/users', '👥 ผู้ใช้' + (S.pendingUsers ? '<span class="badge">' + S.pendingUsers + '</span>' : '')]);
     items.push(['#/departments', '🏭 ตั้งค่าแผนก']);
@@ -411,7 +421,7 @@ function logout() { var t = S.token; clearSession(); call('logout', t).catch(fun
 
 function boot() {
   return call('bootstrap', S.token).then(function (b) {
-    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.ai = b.ai || { enabled: false }; renderChat();
+    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.ai = b.ai || { enabled: false }; S.planningJobs = b.planningJobs || 0; renderChat();
     if (isAdmin()) return call('listUsers', S.token).then(function (us) { S.pendingUsers = us.filter(function (u) { return u.status === 'pending'; }).length; });
   });
 }
@@ -432,14 +442,19 @@ function viewDashboard() {
         (c.upcoming ? pill('upcoming', 'จะเข้ามา ' + c.upcoming) : '') + (!c.ready && !c.in_progress && !c.upcoming ? '<span class="muted">ว่าง</span>' : '') +
         '</div></div>';
     }).join('');
+    var plan = S.jobsCache.filter(function (j) { return j.status === 'planning'; });
+    S.planningJobs = plan.length; renderChrome(['']);
+    var planUrgent = plan.filter(function (j) { var dl = daysLeft(j.dueDate); return dl !== null && dl <= 3; }).length;
     $('view').innerHTML =
+      (plan.length ? '<a class="planAlert' + (planUrgent ? ' urgent' : '') + '" href="#/inbox"><span class="pa-n">' + plan.length + '</span><span class="grow"><b>งานยังไม่ลงแผนผลิต</b><br>' +
+        (planUrgent ? '⚠️ ใกล้ถึงกำหนดส่ง (ภายใน 3 วัน) ' + planUrgent + ' งาน — ' : '') + 'แผนกยังไม่เห็นงานเหล่านี้ กดเพื่อวางแผนและส่งเข้าแผนก</span><span class="btn">วางแผน →</span></a>' : '') +
       '<div class="card"><div class="row"><h2 class="grow" style="margin:0">ภาระงานแต่ละแผนก</h2>' +
-      (isAdmin() ? '<a class="btn pri" href="#/job/new">➕ เปิดงานใหม่จาก PDF</a><button class="btn ghost" onclick="seedDemo()">🧪 สร้างข้อมูลทดสอบ</button>' : '') +
+      (isAdmin() ? '<a class="btn pri" href="#/inbox">📥 อัปโหลดใบสั่งเข้าระบบ</a><button class="btn ghost" onclick="seedDemo()">🧪 สร้างข้อมูลทดสอบ</button>' : '') +
       '</div><div class="legend" style="margin-top:12px">' + pill('in_progress', 'กำลังผลิต') + pill('ready', 'พร้อมผลิต / รอดึงงาน') + pill('upcoming', 'งานที่จะเข้ามา') + pill('done', 'เสร็จแล้ว') + '</div><div class="tiles">' + tiles + '</div></div>' +
       '<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">รายการงาน</h2>' +
       '<input id="dq" placeholder="ค้นหา เลขที่งาน / ชื่องาน / ลูกค้า" style="max-width:300px" value="' + esc(dashFilter.q) + '" oninput="dashFilter.q=this.value;renderJobList()">' +
       '<select id="ds" style="max-width:180px" onchange="dashFilter.status=this.value;renderJobList()">' +
-      [['open', 'งานที่ยังไม่เสร็จ'], ['completed', 'เสร็จแล้ว'], ['hold', 'พักงาน'], ['cancelled', 'ยกเลิก'], ['all', 'ทั้งหมด']].map(function (o) { return '<option value="' + o[0] + '"' + (dashFilter.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+      [['open', 'งานที่ยังไม่เสร็จ'], ['planning', 'รอลงแผน'], ['completed', 'เสร็จแล้ว'], ['hold', 'พักงาน'], ['cancelled', 'ยกเลิก'], ['all', 'ทั้งหมด']].map(function (o) { return '<option value="' + o[0] + '"' + (dashFilter.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
       '</select></div><div id="jobList"></div></div>';
     renderJobList();
   }).catch(function (e) { toast(e.message, true); });
@@ -459,7 +474,7 @@ function renderJobList() {
       var pct = j.steps.length ? Math.round(done * 100 / j.steps.length) : 0;
       return '<tr style="cursor:pointer" onclick="go(\'#/job/' + j.jobId + '\')"><td><b>' + esc(j.jobNo || '-') + '</b>' + (Number(j.priority) > 0 ? ' <span class="pill st-cancelled">ด่วน' + (Number(j.priority) > 1 ? 'มาก' : '') + '</span>' : '') + '<br>' + esc(j.jobName) +
         '<div class="muted">' + fmtN(j.qty) + ' ' + esc(j.unit) + '</div></td><td>' + esc(j.customer) + '</td><td class="hide-sm">' + fmtDate(j.openDate) + '</td><td>' + dueHtml(j.dueDate, j.status === 'completed') + '</td>' +
-        '<td style="min-width:220px">' + routeHtml(j.steps) + '<div class="prog"><i style="width:' + pct + '%"></i></div></td><td>' + pill(j.status) + '<div class="muted">' + done + '/' + j.steps.length + ' ขั้นตอน</div></td></tr>';
+        '<td style="min-width:220px">' + routeHtml(j.steps, j.status === 'planning') + '<div class="prog"><i style="width:' + pct + '%"></i></div></td><td>' + pill(j.status) + '<div class="muted">' + done + '/' + j.steps.length + ' ขั้นตอน</div></td></tr>';
     }).join('') + '</tbody></table></div>';
 }
 function seedDemo() {
@@ -479,7 +494,7 @@ function viewJob(id) {
       var d = dept(s.dept);
       var pct = s.targetQty ? Math.min(100, Math.round(s.goodQty * 100 / s.targetQty)) : (s.stage === 'done' ? 100 : 0);
       return '<tr class="sg-' + s.stage + '"><td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + '</td>' +
-        '<td>' + pill(s.stage) + (s.stage === 'upcoming' ? '<div class="muted">รอ: ' + esc(s.waitingFor.map(deptName).join(', ')) + '</div>' : '') + (s.assignee ? '<div class="muted">โดย ' + esc(s.assignee) + '</div>' : '') + '</td>' +
+        '<td>' + (j.status === 'planning' ? pill('planning') : pill(s.stage)) + (s.stage === 'upcoming' && j.status !== 'planning' ? '<div class="muted">รอ: ' + esc(s.waitingFor.map(deptName).join(', ')) + '</div>' : '') + (s.assignee ? '<div class="muted">โดย ' + esc(s.assignee) + '</div>' : '') + '</td>' +
         '<td style="min-width:180px">' + stepSpecHtml(s, d) + '</td>' +
         '<td style="min-width:150px">ดี <b>' + fmtN(s.goodQty) + '</b>' + (s.targetQty ? ' / ' + fmtN(s.targetQty) : '') + ' ' + esc(s.unit || d.unit) +
         '<br>เสีย <b style="color:var(--bad)">' + fmtN(s.wasteQty) + '</b>' + (s.wasteAllow ? ' (เผื่อ ' + fmtN(s.wasteAllow) + ')' : '') +
@@ -494,12 +509,15 @@ function viewJob(id) {
     $('view').innerHTML =
       '<div class="card"><div class="row"><div class="grow"><div class="muted">เลขที่งาน</div><h2 style="margin:0">' + esc(j.jobNo || '-') + ' — ' + esc(j.jobName) + '</h2></div>' + pill(j.status) +
       (isAdmin() ? '<a class="btn pri" href="#/job/' + j.jobId + '/edit">✏️ แก้ไข/วางแผน</a>' +
-        '<select style="width:auto" onchange="setJobStatus(\'' + j.jobId + '\',this.value)"><option value="">เปลี่ยนสถานะงาน...</option><option value="active">ดำเนินการต่อ</option><option value="hold">พักงาน</option><option value="cancelled">ยกเลิกงาน</option></select>' +
+        (j.status === 'planning' ? '' : '<select style="width:auto" onchange="setJobStatus(\'' + j.jobId + '\',this.value)"><option value="">เปลี่ยนสถานะงาน...</option><option value="active">ดำเนินการต่อ</option><option value="hold">พักงาน</option><option value="cancelled">ยกเลิกงาน</option><option value="planning">ดึงกลับไปรอลงแผน</option></select>') +
         '<button class="btn bad sm" onclick="deleteJob(\'' + j.jobId + '\')">ลบ</button>' : '') + '</div>' +
       '<div class="kv"><div><b>ลูกค้า</b>' + esc(j.customer || '-') + '</div><div><b>วันเปิดใบสั่ง</b>' + fmtDate(j.openDate) + '</div><div><b>กำหนดส่งลูกค้า</b>' + dueHtml(j.dueDate, j.status === 'completed') + '</div>' +
       '<div><b>จำนวน</b>' + fmtN(j.qty) + ' ' + esc(j.unit) + '</div><div><b>ขนาด</b>' + esc(j.size || '-') + '</div><div><b>จำนวนหน้า</b>' + esc(j.pages || '-') + '</div>' +
       '<div><b>กระดาษ</b>' + esc(j.paper || '-') + '</div><div><b>สี</b>' + esc(j.colors || '-') + '</div>' + (j.pdfUrl ? '<div><b>ไฟล์ใบสั่ง</b><a href="' + esc(j.pdfUrl) + '" target="_blank">เปิด PDF</a></div>' : '') + '</div>' +
-      (j.note ? '<div class="detail">' + esc(j.note) + '</div>' : '') + (j.limited ? '<a class="btn ghost sm" href="#/dept/' + S.user.dept + '">← กลับหน้างานแผนก</a>' : routeHtml(j.steps)) + '</div>' +
+      (j.status === 'planning' && isAdmin() ? '<div class="planAlert" style="margin:10px 0 0"><span class="pa-n">📥</span><span class="grow"><b>งานนี้ยังไม่ลงแผนผลิต</b><br>แผนกยังไม่เห็นงานนี้ — ตรวจขั้นตอนแล้วกด "ลงแผน"</span>' +
+        '<a class="btn" href="#/job/' + j.jobId + '/edit">🗂️ วางแผน</a><button class="btn ok" onclick="releaseJobs([\'' + j.jobId + '\'])">🚀 ลงแผนเลย</button></div>' : '') +
+      (j.plannedAt && isAdmin() ? '<div class="muted" style="margin-top:6px">ลงแผนโดย ' + esc(j.plannedBy) + ' เมื่อ ' + fmtDT(j.plannedAt) + '</div>' : '') +
+      (j.note ? '<div class="detail">' + esc(j.note) + '</div>' : '') + (j.limited ? '<a class="btn ghost sm" href="#/dept/' + S.user.dept + '">← กลับหน้างานแผนก</a>' : routeHtml(j.steps, j.status === 'planning')) + '</div>' +
       '<div class="card"><h3>' + (j.limited ? 'งานของแผนก' + esc(deptName(S.user.dept)) : 'ขั้นตอนการผลิต') + '</h3><div class="tbl-wrap"><table><thead><tr><th>#</th><th>แผนก</th><th>สถานะ</th><th>รายละเอียดงาน</th><th>ยอดผลิต</th>' + (isAdmin() ? '<th></th>' : '') + '</tr></thead><tbody>' + stepsHtml + '</tbody></table></div></div>' +
       '<div class="card"><h3>ประวัติการบันทึก</h3>' + (logs ? '<div class="tbl-wrap"><table><thead><tr><th>เวลา</th><th>แผนก</th><th>ผู้บันทึก</th><th>รายการ</th><th>ยอด</th></tr></thead><tbody>' + logs + '</tbody></table></div>' : '<p class="muted">ยังไม่มี</p>') + '</div>';
   }).catch(function (e) { toast(e.message, true); });
@@ -533,7 +551,7 @@ function itemsHtml(s, d) {
       (it.target ? '<div class="prog thin"><i style="width:' + pct + '%"></i></div>' : '') + '</div>';
   }).join('') + '</div>';
 }
-function setJobStatus(id, st) { if (!st) return; call('setJobStatus', S.token, id, st).then(function () { toast('บันทึกแล้ว'); viewJob(id); }).catch(function (e) { toast(e.message, true); }); }
+function setJobStatus(id, st) { if (!st) return; call('setJobStatus', S.token, id, st).then(function () { toast('บันทึกแล้ว'); refreshPlanCount(); viewJob(id); }).catch(function (e) { toast(e.message, true); }); }
 function deleteJob(id) { ask('ลบงานนี้รวมถึงขั้นตอนและประวัติทั้งหมด?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('deleteJob', S.token, id).then(function () { toast('ลบแล้ว'); go('#/'); }).catch(function (e) { toast(e.message, true); });  }); }
 function skipStep(id, skip, jobId) { call('skipStep', S.token, id, skip).then(function () { viewJob(jobId); }).catch(function (e) { toast(e.message, true); }); }
 function reopenStep(id, jobId) { ask('เปิดขั้นตอนนี้ให้กลับไปผลิตใหม่?').then(function (ok) { if (ok) call('reopenStep', S.token, id).then(function () { jobId ? viewJob(jobId) : route(); }).catch(function (e) { toast(e.message, true); });  }); }
@@ -566,7 +584,9 @@ function renderJobEdit() {
     '<button class="btn sm" onclick="sortSteps()">↕️ เรียงตามลำดับ</button><button class="btn sm pri" onclick="addStep()">+ เพิ่มขั้นตอน</button></div>' +
     '<p class="muted">ลำดับเลขเดียวกัน = ทำพร้อมกันได้ (เช่น ออดิมา และ เพลท รับงานต่อจากกราฟฟิคพร้อมกัน) · แผนกถัดไปจะเห็นงานใน "งานที่จะเข้ามา" และจะ "พร้อมผลิต" เมื่อขั้นตอนก่อนหน้าเสร็จ</p>' +
     '<div id="stepsEd"></div></div>' +
-    '<div class="card row" style="position:sticky;bottom:0;z-index:5"><button class="btn ok" onclick="saveJob()">💾 บันทึกงานและส่งเข้าแผนก</button>' +
+    '<div class="card row" style="position:sticky;bottom:0;z-index:5">' + (isNew || j.status === 'planning'
+      ? '<button class="btn" onclick="saveJob(\'draft\')">📥 บันทึกไว้ก่อน (ยังไม่ลงแผน)</button><button class="btn ok" onclick="saveJob(\'release\')">🚀 ลงแผน ส่งเข้าแผนก</button>'
+      : '<button class="btn ok" onclick="saveJob()">💾 บันทึกการแก้ไข</button>') +
     (isNew ? '' : '<a class="btn" href="#/job/' + j.jobId + '">ยกเลิก</a>') + '<span class="muted grow" style="text-align:right">' + S.draft.steps.length + ' ขั้นตอน</span></div>';
   renderSteps();
   var drop = $('drop');
@@ -594,7 +614,7 @@ function renderSteps() {
     return '<div class="stepbox" style="border-left:5px solid ' + d.color + '"><div class="head">' +
       '<input class="seqin" type="number" min="1" value="' + esc(s.seq) + '" title="ลำดับ" oninput="S.draft.steps[' + i + '].seq=Number(this.value)">' +
       '<select style="max-width:220px" onchange="S.draft.steps[' + i + '].dept=this.value;S.draft.steps[' + i + '].unit=S.draft.steps[' + i + '].unit||dept(this.value).unit;renderSteps()">' + opts.map(function (o) { return '<option value="' + o.code + '"' + (o.code === s.dept ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select>' +
-      (s.stage ? pill(s.stage) : '<span class="pill st-upcoming">ใหม่</span>') + (locked ? '<span class="muted">ยอดผลิตเดิมจะถูกเก็บไว้</span>' : '') + '<span class="grow"></span>' +
+      (S.draft.job.status === 'planning' ? pill('planning') : s.stage ? pill(s.stage) : '<span class="pill st-upcoming">ใหม่</span>') + (locked ? '<span class="muted">ยอดผลิตเดิมจะถูกเก็บไว้</span>' : '') + '<span class="grow"></span>' +
       '<button class="btn sm" onclick="moveStep(' + i + ',-1)" title="ขึ้น">▲</button><button class="btn sm" onclick="moveStep(' + i + ',1)" title="ลง">▼</button>' +
       '<button class="btn sm" onclick="dupStep(' + i + ')" title="ทำซ้ำ">⧉</button><button class="btn sm bad" onclick="delStep(' + i + ')" title="ลบ">✕</button></div>' +
       '<div class="grid tight">' + extra + '</div>' +
@@ -660,15 +680,21 @@ function sortSteps() {
   var map = {}, n = 0; S.draft.steps.forEach(function (s) { if (!(s.seq in map)) map[s.seq] = ++n; }); S.draft.steps.forEach(function (s) { s.seq = map[s.seq]; });
   renderSteps();
 }
-function saveJob() {
+function saveJob(mode) {
   var j = S.draft.job;
   if (!j.jobNo && !j.jobName) return toast('กรุณากรอกเลขที่งานหรือชื่องาน', true);
-  (S.draft.steps.length ? Promise.resolve(true) : ask('ยังไม่มีขั้นตอนการผลิต บันทึกต่อหรือไม่?', { ok: 'บันทึก' })).then(function (ok) {
+  if (mode === 'release' && !S.draft.steps.length) return toast('ต้องมีขั้นตอนการผลิตอย่างน้อย 1 ขั้นตอนก่อนลงแผน', true);
+  var asking = mode === 'release' ? ask('ลงแผนผลิตงานนี้? แผนกแรก (' + S.draft.steps.filter(function (s) { return Number(s.seq) === Math.min.apply(null, S.draft.steps.map(function (x) { return Number(x.seq); })); }).map(function (s) { return deptName(s.dept); }).join(', ') + ') จะเห็นงานใน "พร้อมผลิต" ทันที', { ok: '🚀 ลงแผน' })
+    : !mode && !S.draft.steps.length ? ask('ยังไม่มีขั้นตอนการผลิต บันทึกต่อหรือไม่?', { ok: 'บันทึก' }) : Promise.resolve(true);
+  asking.then(function (ok) {
     if (!ok) return;
-    call('saveJob', S.token, j, S.draft.steps).then(function (saved) { toast('บันทึกงาน ' + (saved.jobNo || saved.jobName) + ' แล้ว'); S.draft = null; go('#/job/' + saved.jobId); })
-      .catch(function (e) { toast(e.message, true); });
+    call('saveJob', S.token, j, S.draft.steps, { draft: mode === 'draft', release: mode === 'release' }).then(function (saved) {
+      toast(mode === 'draft' ? '📥 บันทึก ' + (saved.jobNo || saved.jobName) + ' เข้าระบบแล้ว (รอลงแผน)' : mode === 'release' ? '🚀 ลงแผน ' + (saved.jobNo || saved.jobName) + ' ส่งเข้าแผนกแล้ว' : 'บันทึกงาน ' + (saved.jobNo || saved.jobName) + ' แล้ว');
+      S.draft = null; refreshPlanCount(); go(mode === 'draft' ? '#/inbox' : '#/job/' + saved.jobId);
+    }).catch(function (e) { toast(e.message, true); });
   });
 }
+function refreshPlanCount() { if (isAdmin()) call('bootstrap', S.token).then(function (b) { S.planningJobs = b.planningJobs || 0; renderChrome(); }).catch(function () {}); }
 
 /* ---------- อ่าน PDF ---------- */
 var PDFJS_URLS = [
@@ -1358,6 +1384,102 @@ function doLog(stepId, data) {
   }).catch(function (e) { toast(e.message, true); });
 }
 
+/* ===================== รับงาน / รอลงแผน (PPC) ===================== */
+var inbox = { sel: {}, log: [] };
+function viewInbox() {
+  if (curRoute !== '#/inbox') return;
+  var seq = routeSeq;
+  if (!S.inboxJobs) $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
+  call('listJobs', S.token, { status: 'planning' }).then(function (jobs) {
+    if (seq !== routeSeq) return;
+    S.inboxJobs = jobs; S.planningJobs = jobs.length; renderChrome(['inbox']);
+    Object.keys(inbox.sel).forEach(function (id) { if (!jobs.some(function (j) { return j.jobId === id; })) delete inbox.sel[id]; });
+    renderInbox();
+  }).catch(function (e) { toast(e.message, true); });
+}
+function renderInbox() {
+  var jobs = S.inboxJobs || [];
+  var nSel = Object.keys(inbox.sel).length;
+  var rows = jobs.map(function (j) {
+    var dl = daysLeft(j.dueDate), urgent = dl !== null && dl <= 3;
+    var ns = j.steps.length;
+    return '<tr class="' + (urgent ? 'urgentRow' : '') + '"><td><input type="checkbox" style="width:auto"' + (inbox.sel[j.jobId] ? ' checked' : '') + (ns ? '' : ' disabled title="ยังไม่มีขั้นตอน"') + ' onchange="if(this.checked)inbox.sel[\'' + j.jobId + '\']=1;else delete inbox.sel[\'' + j.jobId + '\'];renderInbox()"></td>' +
+      '<td><b>' + esc(j.jobNo || '-') + '</b>' + (Number(j.priority) > 0 ? ' <span class="pill st-cancelled">ด่วน' + (Number(j.priority) > 1 ? 'มาก' : '') + '</span>' : '') + '<br>' + esc(j.jobName) + '<div class="muted">' + esc(j.customer || '') + (j.qty ? ' · ' + fmtN(j.qty) + ' ' + esc(j.unit) : '') + '</div></td>' +
+      '<td>' + dueHtml(j.dueDate) + '</td>' +
+      '<td class="hide-sm">' + fmtDate(j.openDate) + '<div class="muted">อัปโหลด ' + (j.createdAt ? agoTxt(j.createdAt) : '-') + '</div></td>' +
+      '<td style="min-width:200px">' + (ns ? routeHtml(j.steps, true) : '<span class="pill st-cancelled">ยังไม่มีขั้นตอน</span>') + '</td>' +
+      '<td><div class="row" style="gap:6px"><a class="btn sm pri" href="#/job/' + j.jobId + '/edit">🗂️ วางแผน</a>' +
+      (ns ? '<button class="btn sm ok" onclick="releaseJobs([\'' + j.jobId + '\'])">🚀 ลงแผน</button>' : '') +
+      '<button class="btn sm bad" onclick="deleteInboxJob(\'' + j.jobId + '\',' + esc(JSON.stringify(j.jobNo || j.jobName)) + ')">ลบ</button></div></td></tr>';
+  }).join('');
+  $('view').innerHTML =
+    '<div class="card"><div class="row"><h2 class="grow" style="margin:0">📥 อัปโหลดใบสั่งเข้าระบบ</h2><a class="btn ghost sm" href="#/job/new">✏️ สร้างงานเอง (ไม่มี PDF)</a></div>' +
+    '<p class="muted" style="margin:6px 0 10px">ขั้นที่ 1: อัปโหลดใบสั่งงาน (เลือกได้หลายไฟล์พร้อมกัน) ระบบจะอ่านข้อมูลและเสนอขั้นตอนให้ แล้วเก็บไว้ในสถานะ <b>"รอลงแผน"</b> — แผนกยังไม่เห็นงาน<br>ขั้นที่ 2: เลือกงานด้านล่างมา <b>วางแผน</b> (จัดลำดับแผนก/เครื่อง/ยอด) แล้วกด <b>ลงแผน</b> เพื่อส่งเข้าแผนก</p>' +
+    '<div class="drop" id="drop2" onclick="$(\'pdfMulti\').click()">📄 แตะเพื่อเลือกไฟล์ PDF (หลายไฟล์ได้) หรือ ลากไฟล์มาวางที่นี่</div>' +
+    '<input type="file" id="pdfMulti" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadMany(this.files);this.value=\'\'">' +
+    (inbox.log.length ? '<div class="uplog">' + inbox.log.map(function (l) { return '<div class="' + l.cls + '">' + l.html + '</div>'; }).join('') + '</div>' : '') + '</div>' +
+    '<div class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">🗂️ งานที่ยังไม่ลงแผนผลิต <span class="pill st-planning">' + jobs.length + ' งาน</span></h2>' +
+    (nSel ? '<button class="btn ok" onclick="releaseJobs(Object.keys(inbox.sel))">🚀 ลงแผนที่เลือก (' + nSel + ')</button>' : '') + '</div>' +
+    (jobs.length ? '<div class="tbl-wrap"><table class="inboxTbl"><thead><tr><th><input type="checkbox" style="width:auto" title="เลือกทั้งหมด" onchange="inboxSelAll(this.checked)"></th><th>เลขที่ / ชื่องาน</th><th>กำหนดส่ง</th><th class="hide-sm">วันเปิดใบสั่ง</th><th>ขั้นตอนที่เสนอ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      : '<p class="muted">✅ ไม่มีงานค้าง — ทุกงานลงแผนผลิตแล้ว</p>') + '</div>';
+  var drop = $('drop2');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('hover'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('hover'); }); });
+  drop.addEventListener('drop', function (e) { uploadMany(e.dataTransfer.files); });
+}
+function inboxSelAll(on) { inbox.sel = {}; if (on) (S.inboxJobs || []).forEach(function (j) { if (j.steps.length) inbox.sel[j.jobId] = 1; }); renderInbox(); }
+function releaseJobs(ids) {
+  if (!ids.length) return;
+  ask('ลงแผนผลิต ' + ids.length + ' งาน? แผนกแรกของแต่ละงานจะเห็นงานใน "พร้อมผลิต" ทันที', { ok: '🚀 ลงแผน' }).then(function (ok) {
+    if (!ok) return;
+    call('releaseJobs', S.token, ids).then(function (r) {
+      if (r.released.length) toast('🚀 ลงแผนแล้ว: ' + r.released.join(', '));
+      r.errors.forEach(function (e) { toast(e, true); });
+      inbox.sel = {}; refreshPlanCount();
+      if (curRoute === '#/inbox') viewInbox(); else if (ids.length === 1) viewJob(ids[0]);
+    }).catch(function (e) { toast(e.message, true); });
+  });
+}
+function deleteInboxJob(id, name) {
+  ask('ลบงาน ' + name + ' ออกจากระบบ?', { ok: 'ลบ', danger: true }).then(function (ok) {
+    if (ok) call('deleteJob', S.token, id).then(function () { toast('ลบแล้ว'); viewInbox(); }).catch(function (e) { toast(e.message, true); });
+  });
+}
+/** อ่านไฟล์ PDF 1 ไฟล์ -> { job, steps, by } (ใช้ตัวอ่านตาราง ERP > AI > ตัวอ่านข้อความ) */
+function parsePdfFile(file) {
+  return file.arrayBuffer().then(function (buf) {
+    var b64 = arrayBufferToBase64(buf);
+    return pdfExtract(new Uint8Array(buf.slice(0))).catch(function () { return { text: '', pages: [] }; }).then(function (px) {
+      function done(r, by) { r.job.pdfBase64 = b64; r.job.rawText = px.text; return { job: r.job, steps: r.steps || [], by: by }; }
+      if (px.pages.length && isErpOrder(px.pages)) { try { return done(parseErpOrder(px.pages, S.depts), 'ตัวอ่านใบสั่งผลิต (ตาราง)'); } catch (e) { console.error(e); } }
+      if (S.ai && S.ai.enabled) return call('aiParsePdf', S.token, b64, px.text || '').then(function (r) { return done(r, 'AI ' + r.model); })
+        .catch(function (e) { if (!px.text.trim()) throw e; return done(parseOrderText(px.text, S.settings, S.depts), 'ตัวอ่านในระบบ'); });
+      if (!px.text.trim()) throw new Error('ไม่พบข้อความใน PDF (ไฟล์สแกน) — ตั้งค่า AI หรือสร้างงานเอง');
+      return done(parseOrderText(px.text, S.settings, S.depts), 'ตัวอ่านในระบบ');
+    });
+  });
+}
+function uploadMany(files) {
+  files = Array.prototype.slice.call(files || []).filter(function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; });
+  if (!files.length) return toast('กรุณาเลือกไฟล์ PDF', true);
+  inbox.log = files.map(function (f) { return { cls: 'wait', html: '⏳ ' + esc(f.name) }; });
+  renderInbox();
+  var i = 0;
+  (function next() {
+    if (i >= files.length) { var ok = inbox.log.filter(function (l) { return l.cls === 'ok'; }).length; toast('อัปโหลดเข้าระบบ ' + ok + '/' + files.length + ' ไฟล์'); return viewInbox(); }
+    var f = files[i], k = i++;
+    if (f.size > 15 * 1024 * 1024) { inbox.log[k] = { cls: 'err', html: '❌ ' + esc(f.name) + ' — ไฟล์ใหญ่เกิน 15MB' }; renderInbox(); return next(); }
+    inbox.log[k] = { cls: 'wait', html: '📖 กำลังอ่าน ' + esc(f.name) + ' ...' }; renderInbox();
+    parsePdfFile(f).then(function (r) {
+      if (!r.job.jobNo && !r.job.jobName) r.job.jobName = f.name.replace(/\.pdf$/i, '');
+      return call('saveJob', S.token, r.job, r.steps, { draft: true }).then(function (saved) {
+        inbox.log[k] = { cls: 'ok', html: '✅ ' + esc(f.name) + ' → <b>' + esc(saved.jobNo || saved.jobName) + '</b> ' + esc(saved.jobName || '') + ' · ' + saved.steps.length + ' ขั้นตอน <span class="muted">(' + esc(r.by) + ')</span>' };
+      });
+    }).catch(function (e) { inbox.log[k] = { cls: 'err', html: '❌ ' + esc(f.name) + ' — ' + esc(e.message) }; })
+      .then(function () { renderInbox(); next(); });
+  })();
+}
+
 /* ===================== มอนิเตอร์งาน (PPC) ===================== */
 var mon = { data: null, onlyBusy: store('pt_mon_busy') === '1', timer: null, clock: null };
 /** ชนิดเครื่องจักรที่ใช้วาดภาพเคลื่อนไหวของแต่ละแผนก */
@@ -1414,7 +1536,7 @@ function viewMonitor(silent) {
   if (!silent || !mon.data) $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
   call('monitor', S.token).then(function (d) {
     if (seq !== routeSeq || curRoute !== '#/monitor') return;
-    mon.data = d; mon.at = new Date(); renderMonitor();
+    mon.data = d.depts; mon.plan = d.planning || 0; mon.planUrgent = d.planningUrgent || 0; mon.at = new Date(); renderMonitor();
     mon.timer = setTimeout(function () { if (curRoute === '#/monitor' && seq === routeSeq) viewMonitor(true); }, 20000);
   }).catch(function (e) { toast(e.message, true); });
   clearInterval(mon.clock);
@@ -1471,7 +1593,8 @@ function renderMonitor() {
     '<div><b class="wa">' + tot.ready + '</b><span>🟡 รอดึงเข้าผลิต</span></div>' +
     '<div><b>' + tot.up + '</b><span>⏳ งานที่จะเข้ามา</span></div>' +
     '<div><b>' + fmtN(tot.good) + '</b><span>✅ ยอดดีวันนี้ (ทุกแผนก)</span></div>' +
-    '<div><b class="' + (tot.late ? 'bad' : '') + '">' + tot.late + '</b><span>⚠️ งานเลยกำหนดส่ง</span></div></div>' +
+    '<div><b class="' + (tot.late ? 'bad' : '') + '">' + tot.late + '</b><span>⚠️ งานเลยกำหนดส่ง</span></div>' +
+    '<a href="#/inbox" class="mplan' + (mon.plan ? ' has' : '') + '"><b>' + mon.plan + '</b><span>📥 ยังไม่ลงแผนผลิต' + (mon.planUrgent ? ' (ด่วน ' + mon.planUrgent + ')' : '') + '</span></a></div>' +
     '<div class="mgrid">' + (shown.length ? shown.map(function (r) {
       var d = dept(r.dept), sts = stationsOf(r, d), mt = machineType(d.code, d.kind);
       var state = r.working.length ? ['run', '● กำลังทำงาน'] : r.ready.length ? ['wait', '● มีงานรอดึง'] : ['idle', '○ ว่าง'];

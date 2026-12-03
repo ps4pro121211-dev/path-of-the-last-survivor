@@ -12,7 +12,7 @@ var SCHEMA = {
   Sessions: ['token', 'username', 'expiresAt'],
   Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active'],
   Jobs: ['jobId', 'jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'qty', 'unit', 'size', 'pages', 'paper',
-    'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt'],
+    'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt', 'plannedBy', 'plannedAt'],
   Steps: ['stepId', 'jobId', 'seq', 'dept', 'subtype', 'detail', 'unit', 'targetQty', 'targetSigs', 'wasteAllow',
     'paperType', 'paperBrand', 'paperSize', 'reams', 'status', 'goodQty', 'wasteQty', 'doneSigs', 'assignee',
     'startedAt', 'finishedAt', 'updatedAt', 'items'],
@@ -192,7 +192,7 @@ function createCore(store) {
 
   function refreshJobStatus(jobId) {
     var job = store.read('Jobs').filter(function (j) { return j.jobId === jobId; })[0];
-    if (!job || job.status === 'cancelled' || job.status === 'hold') return;
+    if (!job || job.status === 'cancelled' || job.status === 'hold' || job.status === 'planning') return;
     var steps = store.read('Steps').filter(function (s) { return s.jobId === jobId; });
     var allDone = steps.length > 0 && steps.every(function (s) { return s.status === 'done' || s.status === 'skipped'; });
     var status = allDone ? 'completed' : 'active';
@@ -204,6 +204,8 @@ function createCore(store) {
     if (!r) fail('ไม่พบขั้นตอนงานนี้');
     var s = normStep(r);
     if (!canWorkDept(user, s.dept)) fail('ขั้นตอนนี้ไม่ใช่ของแผนกคุณ');
+    var jb = store.read('Jobs').filter(function (j) { return j.jobId === s.jobId; })[0];
+    if (jb && jb.status === 'planning') fail('งานนี้ยังไม่ลงแผนผลิต — PPC ต้องกด "ลงแผน ส่งเข้าแผนก" ก่อน');
     var all = stepsByJob()[s.jobId] || [];
     return all.filter(function (x) { return x.stepId === stepId; })[0];
   }
@@ -256,7 +258,8 @@ function createCore(store) {
   api.bootstrap = function (token) {
     var u = auth(token);
     var ai = aiConfig();
-    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model } };
+    var planning = u.role === 'admin' ? store.read('Jobs').filter(function (j) { return j.status === 'planning'; }).length : 0;
+    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning };
   };
 
   api.changePassword = function (token, oldPw, newPw) {
@@ -375,6 +378,7 @@ function createCore(store) {
     var limited = user.role !== 'admin';
     var job = normJob(j, !limited);
     job.steps = stepsByJob()[jobId] || [];
+    if (limited && job.status === 'planning') fail('งานนี้ยังไม่ลงแผนผลิต');
     if (limited) {
       // พนักงานแผนก: เห็นเฉพาะขั้นตอนและประวัติของแผนกตัวเอง
       job.steps = job.steps.filter(function (s) { return s.dept === user.dept; });
@@ -390,7 +394,8 @@ function createCore(store) {
   };
 
   /** สร้าง/แก้ไขงาน พร้อมรายการขั้นตอน (ขั้นตอนที่มี stepId เดิมจะเก็บยอดผลิตไว้) */
-  api.saveJob = function (token, job, steps) {
+  api.saveJob = function (token, job, steps, opts) {
+    opts = opts || {};
     var user = auth(token, { admin: true });
     if (!str(job.jobNo) && !str(job.jobName)) fail('กรุณากรอกเลขที่งาน หรือ ชื่องาน');
     var deptList = departments();
@@ -416,11 +421,17 @@ function createCore(store) {
       catch (e) { data.pdfUrl = data.pdfUrl || ''; }
     }
     data.updatedAt = nowIso();
-    if (jobId && jobs.some(function (x) { return x.jobId === jobId; })) {
+    // opts.draft = อัปโหลดเข้าระบบก่อน (สถานะ "รอลงแผน" แผนกยังไม่เห็น) · opts.release = ลงแผนส่งเข้าแผนก
+    if (opts.release && !steps.length) fail('ต้องมีขั้นตอนการผลิตอย่างน้อย 1 ขั้นตอนก่อนลงแผน');
+    var cur = jobId && jobs.filter(function (x) { return x.jobId === jobId; })[0];
+    if (cur) {
+      if (cur.status === 'planning' && opts.release) { data.status = 'active'; data.plannedBy = user.username; data.plannedAt = nowIso(); }
       store.update('Jobs', 'jobId', jobId, data);
     } else {
       jobId = store.uuid();
-      data.jobId = jobId; data.status = 'active'; data.createdBy = user.username; data.createdAt = nowIso();
+      data.jobId = jobId; data.createdBy = user.username; data.createdAt = nowIso();
+      if (opts.draft && !opts.release) data.status = 'planning';
+      else { data.status = 'active'; data.plannedBy = user.username; data.plannedAt = nowIso(); }
       store.insert('Jobs', data);
     }
 
@@ -469,10 +480,31 @@ function createCore(store) {
 
   api.setJobStatus = function (token, jobId, status) {
     auth(token, { admin: true });
-    if (['active', 'hold', 'cancelled'].indexOf(status) < 0) fail('สถานะไม่ถูกต้อง');
+    if (['active', 'hold', 'cancelled', 'planning'].indexOf(status) < 0) fail('สถานะไม่ถูกต้อง');
+    if (status === 'planning') {
+      var started = (stepsByJob()[jobId] || []).some(function (s) { return s.stage === 'in_progress' || s.stage === 'done' || s.goodQty || s.wasteQty; });
+      if (started) fail('งานนี้เริ่มผลิตแล้ว ดึงกลับไปรอลงแผนไม่ได้ (ใช้ "พักงาน" แทน)');
+    }
     store.update('Jobs', 'jobId', jobId, { status: status, updatedAt: nowIso() });
     if (status === 'active') refreshJobStatus(jobId);
     return true;
+  };
+
+  /** ลงแผนผลิต: ส่งงานที่ "รอลงแผน" เข้าแผนก (ใส่ได้หลายงานพร้อมกัน) */
+  api.releaseJobs = function (token, jobIds) {
+    var user = auth(token, { admin: true });
+    var steps = stepsByJob(), done = [], errors = [];
+    (jobIds || []).forEach(function (id) {
+      var j = store.read('Jobs').filter(function (x) { return x.jobId === id; })[0];
+      if (!j) return;
+      var name = j.jobNo || j.jobName;
+      if (j.status !== 'planning') { errors.push(name + ': ลงแผนไปแล้ว'); return; }
+      if (!(steps[id] || []).length) { errors.push(name + ': ยังไม่มีขั้นตอนการผลิต'); return; }
+      store.update('Jobs', 'jobId', id, { status: 'active', plannedBy: user.username, plannedAt: nowIso(), updatedAt: nowIso() });
+      refreshJobStatus(id);
+      done.push(name);
+    });
+    return { released: done, errors: errors };
   };
 
   api.deleteJob = function (token, jobId) {
@@ -494,7 +526,7 @@ function createCore(store) {
     var cutoff = Date.now() - 30 * 864e5;
     Object.keys(steps).forEach(function (jobId) {
       var job = jobs[jobId];
-      if (!job || job.status === 'cancelled') return;
+      if (!job || job.status === 'cancelled' || job.status === 'planning') return;
       var all = steps[jobId];
       all.forEach(function (s) {
         if (s.dept !== dept) return;
@@ -607,7 +639,7 @@ function createCore(store) {
     departments().forEach(function (d) { counts[d.code] = { upcoming: 0, ready: 0, in_progress: 0, done: 0 }; });
     Object.keys(steps).forEach(function (jobId) {
       var j = jobs[jobId];
-      if (!j || j.status === 'cancelled') return;
+      if (!j || j.status === 'cancelled' || j.status === 'planning') return;
       steps[jobId].forEach(function (s) {
         var c = counts[s.dept]; if (!c) return;
         if (s.stage === 'done') { if (j.status !== 'completed') c.done++; } else if (c[s.stage] !== undefined) c[s.stage]++;
@@ -650,7 +682,7 @@ function createCore(store) {
     }
     Object.keys(steps).forEach(function (jobId) {
       var j = jobs[jobId];
-      if (!j || j.status === 'cancelled' || j.status === 'completed') return;
+      if (!j || j.status === 'cancelled' || j.status === 'completed' || j.status === 'planning') return;
       steps[jobId].forEach(function (s) {
         var r = res[s.dept]; if (!r) return;
         if (s.stage === 'in_progress') r.working.push(brief(s, j, steps[jobId]));
@@ -666,11 +698,16 @@ function createCore(store) {
       steps[jobId].forEach(function (s) { var r = res[s.dept]; if (r && s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++; });
     });
     function sortFn(a, b) { return (num(b.priority) - num(a.priority)) || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')); }
-    return depts.map(function (d) {
-      var r = res[d.code];
-      r.working.sort(sortFn); r.ready.sort(sortFn); r.upcoming.sort(sortFn);
-      return r;
-    });
+    var planning = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) { return j.status === 'planning'; });
+    return {
+      depts: depts.map(function (d) {
+        var r = res[d.code];
+        r.working.sort(sortFn); r.ready.sort(sortFn); r.upcoming.sort(sortFn);
+        return r;
+      }),
+      planning: planning.length,
+      planningUrgent: planning.filter(function (j) { return j.dueDate && new Date(j.dueDate).getTime() - Date.now() < 3 * 864e5; }).length
+    };
   };
 
   // ----- AI (Google Gemini — ใช้ API key ฟรีจาก Google AI Studio) -----
@@ -808,7 +845,7 @@ function createCore(store) {
     var deptMap = byKey(departments(), 'code');
     function dn(c) { return (deptMap[c] && deptMap[c].name) || c; }
     var stageTh = { upcoming: 'รอขั้นก่อนหน้า', ready: 'พร้อมผลิต', in_progress: 'กำลังผลิต', done: 'เสร็จ', skipped: 'ข้าม' };
-    var statusTh = { active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก' };
+    var statusTh = { active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก', planning: 'รอลงแผนผลิต (แผนกยังไม่เห็น)' };
     var steps = stepsByJob();
     var recent = Date.now() - 14 * 864e5;
     var jobs = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) {
@@ -816,7 +853,7 @@ function createCore(store) {
       return true;
     });
     if (user.role !== 'admin') {
-      jobs = jobs.filter(function (j) { return (steps[j.jobId] || []).some(function (s) { return s.dept === user.dept; }); });
+      jobs = jobs.filter(function (j) { return j.status !== 'planning' && (steps[j.jobId] || []).some(function (s) { return s.dept === user.dept; }); });
     }
     jobs.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
     jobs = jobs.slice(0, 150);
@@ -936,9 +973,17 @@ function createCore(store) {
           { seq: 8, dept: 'PCK', targetQty: 10 }
         ] }
     ];
+    // งานที่อัปโหลดเข้าระบบแล้ว แต่ PPC ยังไม่ลงแผนผลิต
+    samples.push(
+      { draft: true, job: { jobNo: 'DEMO-6912-004', jobName: 'โบรชัวร์พับ 3 ตอน', customer: 'บริษัท ตัวอย่างการตลาด จำกัด', openDate: d(0), dueDate: d(4), qty: 5000, unit: 'แผ่น', size: 'A4 พับ 3', paper: 'อาร์ตมัน 128 แกรม', colors: '4/4', priority: '1' },
+        steps: [{ seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', paperType: 'อาร์ตมัน 128 แกรม', reams: 6, unit: 'รีม' }, { seq: 1, dept: 'GRA' }, { seq: 2, dept: 'PLT', unit: 'กรอบ', items: [{ name: 'ยก 1 (4/4)', target: 2, unit: 'กรอบ' }] },
+          { seq: 3, dept: 'PRN', items: [{ name: 'ยก 1 · ตัวโบรชัวร์', sheets: 2500, after: 100, allow: 120, target: 2600, unit: 'แผ่น' }] }, { seq: 4, dept: 'FLD', targetQty: 5000 }, { seq: 5, dept: 'PCK' }] },
+      { draft: true, job: { jobNo: 'DEMO-6912-005', jobName: 'สติ๊กเกอร์ฉลากขวด', customer: 'ร้านกาแฟตัวอย่าง', openDate: d(0), dueDate: d(12), qty: 3000, unit: 'ดวง', size: '6×4 ซม.', paper: 'สติ๊กเกอร์ PP', colors: '4/0', priority: '' },
+        steps: [] }
+    );
     samples.forEach(function (smp) {
       if (store.read('Jobs').some(function (j) { return j.jobNo === smp.job.jobNo; })) return;
-      var saved = api.saveJob(token, smp.job, smp.steps);
+      var saved = api.saveJob(token, smp.job, smp.steps, { draft: smp.draft });
       saved.steps.forEach(function (st, i) {
         var src = smp.steps.filter(function (x) { return x.seq === st.seq && x.dept === st.dept && (x.subtype || '') === st.subtype; })[0];
         if (!src || !src._status || src._status === 'ready') return;

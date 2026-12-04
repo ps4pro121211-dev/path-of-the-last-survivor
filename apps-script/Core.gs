@@ -1,0 +1,1957 @@
+/**
+ * Core.gs — ตรรกะหลักของระบบติดตามงานพิมพ์ (ไม่ผูกกับ Google Sheets โดยตรง)
+ * ใช้ร่วมกันทั้งบน Google Apps Script (SheetStore) และโหมดทดลองในเบราว์เซอร์ (LocalStore)
+ *
+ * store ต้องมีเมธอด: read(table), insert(table,obj), update(table,key,val,patch),
+ *                    remove(table,key,val), uuid(), hash(text), saveFile(name,mime,base64),
+ *                    getSecret(name), setSecret(name,value), httpPost(url,headers,body) -> {status,text}
+ */
+
+/** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
+var APP_VERSION = '2026.12.04-h';
+
+var SCHEMA = {
+  Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
+  Sessions: ['token', 'username', 'expiresAt'],
+  Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount', 'phase'],
+  Jobs: ['jobId', 'jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'qty', 'unit', 'size', 'pages', 'paper',
+    'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt', 'plannedBy', 'plannedAt'],
+  Steps: ['stepId', 'jobId', 'seq', 'dept', 'subtype', 'detail', 'unit', 'targetQty', 'targetSigs', 'wasteAllow',
+    'paperType', 'paperBrand', 'paperSize', 'reams', 'status', 'goodQty', 'wasteQty', 'doneSigs', 'assignee',
+    'startedAt', 'finishedAt', 'updatedAt', 'items'],
+  Logs: ['logId', 'stepId', 'jobId', 'dept', 'username', 'at', 'action', 'good', 'waste', 'sigs', 'note', 'item'],
+  Settings: ['key', 'value'],
+  /** เครื่องจักร / ขั้นตอนผลิต (นำเข้าจากชีตแผนผลิต: ตั้งค่าเครื่อง + กระบวนการผลิต) */
+  Machines: ['machine', 'dept', 'pcode', 'unit', 'method', 'rate', 'setupHrs', 'minDays', 'minPeople', 'hrsPerDay', 'pmHrs',
+    'substitutes', 'note', 'active'],
+  /** พนักงานฝ่ายผลิต (นำเข้าจากชีตแผนผลิต: เช็คชื่อรายวัน) */
+  Staff: ['empId', 'name', 'dept', 'group', 'division', 'shift', 'active', 'updatedAt']
+};
+
+/**
+ * kind: plan | purchase | print | fold | general | support (แผนกสนับสนุน ไม่รับขั้นตอนงาน เช่น ผสมสี สโตร์)
+ * subtypes = รายชื่อเครื่องจักร/ขั้นตอนของแผนก (ตรงกับชีต "ตั้งค่าเครื่อง" ของแผนผลิต) · headcount = กำลังคนตามแผน
+ */
+var DEFAULT_DEPARTMENTS = [
+  { code: 'PPC', name: 'PPC วางแผน/ติดตาม', order: 1, kind: 'plan', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#1e40af', division: 'ฝ่ายก่อนพิมพ์', headcount: 3, phase: 'pre' },
+  { code: 'PUR', name: 'จัดซื้อ / สั่งกระดาษ', order: 2, kind: 'purchase', subtypes: 'สั่งกระดาษ', unit: 'รีม', sigLabel: '', keywords: 'กระดาษ,รีม,สั่งซื้อ', color: '#7c3aed', division: 'ฝ่ายก่อนพิมพ์', headcount: '', phase: 'pre' },
+  { code: 'BLK', name: 'ทำบล็อก', order: 4, kind: 'general', subtypes: 'ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน', unit: 'ชุด', sigLabel: '', keywords: 'บล็อก,บล็อค,block', color: '#a21caf', division: 'ฝ่ายก่อนพิมพ์', headcount: '', phase: 'pre' },
+  { code: 'GRA', name: 'กราฟฟิก', order: 3, kind: 'general', subtypes: 'Proof + Mockup', unit: 'งาน', sigLabel: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า,mockup', color: '#db2777', division: 'ฝ่ายก่อนพิมพ์', headcount: 4, phase: 'pre' },
+  { code: 'ODM', name: 'ออนดีมานด์', order: 4, kind: 'general', subtypes: 'ออนดีมานด์ Indigo 7500,ออนดีมานด์ Konica C6085,ออนดีมานด์ Konica C7120 (ขาวดำ)', unit: 'แผ่น', sigLabel: '', keywords: 'ออนดีมานด์,ondemand,ออดิมา,ปรู๊ฟ,ดิจิตอล,ดิจิทัล,indigo,konica', color: '#ea580c', division: 'ฝ่ายก่อนพิมพ์', headcount: 3, phase: 'press' },
+  { code: 'PLT', name: 'เพลท', order: 4, kind: 'general', subtypes: 'ตรวจเพลท,ออกเพลท', unit: 'กรอบ', sigLabel: '', keywords: 'เพลท,เพลต,plate,ctp', color: '#0891b2', division: 'ฝ่ายก่อนพิมพ์', headcount: 2, phase: 'pre' },
+  { code: 'PRN', name: 'พิมพ์', order: 6, kind: 'print', subtypes: 'พิมพ์ CD,พิมพ์ SM,พิมพ์ ZP1,พิมพ์ ZP2,พิมพ์ Komori', unit: 'แผ่น', sigLabel: 'ยกพิมพ์', keywords: 'พิมพ์,4 สี,สี่สี,offset', color: '#16a34a', division: 'ฝ่ายพิมพ์', headcount: 22, phase: 'press' },
+  { code: 'CUT', name: 'ตัด', order: 7, kind: 'general', subtypes: 'ตัดกระดาษเข้าเครื่อง,ตัดก่อนพับ,ตัดปลิวงานสำเร็จ', unit: 'แผ่น', sigLabel: '', keywords: 'ตัด,ตัดเจียน', color: '#65a30d', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 6, phase: 'post' },
+  { code: 'LAM', name: 'เคลือบ', order: 8, kind: 'general', subtypes: 'เคลือบ PVC,เคลือบ Waterbase', unit: 'แผ่น', sigLabel: '', keywords: 'เคลือบ,ลามิเนต,laminate,pvc,waterbase', color: '#0d9488', division: 'ฝ่ายหลังพิมพ์', headcount: 2, phase: 'post' },
+  { code: 'FLD', name: 'พับ', order: 9, kind: 'fold', subtypes: 'เครื่องพับ 1,เครื่องพับ 2,เครื่องพับ 3,เครื่องพับฉลากยา', unit: 'แผ่น', sigLabel: 'ยกพับ', keywords: 'พับ', color: '#ca8a04', division: 'ฝ่ายหลังพิมพ์', headcount: 9, phase: 'post' },
+  { code: 'HND', name: 'ทำมือ', order: 10, kind: 'general', subtypes: 'นับงานก่อนตัด,ทำมือ (ก่อนเข้าเล่ม),ทำมือ (ปกติ),ทำมือ,ทำมือ: เก็บชุด,ทำมือ: กาวหัว,ทำมือ: กรีด,ทำมือ: เข้าหัว,ทำมือ: ติดเทป,ทำมือ: ติด sticker,ทำมือ: ใส่ถุง,ทำมือ: แพ็คโหล', unit: 'ชิ้น', sigLabel: '', keywords: 'ทำมือ,นับงาน,เก็บชุด,ติดเทป,sticker,ใส่ถุง,แพ็คโหล', color: '#a16207', division: 'ฝ่ายหลังพิมพ์', headcount: 9, phase: 'post' },
+  { code: 'BND', name: 'เข้าเล่ม', order: 11, kind: 'general', subtypes: 'เก็บเล่มเครื่อง,เก็บเล่มมือ,ไสกาวใหญ่,ไสกาว 4 หัว,ตัด 3 ด้าน,เย็บมุงหลังคาเครื่อง,เย็บมุงหลังคา manual', unit: 'เล่ม', sigLabel: '', keywords: 'เข้าเล่ม,ไสกาว,เย็บมุงหลังคา,เย็บลวด,เย็บ,เก็บเล่ม', color: '#9333ea', division: 'ฝ่ายหลังพิมพ์', headcount: 14, phase: 'post' },
+  { code: 'HCV', name: 'ปกแข็ง', order: 12, kind: 'general', subtypes: 'เย็บกี่,ปกแข็ง,หุ้มฐานปฏิทิน,เจาะรูเข้าห่วง', unit: 'เล่ม', sigLabel: '', keywords: 'ปกแข็ง,เย็บกี่,ห่วง,ปฏิทิน', color: '#be123c', division: 'ฝ่ายหลังพิมพ์', headcount: 7, phase: 'post' },
+  { code: 'DIE', name: 'ไดคัท-ปั๊ม', order: 13, kind: 'general', subtypes: 'Auto ไดคัท+ปั๊มนูน,ปั๊มนูน manual 1,ไดคัท manual 1,ไดคัท manual 2,ไดคัท manual 3,แกะชิ้นงาน,เครื่องแกะไดคัท,ปะกาว', unit: 'ชิ้น', sigLabel: '', keywords: 'ไดคัท,die cut,diecut,ปะกาว,ปั๊ม,แกะชิ้นงาน', color: '#4f46e5', division: 'ฝ่ายหลังพิมพ์', headcount: 11, phase: 'post' },
+  { code: 'SUP', name: 'ส่งจ้าง Sup ผลิต', order: 14, kind: 'general', subtypes: 'พิมพ์ Ondemand size ใหญ่,UV/SPOT UV,ปั๊มฟอยล์,เข้าปกแข็ง+งานจั่วปัง', unit: 'งาน', sigLabel: '', keywords: 'ส่งซัพ,supplier,uv,spot uv,ฟอยล์,จั่วปัง', color: '#78716c', division: 'ส่งจ้างภายนอก', headcount: '', phase: 'ship' },
+  { code: 'QC', name: 'คุณภาพ (QC)', order: 15, kind: 'general', subtypes: 'QC', unit: 'ชิ้น', sigLabel: '', keywords: 'qc,ตรวจสอบคุณภาพ', color: '#0f766e', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 3, phase: 'post' },
+  { code: 'PCK', name: 'แพ็คกิ้ง', order: 16, kind: 'general', subtypes: 'ชริ้งค์ฟิล์ม,แพ็คกิ้ง', unit: 'ห่อ', sigLabel: '', keywords: 'แพ็ค,แพค,บรรจุ,ห่อ,ชริ้งค์', color: '#57534e', division: 'ฝ่ายหลังพิมพ์', headcount: 5, phase: 'post' },
+  { code: 'DLV', name: 'จัดส่ง', order: 17, kind: 'general', subtypes: '', unit: 'งาน', sigLabel: '', keywords: 'จัดส่ง,ขนส่ง', color: '#0369a1', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 1, phase: 'ship' },
+  { code: 'MIX', name: 'ผสมสี', order: 18, kind: 'support', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#c026d3', division: 'ฝ่ายพิมพ์', headcount: 1, phase: 'press' },
+  { code: 'STO', name: 'สโตร์', order: 19, kind: 'support', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#475569', division: 'ฝ่ายพิมพ์', headcount: 2, phase: 'press' },
+  { code: 'OTH', name: 'อื่นๆ', order: 20, kind: 'general', subtypes: '', unit: 'ชิ้น', sigLabel: '', keywords: '', color: '#64748b', division: '', headcount: '', phase: 'post' }
+];
+
+/** ขั้นตอนทำบล็อก (ในชีตอยู่ใต้ PPC) -> แผนกทำบล็อก */
+function isBlockMachine(name) { return /block|บล็อ[กค]/i.test(String(name || '')); }
+
+/** ชื่อแผนกในชีตแผนผลิต -> รหัสแผนกในระบบ (ขั้นตอน "PPC" ในชีตเครื่องจักร = งานสั่งกระดาษ/ทำบล็อก -> PUR) */
+var FACTORY_DEPT_ALIASES = {
+  'PPC': 'PPC', 'กราฟฟิก': 'GRA', 'กราฟฟิค': 'GRA', 'เพลท': 'PLT', 'เพลต': 'PLT', 'ออนดีมานด์': 'ODM', 'ออดิมา': 'ODM', 'พิมพ์': 'PRN',
+  'ผสมสี': 'MIX', 'สโตร์': 'STO', 'เคลือบ': 'LAM', 'พับ': 'FLD', 'เข้าเล่ม': 'BND', 'ปกแข็ง': 'HCV', 'ไดคัท-ปั๊ม': 'DIE', 'ไดคัท': 'DIE',
+  'ทำมือ': 'HND', 'แพ็คกิ้ง': 'PCK', 'แพ็ค': 'PCK', 'ตัด': 'CUT', 'คุณภาพ': 'QC', 'QC': 'QC', 'จัดส่ง': 'DLV', 'ส่งจ้าง Sup ผลิต': 'SUP'
+};
+
+/**
+ * เครื่องจักร/ขั้นตอนผลิตมาตรฐาน (จากชีตแผนผลิต — กดนำเข้าใหม่ได้ทุกเมื่อในหน้า "เครื่องจักร & พนักงาน")
+ * [เครื่อง, แผนก, รหัส, หน่วย, วิธีคำนวณ, ค่ามาตรฐาน, ตั้งเครื่อง(ชม.), ต่ำสุด(วัน), คนขั้นต่ำ, ชม./วัน, PM(ชม.), เครื่องทดแทน, หมายเหตุ]
+ */
+var DEFAULT_MACHINES = [
+  ['Proof + Mockup', 'GRA', 'P01', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', ''],
+  ['สั่งกระดาษ', 'PUR', 'P02', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', ''],
+  ['ทำ Block ไดคัท', 'BLK', 'P43', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
+  ['ทำ Block K', 'BLK', 'P44', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
+  ['ทำ Block นูน', 'BLK', 'P45', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ทำคู่ขนานหลัง Proof ต้องเสร็จก่อนไดคัท/ปั๊มนูน'],
+  ['ตรวจเพลท', 'PLT', 'P03', 'ยก', 'นาที/หน่วย', 20, '', '', '', 14.5, 0, '', '20 นาที ต่อกรอบ (1 กรอบ = 1 ด้านของยก)'],
+  ['ออกเพลท', 'PLT', 'P04', 'ยก', 'นาที/หน่วย', 7, '', '', '', 14.5, 0, '', '7 นาที ต่อชิ้น (สีละ 1 ชิ้น ต่อกรอบ)'],
+  ['ตัดกระดาษเข้าเครื่อง', 'CUT', 'P05', 'รีม', 'หน่วย/ชม.', 15, 0, '', 2, 14.5, 0, '', '15 รีม/ชม. ใช้คนอย่างน้อย 2 คน'],
+  ['ตัดก่อนพับ', 'CUT', 'P12', 'ใบพิมพ์', 'หน่วย/ชม.', 15000, 0.3333, '', 2, 14.5, 0, '', '15,000 ใบพิมพ์/ชม. ใช้คนอย่างน้อย 2 คน'],
+  ['ตัดปลิวงานสำเร็จ', 'CUT', 'P14', 'ใบพิมพ์', 'หน่วย/ชม.', 10000, 0.3333, '', 2, 14.5, 0, '', '10,000 ใบพิมพ์/ชม. ใช้คนอย่างน้อย 2 คน'],
+  ['พิมพ์ CD', 'PRN', 'P06', 'ใบพิมพ์', 'หน่วย/ชม.', 8000, 0.5, '', '', 22.5, 1.5, '', '4 สี/รอบ · ตั้งเครื่อง 0.5 ชม./ยก/รอบ'],
+  ['พิมพ์ SM', 'PRN', 'P07', 'ใบพิมพ์', 'หน่วย/ชม.', 8000, 0.5, '', '', 22.5, 1.5, '', '4 สี/รอบ · ตั้งเครื่อง 0.5 ชม./ยก/รอบ'],
+  ['พิมพ์ ZP1', 'PRN', 'P08', 'ใบพิมพ์', 'หน่วย/ชม.', 8000, 0.5, '', '', 22.5, 1.5, 'พิมพ์ ZP2, พิมพ์ Komori', '2 สี/รอบ · ตั้งเครื่อง 0.5 ชม./ยก/รอบ'],
+  ['พิมพ์ ZP2', 'PRN', 'P09', 'ใบพิมพ์', 'หน่วย/ชม.', 8000, 0.5, '', '', 22.5, 1.5, 'พิมพ์ ZP1, พิมพ์ Komori', '2 สี/รอบ · ตั้งเครื่อง 0.5 ชม./ยก/รอบ'],
+  ['พิมพ์ Komori', 'PRN', 'P50', 'ใบพิมพ์', 'หน่วย/ชม.', 12000, 0.5, '', '', 22.5, 1.5, 'พิมพ์ ZP1, พิมพ์ ZP2', '1 สี/รอบ · พิมพ์ได้ 1/0, 1/1'],
+  ['ออนดีมานด์ Indigo 7500', 'ODM', 'P40', 'ใบพิมพ์', 'หน่วย/ชม.', 6000, 0.25, '', 1, 22.5, 0, 'ออนดีมานด์ Konica C6085', '100 ใบพิมพ์/นาที (สี) · calibrate 15 นาที/งาน'],
+  ['ออนดีมานด์ Konica C6085', 'ODM', 'P62', 'ใบพิมพ์', 'หน่วย/ชม.', 3600, 0.25, '', 1, 22.5, 0, 'ออนดีมานด์ Indigo 7500', '60 ใบพิมพ์/นาที (สี) · calibrate 15 นาที/งาน'],
+  ['ออนดีมานด์ Konica C7120 (ขาวดำ)', 'ODM', 'P41', 'ใบพิมพ์', 'หน่วย/ชม.', 4200, 0.25, '', 1, 22.5, 0, '', '70 ใบพิมพ์/นาที (ขาวดำ) · calibrate 15 นาที/งาน'],
+  ['เคลือบ PVC', 'LAM', 'P10', 'หน้า', 'หน่วย/ชม.', 700, 0.3333, '', '', 22.5, 0, '', ''],
+  ['เคลือบ Waterbase', 'LAM', 'P11', 'หน้า', 'หน่วย/ชม.', 700, 0.5, '', '', 22.5, 0, '', ''],
+  ['เครื่องพับ 1', 'FLD', 'P15', 'ใบ', 'หน่วย/ชม.', 12000, 0.5, '', 2, 22.5, 0, 'เครื่องพับ 2, เครื่องพับ 3', 'ขนาด 10x10 – 31x43 นิ้ว · กระดาษ 48–157 แกรม'],
+  ['เครื่องพับ 2', 'FLD', 'P16', 'ใบ', 'หน่วย/ชม.', 8000, 0.5, '', 2, 22.5, 0, 'เครื่องพับ 1, เครื่องพับ 3', 'ขนาด 10x10 – 31x43 นิ้ว · กระดาษ 48–157 แกรม'],
+  ['เครื่องพับ 3', 'FLD', 'P17', 'ใบ', 'หน่วย/ชม.', 6500, 0.5, '', 2, 22.5, 0, 'เครื่องพับ 1, เครื่องพับ 2', 'ขนาด 10x10 – 31x43 นิ้ว · กระดาษ 48–157 แกรม'],
+  ['เครื่องพับฉลากยา', 'FLD', 'P18', 'ใบ', 'หน่วย/ชม.', 20000, 0.5, '', 4, 22.5, 0, '', 'ใช้ 4 คน · พับพิเศษ (P52) 8,000 ใบ/ชม. 2 คน'],
+  ['นับงานก่อนตัด', 'HND', 'P13', 'ใบ', 'วินาที/หน่วย', 0.4, '', '', '', 14.5, 0, '', '2 วินาที ต่อ 5 ใบ + เผื่อ 30 นาที'],
+  ['ทำมือ (ก่อนเข้าเล่ม)', 'HND', '', 'ตามงานย่อย', 'ตามงานย่อย', '', '', '', '', 14.5, 0, '', ''],
+  ['ทำมือ (ปกติ)', 'HND', '', 'ตามงานย่อย', 'ตามงานย่อย', '', '', '', '', 14.5, 0, '', ''],
+  ['ทำมือ', 'HND', 'P35', 'ตามงานย่อย', 'ตามงานย่อย', '', '', '', '', 14.5, 0, '', 'คิดเวลาจากงานย่อย (ทำมือ: ...) · กลุ่มเดียวกันแบ่งคนทำพร้อมกันได้ · ต่างกลุ่มทำต่อกัน'],
+  ['ทำมือ: เก็บชุด', 'HND', 'P54', 'เล่ม', 'หน่วย/ชม.', 100, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 1'],
+  ['ทำมือ: กาวหัว', 'HND', 'P55', 'ชุด', 'หน่วย/ชม.', 500, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 2'],
+  ['ทำมือ: กรีด', 'HND', 'P56', 'ชุด', 'หน่วย/ชม.', 500, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 2'],
+  ['ทำมือ: เข้าหัว', 'HND', 'P57', 'ชิ้น', 'หน่วย/ชม.', 350, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 2'],
+  ['ทำมือ: ติดเทป', 'HND', 'P58', 'ชิ้น', 'วินาที/หน่วย', 10, '', '', 1, 14.5, 0, '', 'วินาทีต่อชิ้นต่อคน · กลุ่มงาน 3'],
+  ['ทำมือ: ติด sticker', 'HND', 'P59', 'ชิ้น', 'วินาที/หน่วย', 10, '', '', 1, 14.5, 0, '', 'วินาทีต่อชิ้นต่อคน · กลุ่มงาน 3'],
+  ['ทำมือ: ใส่ถุง', 'HND', 'P60', 'ชิ้น', 'วินาที/หน่วย', 10, '', '', 1, 14.5, 0, '', 'วินาทีต่อชิ้นต่อคน · กลุ่มงาน 3'],
+  ['ทำมือ: แพ็คโหล', 'HND', 'P61', 'โหล', 'หน่วย/ชม.', 30, '', '', 1, 14.5, 0, '', 'ต่อคน · กลุ่มงาน 3 (ยอด ÷ 12 = จำนวนโหล)'],
+  ['เก็บเล่มเครื่อง', 'BND', 'P19', 'ชุด (20 ยก)', 'หน่วย/ชม.', 500, 0.3333, '', 3, 14.5, 0, '', 'รอบ = จำนวนยก ÷ 20 (ปัดขึ้น)'],
+  ['เก็บเล่มมือ', 'BND', 'P20', 'เล่ม', 'หน่วย/ชม.', 200, '', '', '', 14.5, 0, '', ''],
+  ['ไสกาวใหญ่', 'BND', 'P21', 'เล่ม', 'หน่วย/ชม.', 2000, 0.5, '', 4, 14.5, 0, 'ไสกาว 4 หัว', ''],
+  ['ไสกาว 4 หัว', 'BND', 'P22', 'เล่ม', 'หน่วย/ชม.', 500, 0.5, '', 2, 14.5, 0, 'ไสกาวใหญ่', ''],
+  ['ตัด 3 ด้าน', 'BND', 'P23', 'ครั้งตัด', 'วินาที/ครั้งตัด', 15, 0.5, '', 4, 14.5, 0, '', ''],
+  ['เย็บมุงหลังคาเครื่อง', 'BND', 'P25', 'เล่ม', 'หน่วย/ชม.', 1500, 0.3333, '', 6, 14.5, 0, '', 'ใช้ 6 คน'],
+  ['เย็บมุงหลังคา manual', 'BND', 'P51', 'เล่ม', 'หน่วย/ชม.', 1800, '', '', 2, 14.5, 0, '', '2 คน = 1,800 เล่ม/ชม. · 1 คน = 1,500'],
+  ['เย็บกี่', 'HCV', 'P24', 'เล่ม', 'หน่วย/ชม.', 100, 0.3333, '', '', 14.5, 0, '', '1–9 ยก/เล่ม = 100 เล่ม/ชม. · 10 ยกขึ้นไป (P53) 90 เล่ม/ชม.'],
+  ['ปกแข็ง', 'HCV', 'P26', 'เล่ม', 'หน่วย/ชม.', 30, 0.3333, '', '', 14.5, 0, '', 'รวม ติดปลิว เข้ากาวข้าง ติดคิ้ว ติดริบบิ้น มัดปก'],
+  ['หุ้มฐานปฏิทิน', 'HCV', 'P48', 'ชิ้น', 'หน่วย/ชม.', 500, 0.3333, '', '', 14.5, 0, '', 'หุ้มฐานก่อนเข้าห่วง'],
+  ['เจาะรูเข้าห่วง', 'HCV', 'P27', 'เล่ม', 'หน่วย/วัน', 6000, 0.5, '', '', 14.5, 0, '', ''],
+  ['Auto ไดคัท+ปั๊มนูน', 'DIE', 'P28', 'ใบพิมพ์', 'หน่วย/ชม.', 3500, 1, '', 2, 14.5, 0, '', 'ปั๊มนูนทำก่อนไดคัทเสมอ · ตั้งเครื่อง 1 ชม./กระบวนการ'],
+  ['ปั๊มนูน manual 1', 'DIE', 'P29', 'ใบ', 'หน่วย/ชม.', 600, 1, '', 1, 14.5, 0, '', ''],
+  ['ไดคัท manual 1', 'DIE', 'P30', 'ใบ', 'หน่วย/ชม.', 600, 1, '', 1, 14.5, 0, 'ไดคัท manual 2, ไดคัท manual 3', ''],
+  ['ไดคัท manual 2', 'DIE', 'P31', 'ใบ', 'หน่วย/ชม.', 600, 1, '', 1, 14.5, 0, 'ไดคัท manual 1, ไดคัท manual 3', ''],
+  ['ไดคัท manual 3', 'DIE', 'P32', 'ใบ', 'หน่วย/ชม.', 600, 1, '', 1, 14.5, 0, 'ไดคัท manual 1, ไดคัท manual 2', ''],
+  ['แกะชิ้นงาน', 'DIE', 'P42', 'ชิ้น', 'หน่วย/ชม.', 1000, 0.3333, '', 1, 14.5, 0, '', 'แกะด้วยคน 1,000 ชิ้น/คน/ชม.'],
+  ['เครื่องแกะไดคัท', 'DIE', 'P34', 'ใบพิมพ์', 'หน่วย/ชม.', 8000, 0.3333, '', 3, 14.5, 0, '', ''],
+  ['ปะกาว', 'DIE', 'P33', 'ชิ้น', 'หน่วย/ชม.', 10000, 0.3333, '', 4, 14.5, 0, '', 'ใช้ 4 คน'],
+  ['พิมพ์ Ondemand size ใหญ่', 'SUP', 'P46', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ส่ง Supplier'],
+  ['UV/SPOT UV', 'SUP', 'P38', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ส่ง Supplier 1 วัน'],
+  ['ปั๊มฟอยล์', 'SUP', 'P39', 'งาน', 'วัน (คงที่)', '', '', 1, '', 14.5, 0, '', 'ส่ง Supplier 1 วัน'],
+  ['เข้าปกแข็ง+งานจั่วปัง', 'SUP', 'P47', 'เล่ม', 'หน่วย/วัน', 500, '', '', '', 14.5, 0, '', 'Supplier วันละ 500 เล่ม'],
+  ['QC', 'QC', 'P36', 'ชิ้น', 'หน่วย/ชม.', 500, '', '', '', 14.5, 0, '', '500 ชิ้น ต่อคน ต่อชั่วโมง'],
+  ['ชริ้งค์ฟิล์ม', 'PCK', 'P49', 'ชิ้น', 'หน่วย/ชม.', 400, 0.3333, '', '', 14.5, 0, '', ''],
+  ['แพ็คกิ้ง', 'PCK', 'P37', 'ห่อ', 'หน่วย/ชม.', 25, '', '', '', 14.5, 0, '', '25 ห่อ/ชม./คน']
+];
+/** ค่าเริ่มต้นแผนกรุ่นก่อน — ใช้ตอนอัปเกรดระบบเดิม: ช่องที่ยังเป็นค่าเดิมจะถูกเปลี่ยนเป็นค่าตามโรงงาน (ช่องที่ผู้ใช้แก้เองไม่ถูกแตะ) */
+/** จำนวนยกจากชื่อรายการ: "ยก 1-2 · เนื้อใน" = 2 ยก, "ยก 3 · ปก" = 1 ยก */
+function sigCount(name) {
+  var m = /^ยก(?:ที่)?\s*(\d+)\s*[-–—~]\s*(\d+)/.exec(String(name || '').trim());
+  if (m && Number(m[2]) >= Number(m[1]) && Number(m[2]) - Number(m[1]) < 60) return Number(m[2]) - Number(m[1]) + 1;
+  return 1;
+}
+/** หมวดงาน 4 หมวด: ก่อนพิมพ์ / พิมพ์ / หลังพิมพ์ / จัดส่ง-ส่งซัพ */
+var PHASE_KEYS = ['pre', 'press', 'post', 'ship'];
+/** หมวดงานของแผนก: ใช้ค่าที่ตั้งไว้ ถ้าไม่มีเดาจากรหัสแผนกมาตรฐาน / ฝ่าย / ชนิดงาน */
+function deptPhaseKey(d) {
+  var v = String(d.phase || '').trim();
+  if (PHASE_KEYS.indexOf(v) >= 0) return v;
+  var code = String(d.code || '').toUpperCase(), def = null;
+  DEFAULT_DEPARTMENTS.forEach(function (x) { if (x.code === code) def = x.phase; });
+  if (def) return def;
+  var t = String(d.division || '') + ' ' + String(d.name || '');
+  if (/จัดส่ง|ขนส่ง|ส่งจ้าง|ส่งซัพ|ภายนอก|sup/i.test(t)) return 'ship';
+  if (d.kind === 'plan' || d.kind === 'purchase' || /ก่อนพิมพ์|pre/i.test(t)) return 'pre';
+  if (d.kind === 'print' || /ฝ่ายพิมพ์|press/i.test(t)) return 'press';
+  return 'post';
+}
+
+var OLD_DEFAULT_DEPARTMENTS = {
+  PUR: { name: ['จัดซื้อ', 'สั่งกระดาษ / ทำบล็อก (PPC)'], order: 2, subtypes: 'สั่งกระดาษ,สั่งวัสดุอื่นๆ', keywords: ['กระดาษ,รีม,สั่งซื้อ', 'กระดาษ,รีม,สั่งซื้อ,บล็อก,block'] },
+  GRA: { name: 'กราฟฟิค', order: 3, subtypes: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า' },
+  ODM: { name: 'ออดิมา', order: 4, subtypes: '', keywords: 'ออดิมา,ปรู๊ฟ,proof,ดิจิตอล' },
+  PLT: { name: 'เพลท', order: 4, subtypes: '', keywords: 'เพลท,เพลต,plate,ctp' },
+  PRN: { name: 'พิมพ์', order: 6, subtypes: 'เครื่องพิมพ์ 1,เครื่องพิมพ์ 2,เครื่องพิมพ์ 3,เครื่องพิมพ์ 4,เครื่องพิมพ์ 5', keywords: 'พิมพ์,4 สี,สี่สี,offset' },
+  CUT: { name: 'ตัด', order: 7, subtypes: 'ตัดเข้าเครื่อง,ตัดงานสำเร็จ,อื่นๆ', keywords: 'ตัด,ตัดเจียน' },
+  FLD: { name: 'พับ', order: 8, subtypes: '', keywords: 'พับ' },
+  BND: { name: 'เข้าเล่ม', order: 9, subtypes: 'ไสกาว,เย็บ', keywords: 'เข้าเล่ม,ไสกาว,เย็บมุงหลังคา,เย็บลวด,เย็บ' },
+  HCV: { name: 'ปกแข็ง', order: 10, subtypes: 'เย็บกี่หุ้มปกแข็ง,จั่วปัง,เข้าห่วง', keywords: 'ปกแข็ง,เย็บกี่,จั่วปัง,ห่วง' },
+  LAM: { name: 'เคลือบ', order: 11, subtypes: 'ลามิเนต,PVC,งานทำมือ,งานนับ', keywords: 'เคลือบ,ลามิเนต,laminate,pvc,ทำมือ,นับ' },
+  DIE: { name: 'ไดคัท', order: 12, subtypes: 'ปะกาว,ปั๊มแมนนวล,ปั๊มออโต้', keywords: 'ไดคัท,die cut,diecut,ปะกาว,ปั๊ม' },
+  QC: { name: 'QC ตรวจสอบ', order: 13, subtypes: '', keywords: 'qc,ตรวจสอบคุณภาพ' },
+  PCK: { name: 'แพ็ค', order: 14, subtypes: '', unit: 'กล่อง', keywords: 'แพ็ค,แพค,บรรจุ,ห่อ' },
+  OTH: { name: 'อื่นๆ', order: 15, subtypes: '', keywords: '' }
+};
+/** รุ่นข้อมูลเครื่องจักร — เพิ่มเลขเมื่อแก้ DEFAULT_MACHINES / DEFAULT_DEPARTMENTS เพื่อให้ระบบเดิมอัปเดตเอง */
+var FACTORY_VERSION = '3'; // 3 = แยกแผนกทำบล็อก (BLK) ออกจากจัดซื้อ
+var MACHINE_COLS = ['machine', 'dept', 'pcode', 'unit', 'method', 'rate', 'setupHrs', 'minDays', 'minPeople', 'hrsPerDay', 'pmHrs', 'substitutes', 'note'];
+
+/** ป้ายข้อความที่ใช้ค้นหาข้อมูลในใบสั่ง (PDF) — แก้ไขได้ในหน้า "ตั้งค่าการอ่าน PDF" */
+var DEFAULT_PARSER = {
+  jobNo: 'Job No,JOB NO,Job,เลขที่ใบสั่งผลิต,เลขที่ใบสั่งงาน,เลขที่ใบสั่ง,เลขที่งาน,เลขที่',
+  jobName: 'ชื่องาน,Job Name,รายการงาน,ชื่อสินค้า',
+  customer: 'ชื่อลูกค้า,ลูกค้า,Customer,ผู้สั่งงาน',
+  openDate: 'วันที่เปิดใบสั่ง,วันที่เปิดงาน,วันเปิดใบสั่ง,วันที่สั่ง,วันที่รับงาน,Order Date,วันที่',
+  dueDate: 'วันกำหนดส่ง,กำหนดส่งลูกค้า,กำหนดส่ง,วันที่ส่งงาน,วันส่งงาน,วันที่ส่ง,Due Date,Delivery Date',
+  qty: 'จำนวนพิมพ์,จำนวนผลิต,ยอดพิมพ์,จำนวนสั่ง,จำนวน,Qty,Quantity',
+  size: 'ขนาดสำเร็จ,ขนาดงาน,ขนาด,Size',
+  pages: 'จำนวนหน้า,Pages',
+  paper: 'กระดาษเนื้อใน,กระดาษปก,กระดาษ,Paper',
+  colors: 'จำนวนสี,สีพิมพ์,Colors',
+  paperBrands: 'Double A,SCG,IK,Idea,APP,Sun Paper,Hansol,Chenming,Green Read,Advance,Nippon,Oji'
+};
+
+/** รุ่นโมเดล Gemini เริ่มต้น (เปลี่ยนได้ในหน้าตั้งค่า AI) */
+var DEFAULT_AI_MODEL = 'gemini-2.5-flash';
+
+function createCore(store) {
+  var SESSION_DAYS = 7;
+
+  // ---------- helpers ----------
+  function nowIso() { return new Date().toISOString(); }
+  function num(v) {
+    if (v === null || v === undefined || v === '') return 0;
+    var n = Number(String(v).replace(/,/g, ''));
+    return isFinite(n) ? n : 0;
+  }
+  function str(v) { return v === null || v === undefined ? '' : String(v).trim(); }
+  function fail(msg) { throw new Error(msg); }
+  function byKey(list, key) { var m = {}; list.forEach(function (x) { m[x[key]] = x; }); return m; }
+  function pick(obj, cols) { var o = {}; cols.forEach(function (c) { o[c] = obj[c]; }); return o; }
+  function publicUser(u) {
+    return { username: u.username, displayName: u.displayName, dept: u.dept, role: u.role, status: u.status, createdAt: u.createdAt, approvedBy: u.approvedBy };
+  }
+  function hashPw(pw, salt) { return store.hash(salt + '|' + pw); }
+
+  function departments() {
+    var list = store.read('Departments').map(function (d) {
+      return {
+        code: str(d.code), name: str(d.name), order: num(d.order), kind: str(d.kind) || 'general',
+        subtypes: str(d.subtypes), unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords),
+        color: str(d.color) || '#64748b', active: str(d.active) !== 'FALSE' && d.active !== false,
+        division: str(d.division), headcount: num(d.headcount) || '', phase: deptPhaseKey(d)
+      };
+    });
+    list.sort(function (a, b) { return a.order - b.order; });
+    return list;
+  }
+
+  function settings() {
+    var s = {};
+    Object.keys(DEFAULT_PARSER).forEach(function (k) { s[k] = DEFAULT_PARSER[k]; });
+    store.read('Settings').forEach(function (r) { if (r.key) s[r.key] = str(r.value); });
+    return s;
+  }
+
+  function ensureSeed() {
+    if (store.read('Departments').length === 0) {
+      DEFAULT_DEPARTMENTS.forEach(function (d) {
+        var o = pick(d, SCHEMA.Departments); o.active = 'TRUE'; store.insert('Departments', o);
+      });
+      if (store.read('Machines').length === 0) replaceAll('Machines', defaultMachines());
+    }
+    migrateFactory();
+    if (store.read('Users').length === 0) {
+      var salt = store.uuid();
+      store.insert('Users', {
+        username: 'admin', passHash: hashPw('admin1234', salt), salt: salt, displayName: 'ผู้ดูแลระบบ (PPC)',
+        dept: 'PPC', role: 'admin', status: 'approved', createdAt: nowIso(), approvedBy: 'system'
+      });
+    }
+  }
+
+
+  function splitList(v) { return str(v).split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  /** ชื่อเครื่องที่ระบบรู้จัก (ค่าเริ่มต้นรุ่นเก่า + ค่าตามโรงงาน + ที่นำเข้าไว้) — ตัวที่ไม่อยู่ในนี้ถือว่าผู้ใช้เพิ่มเอง จะเก็บไว้ */
+  function knownSubtypes() {
+    var k = {};
+    Object.keys(OLD_DEFAULT_DEPARTMENTS).forEach(function (c) { splitList(OLD_DEFAULT_DEPARTMENTS[c].subtypes).forEach(function (x) { k[x] = 1; }); });
+    DEFAULT_MACHINES.forEach(function (m) { k[m[0]] = 1; });
+    store.read('Machines').forEach(function (m) { if (str(m.machine)) k[str(m.machine)] = 1; });
+    return k;
+  }
+  /** ตัวเลือกเครื่องของแผนก = เครื่องตามไฟล์โรงงาน (ชื่อใหม่) + ตัวที่ผู้ใช้เพิ่มเอง */
+  function mergeSubtypes(current, machinesOfDept, known) {
+    var out = machinesOfDept.slice();
+    splitList(current).forEach(function (x) { if (!known[x] && out.indexOf(x) < 0) out.push(x); });
+    return out.join(',');
+  }
+  /**
+   * อัปเกรดระบบที่ติดตั้งไว้ก่อน: เพิ่มแผนก/เครื่องจักรที่ยังไม่มี, เปลี่ยนชื่อเครื่องเป็นชื่อตามโรงงาน
+   * (ทำครั้งเดียวต่อรุ่น FACTORY_VERSION — ระบบที่เคยนำเข้าจากชีตแล้วจะไม่ถูกแทนด้วยค่ามาตรฐาน)
+   */
+  function migrateFactory() {
+    var ver = '';
+    store.read('Settings').forEach(function (r) { if (r.key === 'factoryVersion') ver = str(r.value); });
+    if (ver === FACTORY_VERSION) return;
+    var fromSheet = store.read('Settings').some(function (r) { return r.key === 'factorySheetId' && str(r.value); });
+    var known = knownSubtypes(), existing = byKey(store.read('Departments'), 'code');
+    var mByDept = {};
+    var mlist = fromSheet && store.read('Machines').length ? machines() : defaultMachines();
+    mlist.forEach(function (m) { if (m.dept === 'PUR' && isBlockMachine(m.machine)) m.dept = 'BLK'; });
+    mlist.forEach(function (m) { (mByDept[m.dept] = mByDept[m.dept] || []).push(m.machine); });
+    DEFAULT_DEPARTMENTS.forEach(function (d) {
+      var cur = existing[d.code];
+      if (!cur) { var o = pick(d, SCHEMA.Departments); o.subtypes = (mByDept[d.code] || []).join(','); o.active = 'TRUE'; store.insert('Departments', o); return; }
+      var old = OLD_DEFAULT_DEPARTMENTS[d.code] || {}, p = {};
+      ['name', 'keywords', 'unit'].forEach(function (k) {
+        if (old[k] === undefined || str(cur[k]) === str(d[k])) return;
+        if ([].concat(old[k]).some(function (v) { return str(cur[k]) === str(v); })) p[k] = d[k];
+      });
+      if (old.order !== undefined && num(cur.order) === old.order) p.order = d.order;
+      if (!str(cur.division) && d.division) p.division = d.division;
+      if (!str(cur.headcount) && d.headcount !== '') p.headcount = d.headcount;
+      var subs = mergeSubtypes(cur.subtypes, mByDept[d.code] || [], known);
+      if (subs !== str(cur.subtypes)) p.subtypes = subs;
+      if (Object.keys(p).length) store.update('Departments', 'code', d.code, p);
+    });
+    replaceAll('Machines', mlist.map(function (m) {
+      var o = {}; SCHEMA.Machines.forEach(function (k) { o[k] = m[k] === undefined ? '' : m[k]; }); o.active = 'TRUE'; return o;
+    }));
+    if (store.read('Settings').some(function (r) { return r.key === 'factoryVersion'; })) store.update('Settings', 'key', 'factoryVersion', { value: FACTORY_VERSION });
+    else store.insert('Settings', { key: 'factoryVersion', value: FACTORY_VERSION });
+  }
+
+  /** เขียนทับทั้งตาราง (ใช้ตอนนำเข้าข้อมูลจำนวนมาก) */
+  function replaceAll(table, rows) {
+    if (store.replaceAll) return store.replaceAll(table, rows);
+    var key = SCHEMA[table][0];
+    store.read(table).slice().forEach(function (r) { store.remove(table, key, r[key]); });
+    rows.forEach(function (r) { store.insert(table, r); });
+  }
+  function defaultMachines() {
+    return DEFAULT_MACHINES.map(function (m) {
+      var o = { active: 'TRUE' }; MACHINE_COLS.forEach(function (c, i) { o[c] = m[i]; }); return o;
+    });
+  }
+  function machines() {
+    return store.read('Machines').map(function (m) {
+      var o = {}; SCHEMA.Machines.forEach(function (c) { o[c] = m[c]; });
+      o.machine = str(o.machine); o.dept = str(o.dept); o.active = str(o.active) !== 'FALSE';
+      ['rate', 'setupHrs', 'minDays', 'minPeople', 'hrsPerDay', 'pmHrs'].forEach(function (c) { o[c] = str(o[c]) === '' ? '' : num(o[c]); });
+      return o;
+    }).filter(function (m) { return m.machine; });
+  }
+  function staffList() {
+    return store.read('Staff').map(function (r) {
+      var o = {}; SCHEMA.Staff.forEach(function (c) { o[c] = str(r[c]); });
+      o.active = o.active !== 'FALSE'; return o;
+    }).filter(function (r) { return r.empId || r.name; });
+  }
+  function staffCount() {
+    var c = {};
+    staffList().forEach(function (p) { if (p.active) c[p.dept] = (c[p.dept] || 0) + 1; });
+    return c;
+  }
+
+  function auth(token, opts) {
+    opts = opts || {};
+    if (!token) fail('กรุณาเข้าสู่ระบบ');
+    var sess = store.read('Sessions').filter(function (s) { return s.token === token; })[0];
+    if (!sess || new Date(sess.expiresAt).getTime() < Date.now()) fail('SESSION_EXPIRED');
+    var user = store.read('Users').filter(function (u) { return u.username === sess.username; })[0];
+    if (!user || user.status !== 'approved') fail('SESSION_EXPIRED');
+    if (opts.admin && user.role !== 'admin') fail('เฉพาะผู้ดูแลระบบ (PPC) เท่านั้น');
+    return user;
+  }
+
+  function canWorkDept(user, dept) { return user.role === 'admin' || user.dept === dept; }
+
+  /**
+   * รายการย่อยของขั้นตอน (เก็บเป็น JSON ในคอลัมน์ items) เช่น แผนกพิมพ์ = 1 รายการต่อ 1 ยก, เพลท = นับเป็นกรอบ
+   * { name, target (ยอดดีที่ต้องได้), allow (เผื่อเสีย), sheets (แผ่นพิมพ์), after (เผื่อหลัง), unit, info, good, waste, done }
+   */
+  function normItems(v) {
+    var list = v;
+    if (typeof v === 'string') { try { list = v ? JSON.parse(v) : []; } catch (e) { list = []; } }
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (it) { return it && str(it.name); }).map(function (it) {
+      var o = {
+        name: str(it.name).slice(0, 200), target: num(it.target), allow: num(it.allow), sheets: num(it.sheets), after: num(it.after),
+        unit: str(it.unit).slice(0, 20), info: str(it.info).slice(0, 500), good: num(it.good), waste: num(it.waste),
+        done: it.done === true || it.done === 'true'
+      };
+      // งานพิมพ์: สีหน้า/หลัง + ลักษณะการพิมพ์ · เพลท: จำนวนแผ่นเพลท (สีละ 1 แผ่น) + ชื่อสีของกรอบ
+      if (str(it.fb)) o.fb = str(it.fb).slice(0, 20);
+      if (str(it.style)) o.style = str(it.style).slice(0, 80);
+      if (num(it.plates)) o.plates = num(it.plates);
+      if (str(it.colors)) o.colors = str(it.colors).slice(0, 80);
+      return o;
+    });
+  }
+
+  function normStep(s) {
+    return {
+      items: normItems(s.items),
+      stepId: str(s.stepId), jobId: str(s.jobId), seq: num(s.seq), dept: str(s.dept), subtype: str(s.subtype),
+      detail: str(s.detail), unit: str(s.unit), targetQty: num(s.targetQty), targetSigs: num(s.targetSigs),
+      wasteAllow: num(s.wasteAllow), paperType: str(s.paperType), paperBrand: str(s.paperBrand),
+      paperSize: str(s.paperSize), reams: num(s.reams), status: str(s.status) || 'pending',
+      goodQty: num(s.goodQty), wasteQty: num(s.wasteQty), doneSigs: num(s.doneSigs), assignee: str(s.assignee),
+      startedAt: str(s.startedAt), finishedAt: str(s.finishedAt), updatedAt: str(s.updatedAt)
+    };
+  }
+  function normJob(j, withRaw) {
+    var o = {};
+    SCHEMA.Jobs.forEach(function (c) { o[c] = str(j[c]); });
+    o.qty = num(j.qty);
+    if (!withRaw) delete o.rawText;
+    return o;
+  }
+
+  /** แผนกที่ไม่ต้องรอ: ขั้นตอนถัดไปเริ่มได้เลยโดยไม่ต้องรอแผนกนี้เสร็จ (จัดซื้อ / สั่งกระดาษ) */
+  function noWaitDepts() {
+    var m = {};
+    departments().forEach(function (d) { if (d.kind === 'purchase') m[d.code] = true; });
+    return m;
+  }
+  /** คำนวณสถานะของแต่ละขั้นตอน: upcoming (รอขั้นก่อนหน้า) / ready / in_progress / done / skipped */
+  function annotate(steps, nw) {
+    nw = nw || noWaitDepts();
+    steps.sort(function (a, b) { return a.seq - b.seq; });
+    steps.forEach(function (s) {
+      var blockers = steps.filter(function (o) {
+        return o.seq < s.seq && o.status !== 'done' && o.status !== 'skipped' && !nw[o.dept];
+      });
+      s.waitingFor = blockers.map(function (o) { return o.dept; });
+      if (s.status === 'done' || s.status === 'skipped' || s.status === 'in_progress') s.stage = s.status;
+      else s.stage = blockers.length ? 'upcoming' : 'ready';
+    });
+    return steps;
+  }
+
+  function stepsByJob() {
+    var map = {};
+    store.read('Steps').forEach(function (r) {
+      var s = normStep(r);
+      (map[s.jobId] = map[s.jobId] || []).push(s);
+    });
+    var nw = noWaitDepts();
+    Object.keys(map).forEach(function (k) { annotate(map[k], nw); });
+    return map;
+  }
+
+  function addLog(user, step, action, good, waste, sigs, note, item) {
+    store.insert('Logs', {
+      logId: store.uuid(), stepId: step.stepId, jobId: step.jobId, dept: step.dept, username: user.username,
+      at: nowIso(), action: action, good: good || 0, waste: waste || 0, sigs: sigs || 0, note: note || '', item: item || ''
+    });
+  }
+
+  /** เติมขั้น "จัดส่ง" (DLV) เป็นลำดับสุดท้าย ถ้างานยังไม่มี */
+  function withDeliveryStep(steps, deptByCode) {
+    var dl = deptByCode.DLV;
+    if (!dl || !dl.active || !steps.length || steps.some(function (s) { return str(s.dept) === 'DLV'; })) return steps;
+    var max = steps.reduce(function (a, s, i) { return Math.max(a, num(s.seq) || i + 1); }, 0);
+    return steps.concat([{ seq: max + 1, dept: 'DLV', unit: dl.unit || 'งาน', detail: 'ส่งงานให้ลูกค้า' }]);
+  }
+  /** งานที่ยังเปิดอยู่แต่ไม่มีขั้นจัดส่ง */
+  function jobsWithoutDelivery() {
+    var steps = stepsByJob();
+    return store.read('Jobs').filter(function (j) {
+      return ['planning', 'active', 'hold'].indexOf(str(j.status)) >= 0 && (steps[j.jobId] || []).length && !(steps[j.jobId] || []).some(function (s) { return s.dept === 'DLV'; });
+    });
+  }
+  function refreshJobStatus(jobId) {
+    var job = store.read('Jobs').filter(function (j) { return j.jobId === jobId; })[0];
+    if (!job || job.status === 'cancelled' || job.status === 'hold' || job.status === 'planning') return;
+    var steps = store.read('Steps').filter(function (s) { return s.jobId === jobId; });
+    var allDone = steps.length > 0 && steps.every(function (s) { return s.status === 'done' || s.status === 'skipped'; });
+    var status = allDone ? 'completed' : 'active';
+    if (job.status !== status) store.update('Jobs', 'jobId', jobId, { status: status, updatedAt: nowIso() });
+  }
+
+  function getStepForUser(user, stepId) {
+    var r = store.read('Steps').filter(function (s) { return s.stepId === stepId; })[0];
+    if (!r) fail('ไม่พบขั้นตอนงานนี้');
+    var s = normStep(r);
+    if (!canWorkDept(user, s.dept)) fail('ขั้นตอนนี้ไม่ใช่ของแผนกคุณ');
+    var jb = store.read('Jobs').filter(function (j) { return j.jobId === s.jobId; })[0];
+    if (jb && jb.status === 'planning') fail('งานนี้ยังไม่ลงแผนผลิต — PPC ต้องกด "ลงแผน ส่งเข้าแผนก" ก่อน');
+    var all = stepsByJob()[s.jobId] || [];
+    return all.filter(function (x) { return x.stepId === stepId; })[0];
+  }
+
+  // ---------- API ----------
+  var api = {};
+
+  api._setup = function () { ensureSeed(); return 'ok'; };
+
+  api.register = function (data) {
+    ensureSeed();
+    var username = str(data && data.username).toLowerCase();
+    var password = str(data && data.password);
+    if (!/^[a-z0-9._-]{3,30}$/.test(username)) fail('ชื่อผู้ใช้ต้องเป็นภาษาอังกฤษ/ตัวเลข 3-30 ตัวอักษร');
+    if (password.length < 4) fail('รหัสผ่านต้องยาวอย่างน้อย 4 ตัวอักษร');
+    if (!str(data.displayName)) fail('กรุณากรอกชื่อที่แสดง');
+    var deptCodes = departments().map(function (d) { return d.code; });
+    if (deptCodes.indexOf(str(data.dept)) < 0) fail('กรุณาเลือกแผนก');
+    if (store.read('Users').some(function (u) { return String(u.username).toLowerCase() === username; })) fail('ชื่อผู้ใช้นี้ถูกใช้แล้ว');
+    var salt = store.uuid();
+    store.insert('Users', {
+      username: username, passHash: hashPw(password, salt), salt: salt, displayName: str(data.displayName),
+      dept: str(data.dept), role: 'user', status: 'pending', createdAt: nowIso(), approvedBy: ''
+    });
+    return { ok: true, message: 'ลงทะเบียนแล้ว รอผู้ดูแลระบบอนุมัติก่อนเข้าใช้งาน' };
+  };
+
+  /** dept (ไม่บังคับ) = แผนกที่เลือกในหน้าเข้าสู่ระบบ — บัญชีพนักงานต้องอยู่แผนกนั้น (admin เข้าได้ทุกแผนก) */
+  api.login = function (username, password, dept) {
+    ensureSeed();
+    username = str(username).toLowerCase();
+    var u = store.read('Users').filter(function (x) { return String(x.username).toLowerCase() === username; })[0];
+    if (!u || u.passHash !== hashPw(str(password), u.salt)) fail('ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง');
+    if (u.status === 'pending') fail('บัญชีของคุณรอการอนุมัติจากผู้ดูแลระบบ');
+    if (u.status !== 'approved') fail('บัญชีของคุณถูกระงับ กรุณาติดต่อผู้ดูแลระบบ');
+    if (str(dept) && u.role !== 'admin' && str(dept) !== str(u.dept)) {
+      var dm = byKey(departments(), 'code');
+      fail('บัญชีนี้อยู่แผนก ' + ((dm[u.dept] && dm[u.dept].name) || u.dept) + ' — กรุณาเลือกแผนกให้ถูกต้อง');
+    }
+    // ล้าง session หมดอายุ
+    store.read('Sessions').filter(function (s) { return new Date(s.expiresAt).getTime() < Date.now(); })
+      .forEach(function (s) { store.remove('Sessions', 'token', s.token); });
+    var token = store.uuid() + store.uuid();
+    store.insert('Sessions', { token: token, username: u.username, expiresAt: new Date(Date.now() + SESSION_DAYS * 864e5).toISOString() });
+    return { token: token, user: publicUser(u), defaultPassword: u.username === 'admin' && str(password) === 'admin1234' };
+  };
+
+  api.logout = function (token) { store.remove('Sessions', 'token', token); return true; };
+
+  api.registerInfo = function () {
+    ensureSeed();
+    return { departments: departments().filter(function (d) { return d.active; }).map(function (d) {
+      return { code: d.code, name: d.name, color: d.color, division: d.division, kind: d.kind, order: d.order, phase: d.phase };
+    }) };
+  };
+
+  api.bootstrap = function (token) {
+    var u = auth(token);
+    ensureSeed();
+    var ai = aiConfig();
+    var planning = u.role === 'admin' ? store.read('Jobs').filter(function (j) { return j.status === 'planning'; }).length : 0;
+    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount(), appVersion: APP_VERSION };
+  };
+
+  api.changePassword = function (token, oldPw, newPw) {
+    var u = auth(token);
+    if (u.passHash !== hashPw(str(oldPw), u.salt)) fail('รหัสผ่านเดิมไม่ถูกต้อง');
+    if (str(newPw).length < 4) fail('รหัสผ่านใหม่ต้องยาวอย่างน้อย 4 ตัวอักษร');
+    var salt = store.uuid();
+    store.update('Users', 'username', u.username, { salt: salt, passHash: hashPw(str(newPw), salt) });
+    return true;
+  };
+
+  // ----- ผู้ใช้ (admin) -----
+  api.listUsers = function (token) {
+    auth(token, { admin: true });
+    return store.read('Users').map(publicUser);
+  };
+
+  api.updateUser = function (token, username, patch) {
+    var admin = auth(token, { admin: true });
+    var u = store.read('Users').filter(function (x) { return x.username === username; })[0];
+    if (!u) fail('ไม่พบผู้ใช้');
+    var p = {};
+    if (patch.status) {
+      if (['approved', 'pending', 'rejected'].indexOf(patch.status) < 0) fail('สถานะไม่ถูกต้อง');
+      if (username === admin.username && patch.status !== 'approved') fail('ไม่สามารถระงับบัญชีตัวเองได้');
+      p.status = patch.status; p.approvedBy = admin.username;
+    }
+    if (patch.role) {
+      if (username === admin.username && patch.role !== 'admin') fail('ไม่สามารถลดสิทธิ์ตัวเองได้');
+      p.role = patch.role === 'admin' ? 'admin' : 'user';
+    }
+    if (patch.dept) p.dept = patch.dept;
+    if (patch.displayName) p.displayName = patch.displayName;
+    if (patch.resetPassword) {
+      var salt = store.uuid(); p.salt = salt; p.passHash = hashPw(str(patch.resetPassword), salt);
+    }
+    store.update('Users', 'username', username, p);
+    if (p.status && p.status !== 'approved') {
+      store.read('Sessions').filter(function (s) { return s.username === username; })
+        .forEach(function (s) { store.remove('Sessions', 'token', s.token); });
+    }
+    return true;
+  };
+
+  api.deleteUser = function (token, username) {
+    var admin = auth(token, { admin: true });
+    if (username === admin.username) fail('ไม่สามารถลบบัญชีตัวเองได้');
+    store.remove('Users', 'username', username);
+    store.read('Sessions').filter(function (s) { return s.username === username; })
+      .forEach(function (s) { store.remove('Sessions', 'token', s.token); });
+    return true;
+  };
+
+  // ----- แผนก & ตั้งค่า (admin) -----
+  api.saveDepartments = function (token, list) {
+    auth(token, { admin: true });
+    var seen = {};
+    list.forEach(function (d) {
+      d.code = str(d.code).toUpperCase();
+      if (!/^[A-Z0-9_]{2,10}$/.test(d.code)) fail('รหัสแผนกต้องเป็น A-Z/0-9 2-10 ตัว: ' + d.code);
+      if (seen[d.code]) fail('รหัสแผนกซ้ำ: ' + d.code);
+      if (!str(d.name)) fail('กรุณาตั้งชื่อแผนก ' + d.code);
+      seen[d.code] = true;
+    });
+    var existing = byKey(store.read('Departments'), 'code');
+    list.forEach(function (d) {
+      var row = {
+        code: d.code, name: str(d.name), order: num(d.order), kind: str(d.kind) || 'general', subtypes: str(d.subtypes),
+        unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords), color: str(d.color) || '#64748b',
+        active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || '',
+        phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
+      };
+      if (existing[d.code]) store.update('Departments', 'code', d.code, row); else store.insert('Departments', row);
+    });
+    // แผนกที่ถูกลบออกจากรายการ -> ปิดการใช้งาน (ไม่ลบเพื่อเก็บประวัติ)
+    Object.keys(existing).forEach(function (c) {
+      if (!seen[c]) store.update('Departments', 'code', c, { active: 'FALSE' });
+    });
+    return departments();
+  };
+
+
+  // ----- เครื่องจักร & พนักงาน (นำเข้าจากชีตแผนผลิต) -----
+  function factoryInfo() {
+    var st = settings();
+    return {
+      machines: machines(), staff: staffList(), departments: departments(),
+      source: st.factorySheetId || '', importedAt: st.factoryImportedAt || '', importNote: st.factoryImportNote || ''
+    };
+  }
+  function setSetting(k, v) {
+    if (store.read('Settings').some(function (r) { return r.key === k; })) store.update('Settings', 'key', k, { value: v });
+    else store.insert('Settings', { key: k, value: v });
+  }
+  /** แปลงชื่อแผนกในชีตแผนผลิต -> รหัสแผนก (สร้างแผนกใหม่ถ้ายังไม่มี) */
+  function deptResolver() {
+    var list = store.read('Departments'), created = [];
+    function find(name, forMachine) {
+      name = str(name).replace(/\s+/g, ' ');
+      if (!name) return '';
+      if (forMachine && name === 'PPC') return isBlockMachine(forMachine) ? 'BLK' : 'PUR';
+      if (FACTORY_DEPT_ALIASES[name]) return FACTORY_DEPT_ALIASES[name];
+      var hit = list.filter(function (d) { return str(d.name) === name || str(d.code).toUpperCase() === name.toUpperCase(); })[0] ||
+        list.filter(function (d) { return str(d.name).indexOf(name) >= 0; })[0];
+      if (hit) return str(hit.code);
+      var codes = byKey(list, 'code'), i = 1, code;
+      do { code = 'D' + ('0' + i).slice(-2); i++; } while (codes[code]);
+      var row = { code: code, name: name, order: 50 + list.length, kind: 'general', subtypes: '', unit: 'ชิ้น', sigLabel: '', keywords: name, color: '#64748b', active: 'TRUE' };
+      store.insert('Departments', row); list.push(row); created.push(name);
+      return code;
+    }
+    return { find: find, created: created };
+  }
+  /**
+   * ใช้ข้อมูลเครื่องจักร/คน กับตาราง Departments, Machines, Staff
+   * data: { machines:[{machine,dept,...}], staff:[...]|null, headcount:{code:n}|null, division:{code:ฝ่าย}, names:{code:ชื่อในชีต} }
+   */
+  function applyFactory(data) {
+    var defs = byKey(DEFAULT_DEPARTMENTS, 'code');
+    var existing = byKey(store.read('Departments'), 'code');
+    var used = {};
+    data.machines.forEach(function (m) { used[m.dept] = 1; });
+    (data.staff || []).forEach(function (p) { used[p.dept] = 1; });
+    Object.keys(data.headcount || {}).forEach(function (c) { used[c] = 1; });
+    Object.keys(used).forEach(function (c) {
+      if (!c || existing[c]) return;
+      var d = defs[c] || { code: c, name: (data.names || {})[c] || c, order: 50, kind: 'general', unit: 'ชิ้น', color: '#64748b' };
+      var o = pick(d, SCHEMA.Departments); o.active = 'TRUE'; store.insert('Departments', o); existing[c] = o;
+    });
+    // เครื่องจักรของแต่ละแผนก = ตัวเลือก "เครื่อง/ประเภทงาน" ของแผนกนั้น
+    var subs = {}, known = knownSubtypes();
+    data.machines.forEach(function (m) { (subs[m.dept] = subs[m.dept] || []).push(m.machine); });
+    Object.keys(existing).forEach(function (c) {
+      var p = {};
+      var ns = mergeSubtypes(existing[c].subtypes, subs[c] || [], known);
+      if (ns !== str(existing[c].subtypes)) p.subtypes = ns;
+      if (data.headcount && data.headcount[c] !== undefined) p.headcount = data.headcount[c];
+      if (data.division && data.division[c]) p.division = data.division[c];
+      if (data.names && data.names[c] && c !== 'PPC' && c !== 'PUR' && c !== 'BLK') p.name = data.names[c] === 'คุณภาพ' ? 'คุณภาพ (QC)' : data.names[c];
+      if (str(existing[c].active) === 'FALSE' && (subs[c] || (data.headcount && data.headcount[c]))) p.active = 'TRUE';
+      if (Object.keys(p).length) store.update('Departments', 'code', c, p);
+    });
+    replaceAll('Machines', data.machines.map(function (m) {
+      var o = {}; SCHEMA.Machines.forEach(function (k) { o[k] = m[k] === undefined || m[k] === null ? '' : m[k]; }); o.active = 'TRUE'; return o;
+    }));
+    var st = { added: 0, updated: 0, left: 0 };
+    if (data.staff) {
+      var old = byKey(staffList(), 'empId'), seen = {}, now = nowIso(), rows = [];
+      data.staff.forEach(function (p) {
+        if (seen[p.empId]) return; seen[p.empId] = 1;
+        if (old[p.empId]) st.updated++; else st.added++;
+        rows.push({ empId: p.empId, name: p.name, dept: p.dept, group: p.group || '', division: p.division || '', shift: p.shift || '', active: 'TRUE', updatedAt: now });
+      });
+      Object.keys(old).forEach(function (id) {
+        if (seen[id]) return;
+        var o = old[id]; if (o.active) st.left++;
+        rows.push({ empId: o.empId, name: o.name, dept: o.dept, group: o.group, division: o.division, shift: o.shift, active: 'FALSE', updatedAt: o.active ? now : o.updatedAt });
+      });
+      replaceAll('Staff', rows);
+    }
+    return st;
+  }
+
+  api.factory = function (token) { auth(token, { admin: true }); ensureSeed(); return factoryInfo(); };
+
+  /** ใช้ข้อมูลเครื่องจักรมาตรฐานของโรงงาน (ไม่ต้องเชื่อมชีต) — สำหรับระบบที่ติดตั้งไว้ก่อนแล้ว */
+  api.applyFactoryDefaults = function (token) {
+    auth(token, { admin: true });
+    var hc = {}, dv = {};
+    DEFAULT_DEPARTMENTS.forEach(function (d) { if (d.headcount !== '') hc[d.code] = d.headcount; if (d.division) dv[d.code] = d.division; });
+    applyFactory({ machines: defaultMachines(), staff: null, headcount: hc, division: dv });
+    setSetting('factoryImportedAt', nowIso()); setSetting('factoryImportNote', 'ข้อมูลมาตรฐาน (ในระบบ)');
+    return factoryInfo();
+  };
+
+  function J2(a, b) { return [str(a), str(b)].filter(Boolean).join(' · '); }
+  function fmtRateTxt(p) { return str(p.rate).replace(/\.$/, '') + ' ' + str(p.unit) + (p.method === 'หน่วย/ชม.' ? '/ชม.' : ' (' + str(p.method) + ')'); }
+  /** แปลงตาราง 2 มิติจากชีต -> หาแถวหัวตาราง แล้วคืนฟังก์ชันอ่านค่าตามชื่อคอลัมน์ */
+  function sheetTable(values, must) {
+    values = values || [];
+    function head(v) { return str(v).split('\n')[0].replace(/[▼]/g, '').trim(); }
+    for (var i = 0; i < Math.min(values.length, 15); i++) {
+      var h = (values[i] || []).map(head);
+      if (must.every(function (m) { return h.indexOf(m) >= 0; })) {
+        var col = function (name) {
+          var k = h.indexOf(name); if (k < 0) h.forEach(function (x, j) { if (k < 0 && x.indexOf(name) === 0) k = j; }); return k;
+        };
+        return { rows: values.slice(i + 1), get: function (r, name) { var k = col(name); return k < 0 ? '' : str(r[k]); } };
+      }
+    }
+    return null;
+  }
+
+  /** อ่านข้อมูลจากชีตแผนผลิต (แท็บ ตั้งค่าเครื่อง / กระบวนการผลิต / กำลังคน / เช็คชื่อรายวัน) */
+  api.importFactory = function (token, src) {
+    auth(token, { admin: true });
+    if (!store.readExternal) fail('โหมดทดลองนำเข้าจาก Google Sheets ไม่ได้ — ใช้ปุ่ม "ใช้ข้อมูลเครื่องจักรมาตรฐาน" แทน');
+    var m = str(src).match(/\/d\/([a-zA-Z0-9_-]{20,})/), id = m ? m[1] : str(src || settings().factorySheetId);
+    if (!/^[a-zA-Z0-9_-]{20,}$/.test(id)) fail('ลิงก์ Google Sheets ไม่ถูกต้อง');
+    var read = function (tab) { try { return store.readExternal(id, tab); } catch (e) { fail('เปิดชีตไม่ได้ (' + e.message + ') — บัญชีที่ติดตั้งระบบต้องมีสิทธิ์ดูชีตนี้'); } };
+    var res = deptResolver(), names = {}, division = {}, headcount = {}, warn = [];
+    // 1) เครื่องจักร
+    var setT = sheetTable(read('ตั้งค่าเครื่อง'), ['ขั้นตอน / เครื่อง', 'แผนก']);
+    var procT = sheetTable(read('กระบวนการผลิต'), ['รหัส', 'แผนก', 'ขั้นตอน / เครื่อง']);
+    if (!setT && !procT) fail('ไม่พบแท็บ "ตั้งค่าเครื่อง" หรือ "กระบวนการผลิต" ในชีตนี้');
+    var proc = {};
+    if (procT) procT.rows.forEach(function (r) {
+      var name = procT.get(r, 'ขั้นตอน / เครื่อง'); if (!name) return;
+      proc[name] = { pcode: procT.get(r, 'รหัส'), dept: procT.get(r, 'แผนก'), unit: procT.get(r, 'หน่วยนับ'), method: procT.get(r, 'วิธีคำนวณ'),
+        rate: procT.get(r, 'ค่ามาตรฐาน'), setupHrs: procT.get(r, 'เวลาตั้งเครื่อง'), minDays: procT.get(r, 'ระยะเวลาต่ำสุด'),
+        minPeople: procT.get(r, 'คนขั้นต่ำ'), note: procT.get(r, 'หมายเหตุ') };
+    });
+    var list = [], seenM = {};
+    function n(v) { return str(v) === '' ? '' : num(v); }
+    function addM(name, deptName, extra) {
+      if (!name || seenM[name]) return; seenM[name] = 1;
+      var p = proc[name] || {}, code = res.find(deptName || p.dept, name);
+      if (!code) return;
+      list.push({ machine: name, dept: code, pcode: p.pcode || '', unit: p.unit || '', method: p.method || '', rate: n(p.rate), setupHrs: n(p.setupHrs),
+        minDays: n(p.minDays), minPeople: n(p.minPeople), hrsPerDay: n(extra.hrs), pmHrs: n(extra.pm), substitutes: extra.sub || '', note: p.note || '' });
+    }
+    if (setT) setT.rows.forEach(function (r) {
+      addM(setT.get(r, 'ขั้นตอน / เครื่อง'), setT.get(r, 'แผนก'), { hrs: setT.get(r, 'กำลัง ชม./วัน ปกติ'), pm: setT.get(r, 'ชม. PM'), sub: setT.get(r, 'เครื่องทดแทน') });
+    });
+    // ขั้นตอนที่มีในแท็บกระบวนการผลิตแต่ไม่อยู่ในตั้งค่าเครื่อง (เช่น งานย่อย "ทำมือ: ...") -> เพิ่มเข้าไปด้วย
+    // ส่วนอัตราพิเศษ "(ไม่ใช่ขั้นตอนแยก)" เช่น เย็บกี่ (10 ยกขึ้นไป) -> ต่อท้ายหมายเหตุของเครื่องหลัก
+    Object.keys(proc).forEach(function (k) {
+      if (seenM[k]) return;
+      var pr = proc[k];
+      if (/ไม่ใช่ขั้นตอนแยก/.test(pr.note)) {
+        var base = k.replace(/\s*\(.*\)\s*$/, '');
+        var parent = list.filter(function (m) { return m.machine === base; })[0];
+        if (parent) parent.note = J2(parent.note, k + ' ' + (pr.rate ? fmtRateTxt(pr) : ''));
+        return;
+      }
+      addM(k, pr.dept, {});
+    });
+    // 2) กำลังคนตามแผน
+    var hcT = sheetTable(read('กำลังคน'), ['แผนก', 'คนในแผนก']), lastDiv = '';
+    if (hcT) hcT.rows.forEach(function (r) {
+      var dn = hcT.get(r, 'แผนก'), dv = hcT.get(r, 'ฝ่าย') || lastDiv; lastDiv = dv;
+      if (!dn || /รวม/.test(dn)) return;
+      var code = res.find(dn); if (!code) return;
+      names[code] = dn; headcount[code] = (headcount[code] || 0) + num(hcT.get(r, 'คนในแผนก')); if (dv) division[code] = dv;
+    });
+    // 3) รายชื่อพนักงาน
+    var stT = sheetTable(read('เช็คชื่อรายวัน'), ['รหัส', 'ชื่อ - นามสกุล', 'แผนก']), staff = null;
+    if (stT) {
+      staff = [];
+      stT.rows.forEach(function (r) {
+        var nm = stT.get(r, 'ชื่อ - นามสกุล'), dn = stT.get(r, 'แผนก'); if (!nm || !dn) return;
+        var code = res.find(dn); names[code] = names[code] || dn;
+        var dv = stT.get(r, 'ฝ่าย'); if (dv && !division[code]) division[code] = dv;
+        staff.push({ empId: stT.get(r, 'รหัส') || 'N:' + nm, name: nm, dept: code, group: stT.get(r, 'กลุ่มย่อย'), division: dv, shift: stT.get(r, 'กะ') });
+      });
+    } else warn.push('ไม่พบแท็บ "เช็คชื่อรายวัน" — ไม่ได้อัปเดตรายชื่อพนักงาน');
+    var st = applyFactory({ machines: list, staff: staff, headcount: hcT ? headcount : null, division: division, names: names });
+    var note = 'เครื่องจักร ' + list.length + ' รายการ' + (staff ? ' · พนักงาน ' + staff.length + ' คน (ใหม่ ' + st.added + ', ออก ' + st.left + ')' : '') +
+      (res.created.length ? ' · สร้างแผนกใหม่: ' + res.created.join(', ') : '') + (warn.length ? ' · ' + warn.join(' · ') : '');
+    setSetting('factorySheetId', id); setSetting('factoryImportedAt', nowIso()); setSetting('factoryImportNote', note);
+    var out = factoryInfo(); out.message = note; return out;
+  };
+
+  /* ===================== นำเข้างาน + ขั้นตอนผลิตจากชีตแผนผลิต (แท็บ งานผลิต + วางขั้นตอนผลิต) ===================== */
+  // ลำดับขั้นของเครื่อง/ขั้นตอนในแผนผลิต (เลขเดียวกัน = ทำพร้อมกันได้)
+  var PLAN_STAGES = [
+    [/^Proof|สั่งกระดาษ/i, 1], [/ตรวจเพลท|Block/i, 2], [/ออกเพลท|ตัดกระดาษเข้าเครื่อง/, 3], [/^พิมพ์|ออนดีมานด์|ondemand/i, 4],
+    [/^เคลือบ/, 5], [/UV|ฟอยล์/i, 6], [/ตัดก่อนพับ|นับงานก่อนตัด/, 7], [/ตัดปลิว/, 8], [/พับ/, 9], [/ก่อนเข้าเล่ม|เก็บเล่ม/, 10],
+    [/เย็บกี่|ไสกาว|เย็บมุงหลังคา/, 11], [/ตัด 3 ด้าน/, 12], [/ปกแข็ง|จั่วปัง|หุ้มฐาน|เจาะรู/, 13], [/ปั๊มนูน|ไดคัท manual|Auto ไดคัท/i, 14],
+    [/แกะ/, 15], [/ปะกาว/, 16], [/^ทำมือ/, 17], [/^QC/i, 18], [/ชริ้งค์|แพ็ค/, 19]
+  ];
+  function planStage(name) { for (var i = 0; i < PLAN_STAGES.length; i++) if (PLAN_STAGES[i][0].test(name)) return PLAN_STAGES[i][1]; return 17; }
+  /** 24/11/2026 หรือ 24/11/2569 -> 2026-11-24 */
+  function dmyIso(v) {
+    var m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(str(v)); if (!m) return /^\d{4}-\d\d-\d\d/.test(str(v)) ? str(v).slice(0, 10) : '';
+    var y = Number(m[3]); if (y > 2400) y -= 543;
+    return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  }
+  var PLAN_JOB_STATUS = { 'อนุมัติแล้ว — รอเข้าผลิต': 'open', 'กำลังผลิต': 'open', 'ผลิตเสร็จ — รอส่ง': 'produced', 'พักงาน': 'hold',
+    'ส่งครบแล้ว': 'completed', 'ปิดแล้ว': 'completed', 'ยกเลิก': 'cancelled' };
+  function planJobState(s) { s = str(s); for (var k in PLAN_JOB_STATUS) if (s.indexOf(k) >= 0) return PLAN_JOB_STATUS[k]; return ''; }
+
+  /**
+   * แปลงตารางจากชีตแผนผลิตเป็นงาน + ขั้นตอน (ไม่เขียนลงฐานข้อมูล)
+   * jobsVals = แท็บ "งานผลิต", planVals = แท็บ "วางขั้นตอนผลิต" (ค่าตามที่แสดงในชีต แถว 1 = ชื่อขั้นตอน, แถว 2 = หัวคอลัมน์)
+   */
+  function planToJobs(jobsVals, planVals) {
+    var jt = sheetTable(jobsVals, ['ชื่องาน', 'ลูกค้า', 'กำหนดส่ง', 'สถานะ']);
+    if (!jt) fail('ไม่พบแท็บ "งานผลิต" (ต้องมีคอลัมน์ ชื่องาน / ลูกค้า / กำหนดส่ง / สถานะ)');
+    var depts = byKey(departments(), 'code'), mach = byKey(store.read('Machines'), 'machine'), res = deptResolver();
+    var jobs = {}, order = [];
+    jt.rows.forEach(function (r) {
+      var no = str(r[0]); if (!no || /^คำอธิบาย/.test(no)) return;
+      var state = planJobState(jt.get(r, 'สถานะ')); if (!state) return;
+      jobs[no] = { jobNo: no, jobName: jt.get(r, 'ชื่องาน'), customer: jt.get(r, 'ลูกค้า'), qty: num(jt.get(r, 'ยอดผลิต')), openDate: dmyIso(jt.get(r, 'วันออกใบสั่ง')),
+        dueDate: dmyIso(jt.get(r, 'กำหนดส่ง')), state: state, quote: jt.get(r, 'หมายเลขใบเสนอราคา'), sales: jt.get(r, 'เซลล์'), urgent: !!jt.get(r, 'ด่วน'),
+        ncr: jt.get(r, 'NCR'), parts: [] };
+      order.push(no);
+    });
+    // แผนขั้นตอน: แถว 1 = ชื่อเครื่อง/ขั้นตอน (เซลล์แรกของกลุ่ม), แถว 2 = หัวคอลัมน์
+    planVals = planVals || [];
+    var hi = -1;
+    for (var i = 0; i < Math.min(planVals.length, 10); i++) if ((planVals[i] || []).map(str).indexOf('เลขที่งาน') >= 0) { hi = i; break; }
+    if (hi < 1) fail('ไม่พบแท็บ "วางขั้นตอนผลิต" หรือรูปแบบหัวตารางไม่ตรง');
+    var h1 = planVals[hi - 1].map(str), h2 = planVals[hi].map(function (v) { return str(v).replace(/[▼]/g, '').trim(); });
+    var W = h2.length, groups = [], first = h2.indexOf('ชนิดกระดาษ');
+    for (var c = Math.max(first + 1, 1); c < W; c++) if (h1[c] && planStage(h1[c]) && h1[c] !== 'กระดาษ') groups.push({ name: h1[c], start: c });
+    groups.forEach(function (g, k) { g.end = k + 1 < groups.length ? groups[k + 1].start : W; });
+    function col(name) { return h2.indexOf(name); }
+    var C = { no: col('เลขที่งาน'), part: col('ชิ้นส่วน'), paper: col('ชนิดกระดาษ'), gram: col('แกรม'), rel: col('ปล่อยเข้าแผน ✓'), cond: col('เงื่อนไข / ลำดับ / ดูสี') };
+    planVals.slice(hi + 1).forEach(function (r) {
+      var no = str(r[C.no]); if (!no || !jobs[no]) return;
+      var g = function (c) { return c >= 0 ? str(r[c]) : ''; };
+      var part = { name: g(C.part) || 'ชิ้นงาน', paper: [g(C.paper), g(C.gram) ? g(C.gram) + ' แกรม' : ''].filter(Boolean).join(' · '), released: g(C.rel) === '✓', cond: g(C.cond), uses: [] };
+      groups.forEach(function (gr) {
+        var f = {};
+        for (var c = gr.start; c < gr.end; c++) if (h2[c] && f[h2[c]] === undefined) f[h2[c]] = str(r[c]);
+        var tick = ['ใช้ ✓', 'ไดคัท ✓', 'ปั๊มนูน ✓'].some(function (k) { return f[k] === '✓'; });
+        var target = num(f['ยอดเป้าหมาย']);
+        var used = target > 0 || tick || (f['ยอดเป้าหมาย'] === undefined && num(f['วัน']) > 0);
+        if (!used) return;
+        var amt = Object.keys(f).filter(function (k) { return /^จำนวน/.test(k) && !/วัน|คน/.test(k); }).map(function (k) { return num(f[k]); }).filter(Boolean)[0];
+        part.uses.push({ group: gr.name, target: target || amt || 0, date: f['วันที่ทำ'] || '', f: f });
+      });
+      jobs[no].parts.push(part);
+    });
+    // รวมเป็นขั้นตอน: 1 ขั้น ต่อ 1 เครื่อง/ขั้นตอน ต่อ 1 งาน (รายการย่อย = ชิ้นส่วน)
+    return order.map(function (no) {
+      var j = jobs[no], byGroup = {}, gorder = [];
+      var names = {}; j.parts.forEach(function (p) { names[p.name] = (names[p.name] || 0) + 1; });
+      var seen = {}; j.parts.forEach(function (p) { if (names[p.name] > 1) { seen[p.name] = (seen[p.name] || 0) + 1; p.label = p.name + ' (' + seen[p.name] + ')'; } else p.label = p.name; });
+      j.parts.forEach(function (p) {
+        p.uses.forEach(function (u) { if (!byGroup[u.group]) { byGroup[u.group] = []; gorder.push(u.group); } byGroup[u.group].push({ part: p, use: u }); });
+      });
+      var stages = gorder.map(planStage).filter(function (s, i, a) { return a.indexOf(s) === i; }).sort(function (a, b) { return a - b; });
+      var steps = gorder.map(function (gname) {
+        var m = mach[gname] || {}, code = str(m.dept) || res.find('', gname) || 'OTH';
+        if (!depts[code]) code = 'OTH';
+        var d = depts[code] || {}, list = byGroup[gname], kind = d.kind;
+        var isPrint = code === 'PRN' || code === 'ODM', isPlate = code === 'PLT', dayType = list.every(function (x) { return x.use.f['ยอดเป้าหมาย'] === undefined; });
+        var unit = code === 'PCK' && /แพ็ค/.test(gname) ? (list[0].use.f['หน่วย'] || 'ชิ้น') : isPrint ? 'แผ่น' : isPlate ? (/ตรวจ/.test(gname) ? 'กรอบ' : 'แผ่น') : dayType ? 'งาน' : str(m.unit) && !/ตามงานย่อย/.test(m.unit) ? str(m.unit) : d.unit || 'ชิ้น';
+        var sigsTotal = 0, dates = [];
+        var items = list.map(function (x) {
+          var f = x.use.f, sigs = Math.max(1, num(f['ยกรวม']) || num(f['จำนวนยก'])), info = [];
+          var target = x.use.target || (dayType ? 1 : code === 'PCK' || code === 'QC' ? j.qty : 0);
+          var it = { name: x.part.label, target: target, unit: unit };
+          if (code === 'PCK' && f['หน่วย']) it.unit = f['หน่วย'];
+          if (isPrint || kind === 'fold') {
+            sigsTotal += sigs;
+            if (sigs > 1) it.name = 'ยก 1-' + sigs + ' · ' + x.part.label;
+            if (f['สีพิมพ์']) { it.fb = f['สีพิมพ์']; info.push('สี ' + f['สีพิมพ์']); }
+            if (f['หน้าพิมพ์']) { it.style = f['หน้าพิมพ์']; info.push(f['หน้าพิมพ์']); }
+            if (f['ประเภทพับ']) info.push(f['ประเภทพับ']);
+            if (num(f['กรอบ'])) info.push('กรอบ ' + num(f['กรอบ']));
+            if (num(f['ชิ้นเพลท'])) { it.plates = num(f['ชิ้นเพลท']); info.push('เพลท ' + num(f['ชิ้นเพลท']) + ' ชิ้น'); }
+          }
+          if (code === 'PUR' || code === 'CUT' && /เข้าเครื่อง/.test(gname)) { if (x.part.paper) info.push(x.part.paper); }
+          if (code === 'PUR') {
+            var cutUse = x.part.uses.filter(function (u) { return /ตัดกระดาษเข้าเครื่อง/.test(u.group); })[0];
+            it.target = cutUse ? num(cutUse.f['จำนวนรีม']) || cutUse.target : 0; it.unit = 'รีม';
+          }
+          if (code === 'HND' && /^ทำมือ$/.test(gname)) {
+            var subs = Object.keys(f).filter(function (k) { return / ✓$/.test(k) && f[k] === '✓'; }).map(function (k) { return k.replace(/ ✓$/, ''); });
+            if (subs.length) info.push(subs.join(', '));
+          }
+          if (x.use.date) { info.push('แผน ' + x.use.date); dates.push(dmyIso(x.use.date)); }
+          it.info = info.join(' · ');
+          return it;
+        });
+        var purPaper = code === 'PUR' ? list.map(function (x) { return x.part.paper; }).filter(Boolean) : [];
+        dates.sort();
+        return {
+          seq: stages.indexOf(planStage(gname)) + 1, dept: code, subtype: gname,
+          detail: 'จากแผนผลิต' + (list.length > 1 ? ' · ' + list.length + ' ชิ้นส่วน' : '') + (dates[0] ? ' · เริ่มตามแผน ' + dates[0] : ''),
+          unit: code === 'PUR' ? 'รีม' : unit, items: items, targetQty: items.reduce(function (a, it) { return a + num(it.target); }, 0),
+          targetSigs: isPrint || kind === 'fold' ? sigsTotal : 0, paperType: purPaper.join(' / '), reams: code === 'PUR' ? items.reduce(function (a, it) { return a + num(it.target); }, 0) : 0
+        };
+      }).sort(function (a, b) { return a.seq - b.seq; });
+      if (steps.length || j.state === 'produced') steps = steps.length ? withDeliveryStep(steps, depts) : [{ seq: 1, dept: 'DLV', unit: (depts.DLV || {}).unit || 'งาน', detail: 'ส่งงานให้ลูกค้า' }];
+      steps.forEach(function (s) { if (s.dept === 'DLV') { s.targetQty = j.qty; s.items = [{ name: 'ส่งลูกค้า', target: j.qty, unit: 'ชิ้น', info: j.dueDate ? 'กำหนดส่ง ' + j.dueDate : '' }]; } });
+      var papers = j.parts.filter(function (p) { return p.paper; }).map(function (p) { return (j.parts.length > 1 ? p.label + ': ' : '') + p.paper; });
+      var fbs = [];
+      steps.forEach(function (s) { (s.items || []).forEach(function (it) { if (it.fb && fbs.indexOf(it.fb) < 0) fbs.push(it.fb); }); });
+      var conds = j.parts.map(function (p) { return p.cond; }).filter(Boolean);
+      return {
+        job: { jobNo: j.jobNo, jobName: j.jobName, customer: j.customer, openDate: j.openDate, dueDate: j.dueDate, qty: j.qty, unit: 'ชิ้น',
+          paper: papers.filter(function (p, i, a) { return a.indexOf(p) === i; }).join(' / '), colors: fbs.join(', '), priority: j.urgent ? 1 : 0,
+          note: ['นำเข้าจากชีตแผนผลิต', j.quote ? 'ใบเสนอราคา ' + j.quote : '', j.sales ? 'เซลล์: ' + j.sales : '', j.ncr ? 'NCR: ' + j.ncr : ''].concat(conds).filter(Boolean).join('\n') },
+        state: j.state, released: j.parts.some(function (p) { return p.released; }), steps: steps
+      };
+    });
+  }
+
+  /**
+   * นำเข้า/อัปเดตงานจากชีตแผนผลิต
+   *  - งานใหม่: สร้างงาน + ขั้นตอน (ผลิตเสร็จ-รอส่ง = ขั้นผลิตเสร็จหมด เหลือจัดส่ง, พักงาน = พักงาน)
+   *  - งานที่เคยนำเข้า: อัปเดตข้อมูลงาน/สถานะ และขั้นตอน (ถ้ายังไม่เริ่มผลิต)
+   *  - งานที่สร้างเองในระบบ (เช่น จาก PDF) เลขที่ซ้ำ: ไม่แตะ
+   */
+  function applyPlanJobs(list) {
+    var now = nowIso(), jobs = store.read('Jobs'), steps = store.read('Steps');
+    var byNo = {}; jobs.forEach(function (j) { byNo[str(j.jobNo)] = j; });
+    var stepsOf = {}; steps.forEach(function (s) { (stepsOf[s.jobId] = stepsOf[s.jobId] || []).push(s); });
+    var st = { added: 0, updated: 0, skipped: 0, closed: 0, steps: 0 }, drop = {}, newSteps = [];
+    list.forEach(function (x) {
+      var cur = byNo[x.job.jobNo], mine = cur && str(cur.createdBy) === 'import:plan';
+      if (cur && !mine) { st.skipped++; return; }
+      if (!cur && (x.state === 'completed' || x.state === 'cancelled')) return;
+      var status = x.state === 'completed' ? 'completed' : x.state === 'cancelled' ? 'cancelled' : x.state === 'hold' ? 'hold' :
+        x.steps.length && (x.released || x.state === 'produced') ? 'active' : 'planning';
+      var row = Object.assign({}, x.job, { status: status, updatedAt: now });
+      if (cur) {
+        if (cur.status === status && ['completed', 'cancelled'].indexOf(status) >= 0) return;
+        Object.assign(cur, row); st[status === 'completed' || status === 'cancelled' ? 'closed' : 'updated']++;
+        var old = stepsOf[cur.jobId] || [];
+        var started = old.some(function (s) { return s.status !== 'pending' && s.status !== 'done' || num(s.goodQty) || num(s.wasteQty); });
+        if (started || status === 'completed' || status === 'cancelled' || !x.steps.length) return;
+        old.forEach(function (s) { drop[s.stepId] = 1; });
+        addSteps(cur.jobId, x);
+      } else {
+        var id = store.uuid();
+        jobs.push(Object.assign(row, { jobId: id, size: '', pages: '', pdfUrl: '', rawText: '', createdBy: 'import:plan', createdAt: now,
+          plannedBy: status === 'active' ? 'import:plan' : '', plannedAt: status === 'active' ? now : '' }));
+        st.added++;
+        addSteps(id, x);
+      }
+    });
+    function addSteps(jobId, x) {
+      x.steps.forEach(function (s) {
+        var done = x.state === 'produced' && s.dept !== 'DLV';
+        var items = normItems(s.items).map(function (it) { it.done = done; return it; });
+        newSteps.push({ stepId: store.uuid(), jobId: jobId, seq: s.seq, dept: s.dept, subtype: s.subtype || '', detail: s.detail || '', unit: s.unit || '',
+          targetQty: num(s.targetQty), targetSigs: num(s.targetSigs), wasteAllow: 0, paperType: s.paperType || '', paperBrand: '', paperSize: '', reams: num(s.reams),
+          status: done ? 'done' : 'pending', goodQty: 0, wasteQty: 0, doneSigs: done ? num(s.targetSigs) : 0, assignee: done ? 'import:plan' : '',
+          startedAt: '', finishedAt: done ? now : '', updatedAt: now, items: items.length ? JSON.stringify(items) : '' });
+        st.steps++;
+      });
+    }
+    store.replaceAll('Jobs', jobs);
+    store.replaceAll('Steps', steps.filter(function (s) { return !drop[s.stepId]; }).concat(newSteps));
+    return st;
+  }
+
+  api.importPlanJobs = function (token, src) {
+    auth(token, { admin: true });
+    if (!store.readExternal) fail('โหมดทดลองนำเข้าจาก Google Sheets ไม่ได้');
+    var m = str(src).match(/\/d\/([a-zA-Z0-9_-]{20,})/), id = m ? m[1] : str(src || settings().factorySheetId);
+    if (!/^[a-zA-Z0-9_-]{20,}$/.test(id)) fail('ลิงก์ Google Sheets ไม่ถูกต้อง');
+    var read = function (tab, cols) { try { return store.readExternal(id, tab, cols); } catch (e) { fail('เปิดชีตไม่ได้ (' + e.message + ') — บัญชีที่ติดตั้งระบบต้องมีสิทธิ์ดูชีตนี้'); } };
+    var jv = read('งานผลิต', 20), pv = read('วางขั้นตอนผลิต', 600);
+    if (!jv) fail('ไม่พบแท็บ "งานผลิต" ในชีตนี้');
+    if (!pv) fail('ไม่พบแท็บ "วางขั้นตอนผลิต" ในชีตนี้');
+    var st = applyPlanJobs(planToJobs(jv, pv));
+    var note = 'งานใหม่ ' + st.added + ' งาน · อัปเดต ' + st.updated + ' · ปิดงาน ' + st.closed + ' · ขั้นตอน ' + st.steps + ' ขั้น' +
+      (st.skipped ? ' · ข้าม ' + st.skipped + ' งาน (มีในระบบแล้วจากใบสั่ง PDF)' : '');
+    setSetting('factorySheetId', id); setSetting('planImportedAt', nowIso()); setSetting('planImportNote', note);
+    return { message: note, stats: st };
+  };
+
+  api.saveStaff = function (token, p) {
+    var me = auth(token);
+    if (me.role !== 'admin') {
+      // พนักงานแผนก: เพิ่ม/แก้ไขได้เฉพาะคนในแผนกตัวเอง
+      p = Object.assign({}, p, { dept: me.dept });
+      var origRow = store.read('Staff').filter(function (r) { return str(r.empId) === str(p.origId || p.empId); })[0];
+      if (str(p.origId) && origRow && str(origRow.dept) !== me.dept) fail('แก้ไขได้เฉพาะพนักงานในแผนกตัวเอง');
+      if (!str(p.origId) && origRow) fail('รหัสพนักงานนี้มีอยู่แล้ว (' + str(origRow.name) + ')');
+    }
+    var o = { empId: str(p.empId), name: str(p.name), dept: str(p.dept), group: str(p.group), division: str(p.division), shift: str(p.shift),
+      active: p.active === false ? 'FALSE' : 'TRUE', updatedAt: nowIso() };
+    if (!o.name) fail('กรุณากรอกชื่อพนักงาน');
+    if (!o.empId) o.empId = 'N:' + o.name;
+    var d = byKey(departments(), 'code')[o.dept]; if (!d) fail('ไม่พบแผนก ' + o.dept);
+    if (!o.division) o.division = d.division;
+    var orig = str(p.origId) || o.empId;
+    if (orig !== o.empId && store.read('Staff').some(function (r) { return str(r.empId) === o.empId; })) fail('รหัสพนักงานซ้ำ: ' + o.empId);
+    if (store.read('Staff').some(function (r) { return str(r.empId) === orig; })) store.update('Staff', 'empId', orig, o);
+    else store.insert('Staff', o);
+    return me.role === 'admin' ? staffList() : staffList().filter(function (x) { return x.dept === me.dept; });
+  };
+  /** ข้อมูลแผนก: เครื่องจักร + รายชื่อพนักงาน (พนักงานดูได้เฉพาะแผนกตัวเอง) */
+  api.deptInfo = function (token, code) {
+    var me = auth(token);
+    code = me.role === 'admin' ? str(code) || me.dept : me.dept;
+    var d = byKey(departments(), 'code')[code]; if (!d) fail('ไม่พบแผนก');
+    return { dept: d, machines: machines().filter(function (m) { return m.dept === code; }), staff: staffList().filter(function (x) { return x.dept === code; }) };
+  };
+  /** ลงทะเบียน/แก้ไขแผนกทีละแผนก (admin) */
+  api.saveDepartment = function (token, d, isNew) {
+    auth(token, { admin: true });
+    var code = str(d.code).toUpperCase();
+    if (!/^[A-Z0-9_]{2,10}$/.test(code)) fail('รหัสแผนกต้องเป็น A-Z/0-9 2-10 ตัว');
+    if (!str(d.name)) fail('กรุณาตั้งชื่อแผนก');
+    var exists = store.read('Departments').some(function (r) { return str(r.code) === code; });
+    if (isNew && exists) fail('รหัสแผนก ' + code + ' มีอยู่แล้ว');
+    var row = {
+      code: code, name: str(d.name), order: num(d.order) || 50, kind: ['plan', 'purchase', 'print', 'fold', 'general', 'support'].indexOf(str(d.kind)) >= 0 ? str(d.kind) : 'general',
+      subtypes: splitList(d.subtypes).join(','), unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords), color: str(d.color) || '#64748b',
+      active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || '',
+        phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
+    };
+    if (exists) store.update('Departments', 'code', code, row); else store.insert('Departments', row);
+    return departments();
+  };
+  api.deleteStaff = function (token, empId) {
+    auth(token, { admin: true });
+    store.remove('Staff', 'empId', str(empId));
+    return staffList();
+  };
+
+  api.saveSettings = function (token, obj) {
+    auth(token, { admin: true });
+    var existing = byKey(store.read('Settings'), 'key');
+    Object.keys(obj).forEach(function (k) {
+      if (!(k in DEFAULT_PARSER)) return;
+      if (existing[k]) store.update('Settings', 'key', k, { value: str(obj[k]) });
+      else store.insert('Settings', { key: k, value: str(obj[k]) });
+    });
+    return settings();
+  };
+
+  // ----- งาน (Jobs) -----
+  /** ภาพรวมทุกงาน — เฉพาะ PPC/admin (พนักงานแผนกเห็นเฉพาะงานของแผนกตัวเองผ่าน deptQueue) */
+  api.listJobs = function (token, filter) {
+    auth(token, { admin: true });
+    filter = filter || {};
+    var steps = stepsByJob();
+    var jobs = store.read('Jobs').map(function (j) {
+      var o = normJob(j);
+      o.steps = (steps[o.jobId] || []).map(function (s) {
+        return { stepId: s.stepId, seq: s.seq, dept: s.dept, subtype: s.subtype, stage: s.stage, goodQty: s.goodQty, targetQty: s.targetQty };
+      });
+      return o;
+    });
+    if (filter.status && filter.status !== 'all') {
+      jobs = jobs.filter(function (j) { return filter.status === 'open' ? (j.status !== 'completed' && j.status !== 'cancelled') : j.status === filter.status; });
+    }
+    jobs.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
+    return jobs;
+  };
+
+  api.getJob = function (token, jobId) {
+    var user = auth(token);
+    var j = store.read('Jobs').filter(function (x) { return x.jobId === jobId; })[0];
+    if (!j) fail('ไม่พบงานนี้');
+    var limited = user.role !== 'admin';
+    var job = normJob(j, !limited);
+    job.steps = stepsByJob()[jobId] || [];
+    if (limited && job.status === 'planning') fail('งานนี้ยังไม่ลงแผนผลิต');
+    if (limited) {
+      // พนักงานแผนก: เห็นเฉพาะขั้นตอนและประวัติของแผนกตัวเอง
+      job.steps = job.steps.filter(function (s) { return s.dept === user.dept; });
+      if (!job.steps.length) fail('งานนี้ไม่มีขั้นตอนของแผนกคุณ');
+      delete job.pdfUrl;
+      job.limited = true;
+    }
+    job.logs = store.read('Logs').filter(function (l) { return l.jobId === jobId && (!limited || l.dept === user.dept); }).map(function (l) {
+      return { logId: l.logId, stepId: l.stepId, dept: l.dept, username: l.username, at: str(l.at), action: l.action,
+        good: num(l.good), waste: num(l.waste), sigs: num(l.sigs), note: str(l.note), item: str(l.item) };
+    }).sort(function (a, b) { return b.at.localeCompare(a.at); });
+    return job;
+  };
+
+  /** สร้าง/แก้ไขงาน พร้อมรายการขั้นตอน (ขั้นตอนที่มี stepId เดิมจะเก็บยอดผลิตไว้) */
+  api.saveJob = function (token, job, steps, opts) {
+    opts = opts || {};
+    var user = auth(token, { admin: true });
+    if (!str(job.jobNo) && !str(job.jobName)) fail('กรุณากรอกเลขที่งาน หรือ ชื่องาน');
+    var deptList = departments();
+    var deptCodes = deptList.map(function (d) { return d.code; });
+    var deptByCode = byKey(deptList, 'code');
+    function d0(code) { return deptByCode[code] || {}; }
+    steps = (steps || []).filter(function (s) { return str(s.dept); });
+    steps.forEach(function (s) { if (deptCodes.indexOf(str(s.dept)) < 0) fail('ไม่พบแผนก ' + s.dept); });
+    // งานใหม่ทุกงานจบที่แผนกจัดส่ง (ถ้ายังไม่มีในขั้นตอน) — แก้ไข/ลบออกได้ภายหลัง
+    if (!str(job.jobId) && !opts.noDelivery) steps = withDeliveryStep(steps, deptByCode);
+
+    var jobs = store.read('Jobs');
+    var dupe = str(job.jobNo) && jobs.filter(function (x) { return str(x.jobNo) === str(job.jobNo) && x.jobId !== job.jobId; })[0];
+    if (dupe) fail('เลขที่งาน ' + job.jobNo + ' มีอยู่แล้วในระบบ');
+
+    var jobId = str(job.jobId);
+    var data = {};
+    ['jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'unit', 'size', 'pages', 'paper', 'colors', 'note', 'priority']
+      .forEach(function (c) { data[c] = str(job[c]); });
+    data.qty = num(job.qty);
+    if (job.pdfUrl !== undefined) data.pdfUrl = str(job.pdfUrl);
+    if (job.rawText !== undefined) data.rawText = str(job.rawText).slice(0, 45000);
+    if (job.pdfBase64) {
+      try { data.pdfUrl = store.saveFile((data.jobNo || 'job') + '.pdf', 'application/pdf', job.pdfBase64) || data.pdfUrl || ''; }
+      catch (e) { data.pdfUrl = data.pdfUrl || ''; }
+    }
+    data.updatedAt = nowIso();
+    // opts.draft = อัปโหลดเข้าระบบก่อน (สถานะ "รอลงแผน" แผนกยังไม่เห็น) · opts.release = ลงแผนส่งเข้าแผนก
+    if (opts.release && !steps.length) fail('ต้องมีขั้นตอนการผลิตอย่างน้อย 1 ขั้นตอนก่อนลงแผน');
+    var cur = jobId && jobs.filter(function (x) { return x.jobId === jobId; })[0];
+    if (cur) {
+      if (cur.status === 'planning' && opts.release) { data.status = 'active'; data.plannedBy = user.username; data.plannedAt = nowIso(); }
+      store.update('Jobs', 'jobId', jobId, data);
+    } else {
+      jobId = store.uuid();
+      data.jobId = jobId; data.createdBy = user.username; data.createdAt = nowIso();
+      if (opts.draft && !opts.release) data.status = 'planning';
+      else { data.status = 'active'; data.plannedBy = user.username; data.plannedAt = nowIso(); }
+      store.insert('Jobs', data);
+    }
+
+    var existing = byKey(store.read('Steps').filter(function (s) { return s.jobId === jobId; }), 'stepId');
+    var keep = {};
+    steps.forEach(function (s, i) {
+      var row = {
+        jobId: jobId, seq: num(s.seq) || i + 1, dept: str(s.dept), subtype: str(s.subtype), detail: str(s.detail),
+        unit: str(s.unit) || d0(s.dept).unit || '', targetQty: num(s.targetQty), targetSigs: num(s.targetSigs), wasteAllow: num(s.wasteAllow),
+        paperType: str(s.paperType), paperBrand: str(s.paperBrand), paperSize: str(s.paperSize), reams: num(s.reams),
+        updatedAt: nowIso()
+      };
+      var items = normItems(s.items);
+      if (s.stepId && existing[s.stepId]) {
+        // เก็บยอดที่บันทึกไว้แล้วของรายการย่อยเดิม (จับคู่ด้วยชื่อ)
+        // ชื่อซ้ำกันได้ (เช่น 2 ยกชื่อเดียวกัน) -> จับคู่ตามลำดับที่พบ
+        var old = {};
+        normItems(existing[s.stepId].items).forEach(function (o) { (old[o.name] = old[o.name] || []).push(o); });
+        items.forEach(function (it) { var o = old[it.name] && old[it.name].shift(); if (o) { it.good = o.good; it.waste = o.waste; it.done = o.done; } else { it.good = 0; it.waste = 0; it.done = false; } });
+      } else {
+        items.forEach(function (it) { it.good = 0; it.waste = 0; it.done = false; });
+      }
+      row.items = items.length ? JSON.stringify(items) : '';
+      if (items.length) {
+        var anyTarget = items.some(function (it) { return it.target; });
+        if (anyTarget && !row.targetQty) row.targetQty = items.reduce(function (a, it) { return a + it.target; }, 0);
+        if (d0(row.dept).kind === 'print' || d0(row.dept).kind === 'fold') row.targetSigs = items.reduce(function (a, it) { return a + sigCount(it.name); }, 0);
+      }
+      if (s.stepId && existing[s.stepId]) {
+        keep[s.stepId] = true;
+        if (items.length) {
+          row.goodQty = items.reduce(function (a, it) { return a + it.good; }, 0);
+          row.wasteQty = items.reduce(function (a, it) { return a + it.waste; }, 0);
+          row.doneSigs = items.filter(function (it) { return it.done; }).reduce(function (a, it) { return a + sigCount(it.name); }, 0);
+        }
+        store.update('Steps', 'stepId', s.stepId, row);
+      } else {
+        row.stepId = store.uuid(); row.status = 'pending'; row.goodQty = 0; row.wasteQty = 0; row.doneSigs = 0;
+        store.insert('Steps', row);
+      }
+    });
+    Object.keys(existing).forEach(function (id) { if (!keep[id]) store.remove('Steps', 'stepId', id); });
+    refreshJobStatus(jobId);
+    return api.getJob(token, jobId);
+  };
+
+  /** เพิ่มขั้น "จัดส่ง" ต่อท้ายให้งานที่ยังเปิดอยู่และยังไม่มีขั้นจัดส่ง -> จำนวนงานที่เพิ่ม */
+  api.addDeliverySteps = function (token) {
+    auth(token, { admin: true });
+    var dl = byKey(departments(), 'code').DLV;
+    if (!dl || !dl.active) fail('ไม่พบแผนกจัดส่ง (DLV) หรือปิดใช้งานอยู่');
+    var steps = stepsByJob(), n = 0;
+    jobsWithoutDelivery().forEach(function (j) {
+      var max = (steps[j.jobId] || []).reduce(function (a, s) { return Math.max(a, num(s.seq)); }, 0);
+      store.insert('Steps', { stepId: store.uuid(), jobId: j.jobId, seq: max + 1, dept: 'DLV', subtype: '', detail: 'ส่งงานให้ลูกค้า', unit: dl.unit || 'งาน',
+        targetQty: 0, targetSigs: 0, wasteAllow: 0, paperType: '', paperBrand: '', paperSize: '', reams: 0, items: '', status: 'pending', goodQty: 0, wasteQty: 0, doneSigs: 0, updatedAt: nowIso() });
+      n++;
+    });
+    return n;
+  };
+
+  api.setJobStatus = function (token, jobId, status) {
+    auth(token, { admin: true });
+    if (['active', 'hold', 'cancelled', 'planning'].indexOf(status) < 0) fail('สถานะไม่ถูกต้อง');
+    if (status === 'planning') {
+      var started = (stepsByJob()[jobId] || []).some(function (s) { return s.stage === 'in_progress' || s.stage === 'done' || s.goodQty || s.wasteQty; });
+      if (started) fail('งานนี้เริ่มผลิตแล้ว ดึงกลับไปรอลงแผนไม่ได้ (ใช้ "พักงาน" แทน)');
+    }
+    store.update('Jobs', 'jobId', jobId, { status: status, updatedAt: nowIso() });
+    if (status === 'active') refreshJobStatus(jobId);
+    return true;
+  };
+
+  /** ลงแผนผลิต: ส่งงานที่ "รอลงแผน" เข้าแผนก (ใส่ได้หลายงานพร้อมกัน) */
+  api.releaseJobs = function (token, jobIds) {
+    var user = auth(token, { admin: true });
+    var steps = stepsByJob(), done = [], errors = [];
+    (jobIds || []).forEach(function (id) {
+      var j = store.read('Jobs').filter(function (x) { return x.jobId === id; })[0];
+      if (!j) return;
+      var name = j.jobNo || j.jobName;
+      if (j.status !== 'planning') { errors.push(name + ': ลงแผนไปแล้ว'); return; }
+      if (!(steps[id] || []).length) { errors.push(name + ': ยังไม่มีขั้นตอนการผลิต'); return; }
+      store.update('Jobs', 'jobId', id, { status: 'active', plannedBy: user.username, plannedAt: nowIso(), updatedAt: nowIso() });
+      refreshJobStatus(id);
+      done.push(name);
+    });
+    return { released: done, errors: errors };
+  };
+
+  api.deleteJob = function (token, jobId) {
+    auth(token, { admin: true });
+    store.remove('Steps', 'jobId', jobId);
+    store.remove('Logs', 'jobId', jobId);
+    store.remove('Jobs', 'jobId', jobId);
+    return true;
+  };
+
+  // ----- คิวงานของแผนก -----
+  api.deptQueue = function (token, dept) {
+    var user = auth(token);
+    dept = dept || user.dept;
+    if (!canWorkDept(user, dept)) fail('คุณดูได้เฉพาะงานของแผนกตัวเอง');
+    var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
+    var steps = stepsByJob();
+    var out = [];
+    var cutoff = Date.now() - 30 * 864e5;
+    Object.keys(steps).forEach(function (jobId) {
+      var job = jobs[jobId];
+      if (!job || job.status === 'cancelled' || job.status === 'planning') return;
+      var all = steps[jobId];
+      all.forEach(function (s) {
+        if (s.dept !== dept) return;
+        if (s.stage === 'skipped') return;
+        if (s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() < cutoff) return;
+        var prev = all.filter(function (o) { return o.seq < s.seq; });
+        var next = all.filter(function (o) { return o.seq > s.seq; });
+        out.push({
+          step: s, job: job, onHold: job.status === 'hold',
+          route: user.role === 'admin' ? all.map(function (o) { return { dept: o.dept, seq: o.seq, stage: o.stage, me: o.stepId === s.stepId }; }) : [],
+          prevDone: prev.filter(function (o) { return o.stage === 'done'; }).map(function (o) { return o.dept; }),
+          nextDepts: next.length ? next.filter(function (o) { return o.seq === next[0].seq; }).map(function (o) { return o.dept; }) : []
+        });
+      });
+    });
+    out.sort(function (a, b) {
+      var p = (num(b.job.priority) - num(a.job.priority));
+      if (p) return p;
+      return (a.job.dueDate || '9999').localeCompare(b.job.dueDate || '9999');
+    });
+    return out;
+  };
+
+  /** opts: { assignee: 'ชื่อพนักงานที่ทำ (คั่นด้วย ,)', subtype: 'เครื่องที่ใช้' } */
+  api.startStep = function (token, stepId, opts) {
+    var user = auth(token);
+    opts = opts || {};
+    var s = getStepForUser(user, stepId);
+    if (s.stage === 'in_progress') return true;
+    if (s.stage === 'done') fail('ขั้นตอนนี้เสร็จแล้ว');
+    if (s.stage === 'upcoming' && user.role !== 'admin') fail('ยังไม่พร้อมผลิต — รอ: ' + s.waitingFor.join(', '));
+    var patch = { status: 'in_progress', assignee: str(opts.assignee).slice(0, 300) || user.username, startedAt: s.startedAt || nowIso(), updatedAt: nowIso() };
+    var d = byKey(departments(), 'code')[s.dept];
+    if (str(opts.subtype) && d && splitList(d.subtypes).indexOf(str(opts.subtype)) >= 0) patch.subtype = str(opts.subtype);
+    store.update('Steps', 'stepId', stepId, patch);
+    addLog(user, s, 'start', 0, 0, 0, '');
+    return true;
+  };
+
+  /** บันทึกยอดผลิต (ยอดดี / ยอดเสีย / ยก) ได้หลายครั้ง ยอดจะสะสม */
+  api.logProduction = function (token, stepId, data) {
+    var user = auth(token);
+    var s = getStepForUser(user, stepId);
+    if (s.stage === 'upcoming' && user.role !== 'admin') fail('ยังไม่พร้อมผลิต — รอ: ' + s.waitingFor.join(', '));
+    if (s.stage === 'done' && user.role !== 'admin') fail('ขั้นตอนนี้ปิดแล้ว');
+    var good = num(data.good), waste = num(data.waste), sigs = num(data.sigs);
+    // ยอดติดลบ (แก้ยอดที่บันทึกผิด) ทำได้เฉพาะ admin/PPC และยอดสะสมต้องไม่ต่ำกว่า 0
+    var negs = [good, waste, sigs].concat((Array.isArray(data.items) ? data.items : []).reduce(function (a, r) { return a.concat([num(r.good), num(r.waste)]); }, []));
+    if (negs.some(function (v) { return v < 0; })) {
+      if (user.role !== 'admin') fail('ยอดต้องไม่ติดลบ — ถ้าบันทึกผิด แจ้ง PPC ให้แก้ไข');
+    }
+    var patch = { updatedAt: nowIso() };
+    var itemLogs = [];
+    if (s.items.length && Array.isArray(data.items)) {
+      // บันทึกยอดแยกรายการย่อย (ยก / กรอบ / ชิ้นส่วน)
+      good = 0; waste = 0;
+      data.items.forEach(function (r) {
+        var it = s.items[num(r.i)];
+        if (!it) return;
+        var g = Math.max(num(r.good), -it.good), w = Math.max(num(r.waste), -it.waste);
+        var wasDone = it.done;
+        it.good += g; it.waste += w;
+        if (r.done !== undefined) it.done = r.done === true || r.done === 'true';
+        if (g || w || it.done !== wasDone) itemLogs.push({ name: it.name, good: g, waste: w, done: it.done && !wasDone });
+        good += g; waste += w;
+      });
+      patch.items = JSON.stringify(s.items);
+      patch.goodQty = s.items.reduce(function (a, it) { return a + it.good; }, 0);
+      patch.wasteQty = s.items.reduce(function (a, it) { return a + it.waste; }, 0);
+      patch.doneSigs = s.items.filter(function (it) { return it.done; }).reduce(function (a, it) { return a + sigCount(it.name); }, 0);
+      sigs = patch.doneSigs - s.doneSigs;
+      if (!itemLogs.length && !str(data.note) && !data.complete) fail('กรุณากรอกยอด');
+    } else {
+      if (!good && !waste && !sigs && !str(data.note) && !data.complete) fail('กรุณากรอกยอด');
+      good = Math.max(good, -s.goodQty); waste = Math.max(waste, -s.wasteQty); sigs = Math.max(sigs, -s.doneSigs);
+      patch.goodQty = s.goodQty + good; patch.wasteQty = s.wasteQty + waste; patch.doneSigs = s.doneSigs + sigs;
+    }
+    if (s.stage === 'ready') { patch.status = 'in_progress'; patch.assignee = user.username; patch.startedAt = nowIso(); }
+    if (itemLogs.length) {
+      itemLogs.forEach(function (l, i) { addLog(user, s, 'output', l.good, l.waste, l.done ? 1 : 0, i === 0 ? str(data.note) : '', l.name); });
+    } else if (good || waste || sigs || str(data.note)) addLog(user, s, 'output', good, waste, sigs, str(data.note));
+    if (data.complete) { patch.status = 'done'; patch.finishedAt = nowIso(); addLog(user, s, 'done', 0, 0, 0, ''); }
+    store.update('Steps', 'stepId', stepId, patch);
+    refreshJobStatus(s.jobId);
+    return true;
+  };
+
+  api.completeStep = function (token, stepId) {
+    return api.logProduction(token, stepId, { complete: true });
+  };
+
+  api.reopenStep = function (token, stepId) {
+    var user = auth(token);
+    var s = getStepForUser(user, stepId);
+    store.update('Steps', 'stepId', stepId, { status: 'in_progress', finishedAt: '', updatedAt: nowIso() });
+    addLog(user, s, 'reopen', 0, 0, 0, '');
+    refreshJobStatus(s.jobId);
+    return true;
+  };
+
+  api.skipStep = function (token, stepId, skip) {
+    var user = auth(token, { admin: true });
+    var s = getStepForUser(user, stepId);
+    store.update('Steps', 'stepId', stepId, { status: skip ? 'skipped' : 'pending', updatedAt: nowIso() });
+    addLog(user, s, skip ? 'skip' : 'unskip', 0, 0, 0, '');
+    refreshJobStatus(s.jobId);
+    return true;
+  };
+
+  api.overview = function (token) {
+    auth(token, { admin: true });
+    var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
+    var steps = stepsByJob();
+    var counts = {};
+    departments().forEach(function (d) { counts[d.code] = { upcoming: 0, ready: 0, in_progress: 0, done: 0 }; });
+    Object.keys(steps).forEach(function (jobId) {
+      var j = jobs[jobId];
+      if (!j || j.status === 'cancelled' || j.status === 'planning') return;
+      steps[jobId].forEach(function (s) {
+        var c = counts[s.dept]; if (!c) return;
+        if (s.stage === 'done') { if (j.status !== 'completed') c.done++; } else if (c[s.stage] !== undefined) c[s.stage]++;
+      });
+    });
+    return counts;
+  };
+
+  /** หน้ามอนิเตอร์สำหรับ PPC: แต่ละแผนก/เครื่อง กำลังทำงานอะไร มีงานอะไรรอ และยอดผลิตวันนี้ */
+  /**
+   * มอนิเตอร์การผลิต — admin ไม่ส่ง code = ทุกแผนก
+   * ส่ง code (หรือผู้ใช้แผนก ซึ่งดูได้เฉพาะแผนกตัวเอง) = มอนิเตอร์ของแผนกเดียว พร้อมยอดรายชั่วโมง/รายเครื่อง/รายคน และความเคลื่อนไหวล่าสุด
+   */
+  api.monitor = function (token, code) {
+    var me = auth(token);
+    var one = me.role === 'admin' ? str(code) : me.dept;
+    if (!one && me.role !== 'admin') fail('เฉพาะผู้ดูแลระบบ (PPC) เท่านั้น');
+    var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId');
+    var steps = stepsByJob();
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var t0 = today.getTime();
+    var last = {}, out = {}, todayLogs = [];
+    store.read('Logs').forEach(function (l) {
+      var at = new Date(l.at).getTime();
+      if (!last[l.stepId] || at > last[l.stepId].t) last[l.stepId] = { t: at, at: l.at, user: l.username, action: l.action, item: l.item || '' };
+      if (at >= t0 && l.action === 'output') {
+        var o = out[l.dept] = out[l.dept] || { good: 0, waste: 0, logs: 0 };
+        o.good += num(l.good); o.waste += num(l.waste); o.logs++;
+      }
+      if (one && at >= t0 && l.dept === one) todayLogs.push(l);
+    });
+    var depts = one ? departments().filter(function (d) { return d.code === one; })
+      : departments().filter(function (d) { return d.active && d.kind !== 'plan' && d.kind !== 'support'; });
+    if (one && !depts.length) fail('ไม่พบแผนก');
+    var res = {}, sc = staffCount();
+    depts.forEach(function (d) { res[d.code] = { dept: d.code, working: [], ready: [], upcoming: [], doneToday: 0, today: out[d.code] || { good: 0, waste: 0, logs: 0 }, staff: sc[d.code] || 0, headcount: d.headcount || 0 }; });
+    function brief(s, j, all) {
+      var items = s.items || [];
+      var cur = items.filter(function (it) { return !it.done; })[0];
+      var next = all.filter(function (o) { return o.seq > s.seq; });
+      return {
+        stepId: s.stepId, jobId: j.jobId, jobNo: j.jobNo, jobName: j.jobName, customer: j.customer, dueDate: j.dueDate, priority: j.priority,
+        onHold: j.status === 'hold', subtype: s.subtype, assignee: s.assignee, startedAt: s.startedAt, unit: s.unit,
+        goodQty: s.goodQty, wasteQty: s.wasteQty, targetQty: s.targetQty, wasteAllow: s.wasteAllow,
+        itemsDone: items.filter(function (it) { return it.done; }).length, itemsTotal: items.length, currentItem: cur ? cur.name : '',
+        waitingFor: s.waitingFor || [], last: last[s.stepId] || null,
+        nextDepts: next.length ? next.filter(function (o) { return o.seq === next[0].seq; }).map(function (o) { return o.dept; }) : []
+      };
+    }
+    Object.keys(steps).forEach(function (jobId) {
+      var j = jobs[jobId];
+      if (!j || j.status === 'cancelled' || j.status === 'completed' || j.status === 'planning') return;
+      steps[jobId].forEach(function (s) {
+        var r = res[s.dept]; if (!r) return;
+        if (s.stage === 'in_progress') r.working.push(brief(s, j, steps[jobId]));
+        else if (s.stage === 'ready') r.ready.push(brief(s, j, steps[jobId]));
+        else if (s.stage === 'upcoming') r.upcoming.push(brief(s, j, steps[jobId]));
+        else if (s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++;
+      });
+    });
+    // งานที่เสร็จทั้งงานแล้ววันนี้ ยังนับในยอด "ปิดวันนี้"
+    Object.keys(steps).forEach(function (jobId) {
+      var j = jobs[jobId];
+      if (!j || j.status !== 'completed') return;
+      steps[jobId].forEach(function (s) { var r = res[s.dept]; if (r && s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++; });
+    });
+    function sortFn(a, b) { return (num(b.priority) - num(a.priority)) || String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')); }
+    if (one) {
+      var r1 = res[one];
+      r1.working.sort(sortFn); r1.ready.sort(sortFn); r1.upcoming.sort(sortFn);
+      var stepMap = {}; Object.keys(steps).forEach(function (k) { steps[k].forEach(function (s) { stepMap[s.stepId] = s; }); });
+      var names = {}; store.read('Users').forEach(function (u) { names[u.username] = str(u.displayName) || u.username; });
+      var hourly = [], byMachine = {}, byUser = {};
+      for (var h = 0; h < 24; h++) hourly.push({ good: 0, waste: 0 });
+      todayLogs.sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); });
+      todayLogs.forEach(function (l) {
+        var st = stepMap[l.stepId] || {}, sub = str(st.subtype);
+        if (l.action === 'output') {
+          var hr = hourly[new Date(l.at).getHours()]; hr.good += num(l.good); hr.waste += num(l.waste);
+          var m = byMachine[sub] = byMachine[sub] || { good: 0, waste: 0, logs: 0 }; m.good += num(l.good); m.waste += num(l.waste); m.logs++;
+        }
+        var u = byUser[l.username] = byUser[l.username] || { username: l.username, name: names[l.username] || l.username, good: 0, waste: 0, logs: 0, lastAt: '' };
+        if (l.action === 'output') { u.good += num(l.good); u.waste += num(l.waste); }
+        u.logs++; u.lastAt = l.at;
+      });
+      r1.hourly = hourly;
+      r1.byMachine = byMachine;
+      r1.byUser = Object.keys(byUser).map(function (k) { return byUser[k]; }).sort(function (a, b) { return b.good - a.good; });
+      r1.feed = todayLogs.slice(-15).reverse().map(function (l) {
+        var j = jobs[l.jobId] || {}, st = stepMap[l.stepId] || {};
+        return { at: l.at, action: l.action, user: names[l.username] || l.username, jobId: l.jobId, jobNo: j.jobNo || '', jobName: j.jobName || '', subtype: str(st.subtype), item: l.item || '', good: num(l.good), waste: num(l.waste), note: str(l.note) };
+      });
+      return { depts: [r1] };
+    }
+    var planning = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) { return j.status === 'planning'; });
+    return {
+      depts: depts.map(function (d) {
+        var r = res[d.code];
+        r.working.sort(sortFn); r.ready.sort(sortFn); r.upcoming.sort(sortFn);
+        return r;
+      }),
+      planning: planning.length,
+      planningUrgent: planning.filter(function (j) { return j.dueDate && new Date(j.dueDate).getTime() - Date.now() < 3 * 864e5; }).length
+    };
+  };
+
+  // ----- AI (Google Gemini — ใช้ API key ฟรีจาก Google AI Studio) -----
+  function aiConfig() {
+    return {
+      key: str(store.getSecret('GEMINI_API_KEY')),
+      model: str(store.getSecret('GEMINI_MODEL')) || DEFAULT_AI_MODEL
+    };
+  }
+
+  /** เรียก Gemini generateContent คืนค่าข้อความคำตอบ */
+  function gemini(parts, opts) {
+    opts = opts || {};
+    var cfg = aiConfig();
+    if (!cfg.key) fail('ยังไม่ได้ตั้งค่า Gemini API key (admin ตั้งได้ที่เมนู "ตั้งค่าการอ่าน PDF / AI")');
+    var body = {
+      contents: opts.contents || [{ role: 'user', parts: parts }],
+      generationConfig: { temperature: opts.temperature === undefined ? 0.2 : opts.temperature }
+    };
+    if (opts.system) body.systemInstruction = { parts: [{ text: opts.system }] };
+    if (opts.json) body.generationConfig.responseMimeType = 'application/json';
+    var url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.model) + ':generateContent';
+    var res = store.httpPost(url, { 'x-goog-api-key': cfg.key }, body);
+    var data = {};
+    try { data = JSON.parse(res.text || '{}'); } catch (e) { data = {}; }
+    if (!res.status) fail('เชื่อมต่อ Google Gemini ไม่ได้ (หน้าทดลองบางแห่งไม่อนุญาตให้ติดต่อเว็บภายนอก — AI จะใช้ได้เมื่อติดตั้งบน Google Apps Script)');
+    if (res.status === 429) fail('โควตา AI ฟรีเต็มชั่วคราว กรุณารอสักครู่ (ประมาณ 1 นาที) แล้วลองใหม่');
+    if (res.status === 400 && /API key/i.test(res.text || '')) fail('Gemini API key ไม่ถูกต้อง');
+    if (res.status === 403) fail('API key ไม่มีสิทธิ์ใช้งาน Gemini (ตรวจสอบที่ Google AI Studio)');
+    if (res.status === 404) fail('ไม่พบรุ่นโมเดล "' + cfg.model + '" — แก้ชื่อรุ่นในหน้าตั้งค่า AI');
+    if (res.status !== 200) fail('AI ตอบกลับผิดพลาด (' + res.status + '): ' + ((data.error && data.error.message) || '').slice(0, 200));
+    var cand = data.candidates && data.candidates[0];
+    var text = cand && cand.content && cand.content.parts ? cand.content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+    if (!text) fail('AI ไม่ได้ให้คำตอบ' + (cand && cand.finishReason ? ' (' + cand.finishReason + ')' : ''));
+    return text;
+  }
+
+  function parseJsonLoose(text) {
+    var t = String(text).replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+    try { return JSON.parse(t); } catch (e) {
+      var m = t.match(/\{[\s\S]*\}/);
+      if (m) return JSON.parse(m[0]);
+      throw e;
+    }
+  }
+
+  function isoDate(v) {
+    v = str(v);
+    var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return '';
+    var y = Number(m[1]); if (y > 2400) y -= 543;
+    return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  }
+
+  api.aiStatus = function (token) {
+    auth(token);
+    var cfg = aiConfig();
+    return { enabled: !!cfg.key, model: cfg.model, keyHint: cfg.key ? '••••' + cfg.key.slice(-4) : '' };
+  };
+
+  api.saveAiConfig = function (token, cfg) {
+    auth(token, { admin: true });
+    if (cfg.apiKey !== undefined && str(cfg.apiKey)) store.setSecret('GEMINI_API_KEY', str(cfg.apiKey));
+    if (cfg.clearKey) store.setSecret('GEMINI_API_KEY', '');
+    if (cfg.model !== undefined) store.setSecret('GEMINI_MODEL', str(cfg.model));
+    return api.aiStatus(token);
+  };
+
+  api.aiTest = function (token) {
+    auth(token, { admin: true });
+    var t = gemini([{ text: 'ตอบสั้นๆ ว่า "เชื่อมต่อสำเร็จ"' }], { temperature: 0 });
+    return { ok: true, reply: t.slice(0, 200), model: aiConfig().model };
+  };
+
+  /** ให้ AI อ่านใบสั่ง PDF (รองรับไฟล์สแกน) แล้วคืนข้อมูลงาน + ขั้นตอนแยกแผนก */
+  api.aiParsePdf = function (token, pdfBase64, extractedText) {
+    auth(token, { admin: true });
+    if (!pdfBase64 && !str(extractedText)) fail('ไม่มีไฟล์ให้อ่าน');
+    var depts = departments().filter(function (d) { return d.active && d.kind !== 'plan' && d.kind !== 'support'; });
+    var deptList = depts.map(function (d) {
+      return '- ' + d.code + ': ' + d.name + ' (ชนิด ' + d.kind + (d.subtypes ? '; ตัวเลือกย่อย: ' + d.subtypes : '') +
+        (d.keywords ? '; คำที่มักพบ: ' + d.keywords : '') + '; หน่วย ' + (d.unit || '-') + ')';
+    }).join('\n');
+    var prompt = [
+      'คุณเป็นผู้ช่วย PPC ของโรงพิมพ์ อ่านใบสั่งผลิตที่แนบมา แล้วตอบเป็น JSON เท่านั้น ตามโครงสร้างนี้:',
+      '{"job":{"jobNo":"","jobName":"","customer":"","openDate":"YYYY-MM-DD","dueDate":"YYYY-MM-DD","qty":0,"unit":"","size":"","pages":"","paper":"","colors":"","note":""},',
+      ' "steps":[{"seq":1,"dept":"รหัสแผนก","subtype":"","detail":"","targetQty":0,"targetSigs":0,"wasteAllow":0,"unit":"","paperType":"","paperBrand":"","paperSize":"","reams":0,',
+      '   "items":[{"name":"","target":0,"allow":0,"sheets":0,"after":0,"unit":"","info":""}]}]}',
+      'กติกา:',
+      '- jobNo = เลขที่ใบสั่ง/เลขที่งาน (Job No.), openDate = วันที่เปิดใบสั่ง, dueDate = วันกำหนดส่งลูกค้า',
+      '- วันที่ให้แปลงเป็น ค.ศ. รูปแบบ YYYY-MM-DD (ถ้าเป็น พ.ศ. ให้ลบ 543) ถ้าไม่พบให้เป็น ""',
+      '- steps = แผนกที่งานนี้ต้องผ่าน เรียงตามลำดับการผลิตจริง seq เริ่มที่ 1; แผนกที่ทำพร้อมกันได้ให้ใช้ seq เดียวกัน (เช่น ออดิมา กับ เพลท หลังกราฟฟิค)',
+      '- dept ต้องเป็นรหัสจากรายการนี้เท่านั้น:', deptList,
+      '- subtype ต้องเลือกจาก "ตัวเลือกย่อย" ของแผนกนั้น (ถ้าไม่ชัดเจนให้เป็น "")',
+      '- detail = คำสั่งงาน/รายละเอียดที่เกี่ยวกับแผนกนั้นจากใบสั่ง (ภาษาไทย สั้นกระชับ)',
+      '- แผนกพิมพ์: แยก items 1 รายการต่อ 1 ยก (name เช่น "ยก 1 · ปก"), sheets = แผ่นพิมพ์, allow = เผื่อพิมพ์, after = เผื่อหลัง,',
+      '  target = sheets + after (ยอดดีที่ต้องได้), info = สี/ลักษณะการพิมพ์/กระดาษ/ขนาดแผ่น; targetSigs = จำนวนยก',
+      '- แผนกเพลท: แยก items ตามแถว นับหน่วยเป็น "กรอบ" (เช่น "4 แผ่น / 1 กรอบ" -> target = 1, info = "4 แผ่น/กรอบ ..."), unit = "กรอบ"',
+      '- แผนกหลังพิมพ์ (เคลือบ ไดคัท ตัด): items ตามส่วนประกอบ target = แผ่นพิมพ์, allow = เผื่อหลัง',
+      '- แผนกพับ: targetSigs = จำนวนยกพับ',
+      '- แผนกจัดซื้อ: paperType (ชนิด+แกรม), paperBrand (ยี่ห้อ), paperSize (ขนาดที่สั่ง เช่น 31x43), reams (จำนวนรีม)',
+      '- ตัวเลขที่ไม่ทราบให้เป็น 0 ห้ามเดาข้อมูลที่ไม่มีในเอกสาร'
+    ].join('\n');
+    var parts = [];
+    if (pdfBase64) parts.push({ inline_data: { mime_type: 'application/pdf', data: pdfBase64 } });
+    if (str(extractedText)) parts.push({ text: 'ข้อความที่ดึงได้จาก PDF (อาจมีวรรณยุกต์เพี้ยน):\n' + str(extractedText).slice(0, 20000) });
+    parts.push({ text: prompt });
+    var raw = gemini(parts, { json: true, temperature: 0.1 });
+    var out;
+    try { out = parseJsonLoose(raw); } catch (e) { fail('AI ตอบกลับในรูปแบบที่อ่านไม่ได้ กรุณาลองใหม่'); }
+    var j = out.job || {};
+    var job = {
+      jobNo: str(j.jobNo), jobName: str(j.jobName), customer: str(j.customer), openDate: isoDate(j.openDate),
+      dueDate: isoDate(j.dueDate), qty: num(j.qty) || '', unit: str(j.unit), size: str(j.size), pages: str(j.pages),
+      paper: str(j.paper), colors: str(j.colors), note: str(j.note)
+    };
+    var byCode = byKey(depts, 'code');
+    var steps = (out.steps || []).filter(function (s) { return byCode[str(s.dept).toUpperCase()]; }).map(function (s, i) {
+      var d = byCode[str(s.dept).toUpperCase()];
+      var subs = d.subtypes ? d.subtypes.split(',').map(function (x) { return x.trim(); }) : [];
+      function n0(v) { return num(v) || ''; }
+      return {
+        items: normItems(s.items).map(function (it) { it.good = 0; it.waste = 0; it.done = false; return it; }),
+        seq: num(s.seq) || i + 1, dept: d.code, subtype: subs.indexOf(str(s.subtype)) >= 0 ? str(s.subtype) : '',
+        detail: str(s.detail), unit: str(s.unit) || d.unit, targetQty: n0(s.targetQty), targetSigs: n0(s.targetSigs),
+        wasteAllow: n0(s.wasteAllow), paperType: str(s.paperType), paperBrand: str(s.paperBrand), paperSize: str(s.paperSize), reams: n0(s.reams)
+      };
+    });
+    steps.sort(function (a, b) { return a.seq - b.seq; });
+    return { job: job, steps: steps, model: aiConfig().model };
+  };
+
+  /** สรุปข้อมูลงานเป็นข้อความสั้นๆ ให้ AI ใช้ตอบ — จำกัดตามสิทธิ์ผู้ใช้ */
+  /** สรุปเครื่องจักร/จำนวนคนต่อแผนก ให้ AI (ไม่ส่งรายชื่อพนักงาน) */
+  function factoryContext() {
+    var ms = machines(), sc = staffCount();
+    return departments().filter(function (d) { return d.active && d.kind !== 'plan'; }).map(function (d) {
+      var mm = ms.filter(function (m) { return m.dept === d.code && m.active; });
+      return '- ' + d.name + (d.division ? ' [' + d.division + ']' : '') + ': คน ' + (sc[d.code] || 0) + (d.headcount ? '/' + d.headcount + ' ตามแผน' : '') +
+        (mm.length ? ' | เครื่อง: ' + mm.map(function (m) {
+          return m.machine + (m.rate ? ' (' + m.rate + ' ' + (m.unit || '') + ' ' + (m.method || '') + (m.minPeople ? ', คนขั้นต่ำ ' + m.minPeople : '') + ')' : '');
+        }).join(', ') : '');
+    }).join('\n');
+  }
+
+  function chatContext(user) {
+    var deptMap = byKey(departments(), 'code');
+    function dn(c) { return (deptMap[c] && deptMap[c].name) || c; }
+    var stageTh = { upcoming: 'รอขั้นก่อนหน้า', ready: 'พร้อมผลิต', in_progress: 'กำลังผลิต', done: 'เสร็จ', skipped: 'ข้าม' };
+    var statusTh = { active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก', planning: 'รอลงแผนผลิต (แผนกยังไม่เห็น)' };
+    var steps = stepsByJob();
+    var recent = Date.now() - 14 * 864e5;
+    var jobs = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) {
+      if (j.status === 'completed' || j.status === 'cancelled') return new Date(j.updatedAt || 0).getTime() > recent;
+      return true;
+    });
+    if (user.role !== 'admin') {
+      jobs = jobs.filter(function (j) { return j.status !== 'planning' && (steps[j.jobId] || []).some(function (s) { return s.dept === user.dept; }); });
+    }
+    jobs.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
+    jobs = jobs.slice(0, 150);
+    return jobs.map(function (j) {
+      var lines = ['งาน ' + (j.jobNo || '-') + ' | ' + j.jobName + ' | ลูกค้า: ' + j.customer + ' | เปิดใบสั่ง: ' + (j.openDate || '-') +
+        ' | กำหนดส่ง: ' + (j.dueDate || '-') + ' | จำนวน: ' + j.qty + ' ' + j.unit + ' | สถานะงาน: ' + (statusTh[j.status] || j.status) +
+        (num(j.priority) > 0 ? ' | ด่วน' : '') + (j.paper ? ' | กระดาษ: ' + j.paper : '') + (j.note ? ' | หมายเหตุ: ' + j.note : '')];
+      (steps[j.jobId] || []).forEach(function (s) {
+        var own = user.role === 'admin' || s.dept === user.dept;
+        if (!own) return; // พนักงานแผนก: ไม่ส่งข้อมูลของแผนกอื่นให้ AI
+        var t = '  ' + s.seq + '. ' + dn(s.dept) + (s.subtype ? ' (' + s.subtype + ')' : '') + ': ' + (stageTh[s.stage] || s.stage);
+        if (own) {
+          t += ' | ดี ' + s.goodQty + (s.targetQty ? '/' + s.targetQty : '') + ' ' + (s.unit || '') + ' เสีย ' + s.wasteQty +
+            (s.targetSigs ? ' | ยก ' + s.doneSigs + '/' + s.targetSigs : '') + (s.wasteAllow ? ' | เผื่อเสีย ' + s.wasteAllow : '') +
+            (s.reams ? ' | กระดาษ ' + s.paperType + ' ' + s.paperBrand + ' ' + s.paperSize + ' ' + s.reams + ' รีม' : '') +
+            (s.assignee ? ' | ผู้รับงาน ' + s.assignee : '') + (s.detail ? ' | รายละเอียด: ' + s.detail.replace(/\s+/g, ' ').slice(0, 150) : '');
+          s.items.slice(0, 20).forEach(function (it) {
+            t += '\n     - ' + it.name + ': ดี ' + it.good + (it.target ? '/' + it.target : '') + ' ' + (it.unit || '') + ' เสีย ' + it.waste +
+              (it.allow ? ' (เผื่อ ' + it.allow + ')' : '') + (it.done ? ' [เสร็จ]' : '');
+          });
+        }
+        if (user.role !== 'admin' && s.waitingFor.length) t += ' | รอแผนก: ' + s.waitingFor.map(dn).join(', ');
+        lines.push(t);
+      });
+      return lines.join('\n');
+    }).join('\n');
+  }
+
+  /** แชทถาม AI เกี่ยวกับงาน — messages = [{role:'user'|'model', text:''}] */
+  /**
+   * ผู้ช่วยในระบบ (ไม่ใช้ AI) — ใช้เมื่อยังไม่ได้ตั้งค่า Gemini: ตอบคำถามที่พบบ่อยจากข้อมูลจริงในระบบ
+   * เลขที่งาน / ชื่องาน / ลูกค้า, กำหนดส่ง, งานของแต่ละแผนก, ภาพรวมงานค้าง, ยอดเสีย, สั่งกระดาษ, ยอดวันนี้, งานรอลงแผน
+   */
+  function localChat(user, q) {
+    var ql = str(q).toLowerCase(), admin = user.role === 'admin';
+    var depts = departments(), deptMap = byKey(depts, 'code');
+    function dn(c) { return (deptMap[c] && deptMap[c].name) || c; }
+    var stageTh = { upcoming: 'รอขั้นก่อนหน้า', ready: 'พร้อมผลิต', in_progress: 'กำลังผลิต', done: 'เสร็จ', skipped: 'ข้าม' };
+    var steps = stepsByJob();
+    var jobs = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) { return j.status !== 'cancelled'; });
+    if (!admin) jobs = jobs.filter(function (j) { return j.status !== 'planning' && (steps[j.jobId] || []).some(function (s) { return s.dept === user.dept; }); });
+    var live = jobs.filter(function (j) { return j.status !== 'completed' && j.status !== 'planning'; });
+    var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    function dleft(j) { if (!j.dueDate) return null; var t = new Date(String(j.dueDate).slice(0, 10) + 'T00:00:00'); return isNaN(t) ? null : Math.round((t - t0) / 864e5); }
+    function fd(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str(iso)); return m ? Number(m[3]) + '/' + Number(m[2]) + '/' + (Number(m[1]) + 543) : '-'; }
+    function dueTxt(j) { var d = dleft(j); return !j.dueDate ? 'ไม่ระบุกำหนดส่ง' : 'ส่ง ' + fd(j.dueDate) + (d === null ? '' : d < 0 ? ' (เลยกำหนด ' + (-d) + ' วัน)' : d === 0 ? ' (วันนี้)' : ' (อีก ' + d + ' วัน)'); }
+    function link(j) { return '[' + (j.jobNo || j.jobName || 'งาน') + '](#/job/' + j.jobId + ')'; }
+    function where(j) {
+      if (j.status === 'completed') return 'เสร็จทั้งงานแล้ว';
+      if (j.status === 'planning') return 'รอลงแผนผลิต';
+      var st = steps[j.jobId] || [], w = st.filter(function (s) { return s.stage === 'in_progress'; }), r = st.filter(function (s) { return s.stage === 'ready'; });
+      var out = [];
+      if (w.length) out.push('กำลังผลิตที่ ' + w.map(function (s) { return dn(s.dept); }).join(', '));
+      if (r.length) out.push('พร้อมผลิตที่ ' + r.map(function (s) { return dn(s.dept); }).join(', '));
+      return out.join(' · ') || (j.status === 'hold' ? 'พักงาน' : 'รอขั้นก่อนหน้า');
+    }
+    function line(j) { return '• ' + link(j) + ' ' + j.jobName + (j.customer ? ' — ' + j.customer : '') + ' · ' + dueTxt(j) + ' · ' + where(j) + (num(j.priority) > 0 ? ' 🔥' : ''); }
+    function list(arr, max) { max = max || 15; return arr.slice(0, max).map(line).join('\n') + (arr.length > max ? '\n…และอีก ' + (arr.length - max) + ' งาน' : ''); }
+    function byDue(a, b) { return String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')); }
+    function detail(j) {
+      var out = ['**' + (j.jobNo || '-') + '** ' + j.jobName + ' ' + link(j).replace(/^\[[^\]]*\]/, '[เปิดงาน]'),
+        'ลูกค้า: ' + (j.customer || '-') + ' · จำนวน ' + fmtNum(j.qty) + ' ' + j.unit + ' · ' + dueTxt(j),
+        'สถานะ: ' + where(j)];
+      (steps[j.jobId] || []).forEach(function (s) {
+        if (!admin && s.dept !== user.dept) { out.push(s.seq + '. ' + dn(s.dept) + ': ' + stageTh[s.stage]); return; }
+        out.push(s.seq + '. ' + dn(s.dept) + (s.subtype ? ' (' + s.subtype + ')' : '') + ': **' + stageTh[s.stage] + '**' +
+          (s.goodQty || s.targetQty ? ' · ดี ' + fmtNum(s.goodQty) + (s.targetQty ? '/' + fmtNum(s.targetQty) : '') + ' ' + (s.unit || '') : '') + (s.wasteQty ? ' · เสีย ' + fmtNum(s.wasteQty) : '') +
+          (s.stage === 'upcoming' && s.waitingFor.length ? ' · รอ ' + s.waitingFor.map(dn).join(', ') : ''));
+      });
+      return out.join('\n');
+    }
+    function fmtNum(n) { n = num(n); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    var has = function (re) { return re.test(ql); };
+
+    // 1) เลขที่งาน / ชื่องาน / ลูกค้า
+    var hit = jobs.filter(function (j) { return j.jobNo && j.jobNo.length >= 3 && ql.indexOf(j.jobNo.toLowerCase()) >= 0; });
+    if (!hit.length) hit = jobs.filter(function (j) { return (j.jobName.length >= 4 && ql.indexOf(j.jobName.toLowerCase()) >= 0) || (j.customer.length >= 4 && ql.indexOf(j.customer.toLowerCase()) >= 0); });
+    if (hit.length) return hit.slice(0, 3).map(detail).join('\n\n') + (hit.length > 3 ? '\n\n…พบอีก ' + (hit.length - 3) + ' งาน ระบุเลขที่งานให้ชัดขึ้นได้' : '');
+
+    // 2) งานรอลงแผน
+    if (admin && has(/รอลงแผน|ยังไม่ลงแผน|ลงแผน|inbox/)) {
+      var pl = jobs.filter(function (j) { return j.status === 'planning'; }).sort(byDue);
+      return pl.length ? '📥 งานที่ยังไม่ลงแผนผลิต **' + pl.length + ' งาน** (แผนกยังไม่เห็น)\n' + list(pl) : '✅ ไม่มีงานรอลงแผน';
+    }
+    // 3) กำหนดส่ง / ล่าช้า / ด่วน
+    if (has(/กำหนดส่ง|ใกล้|เลยกำหนด|ล่าช้า|ช้า|ด่วน|ส่งลูกค้า|late|due/)) {
+      var late = live.filter(function (j) { var d = dleft(j); return d !== null && d < 0; }).sort(byDue);
+      var soon = live.filter(function (j) { var d = dleft(j); return d !== null && d >= 0 && d <= 3; }).sort(byDue);
+      var urg = live.filter(function (j) { return num(j.priority) > 0 && late.indexOf(j) < 0 && soon.indexOf(j) < 0; }).sort(byDue);
+      var out = [];
+      out.push(late.length ? '⚠️ **เลยกำหนดส่งแล้ว ' + late.length + ' งาน**\n' + list(late) : '✅ ไม่มีงานที่เลยกำหนดส่ง');
+      out.push(soon.length ? '⏰ **ต้องส่งภายใน 3 วัน ' + soon.length + ' งาน**\n' + list(soon) : '✅ ไม่มีงานที่ต้องส่งภายใน 3 วัน');
+      if (urg.length) out.push('🔥 **งานด่วนอื่นๆ ' + urg.length + ' งาน**\n' + list(urg, 8));
+      return out.join('\n\n');
+    }
+    // 3.5) งานแยกตามหมวด ก่อนพิมพ์ / พิมพ์ / หลังพิมพ์ / จัดส่ง-ส่งซัพ
+    if (has(/หมวด|ก่อนพิมพ์|หลังพิมพ์|pre.?press|post.?press|ส่งซัพ|ส่งจ้าง/)) {
+      var PN = { pre: '🎨 ก่อนพิมพ์ (Pre-Press)', press: '🖨️ พิมพ์ (Press)', post: '✂️ หลังพิมพ์ (Post-Press)', ship: '🚚 จัดส่ง-ส่งซัพ' };
+      var want = has(/ก่อนพิมพ์|pre.?press/) ? 'pre' : has(/หลังพิมพ์|post.?press/) ? 'post' : has(/ส่งซัพ|ส่งจ้าง|จัดส่ง/) ? 'ship' : has(/หมวดพิมพ์|press/) ? 'press' : '';
+      var cnt = {}, jobsIn = {};
+      live.forEach(function (j) {
+        var st = steps[j.jobId] || [], firstPress = null;
+        st.forEach(function (s) { if (deptMap[s.dept] && deptMap[s.dept].phase === 'press' && (firstPress === null || s.seq < firstPress)) firstPress = s.seq; });
+        st.forEach(function (s) {
+          if (s.stage !== 'ready' && s.stage !== 'in_progress') return;
+          var ph = (deptMap[s.dept] && deptMap[s.dept].phase) || 'post';
+          if (ph === 'post' && s.dept === 'CUT' && (/เข้าเครื่อง/.test(s.subtype) || (firstPress !== null && s.seq < firstPress))) ph = 'pre';
+          var c = cnt[ph] = cnt[ph] || { ready: 0, prog: 0, d: {} };
+          if (s.stage === 'ready') c.ready++; else c.prog++;
+          c.d[s.dept] = (c.d[s.dept] || 0) + 1;
+          (jobsIn[ph] = jobsIn[ph] || []).indexOf(j) < 0 && jobsIn[ph].push(j);
+        });
+      });
+      if (want) {
+        var arr = (jobsIn[want] || []).sort(byDue);
+        return arr.length ? '**' + PN[want] + '** มีงานพร้อม/กำลังผลิต **' + arr.length + ' งาน**\n' + list(arr) : '✅ ตอนนี้ไม่มีงานค้างในหมวด ' + PN[want];
+      }
+      return '🧭 **ขั้นตอนที่พร้อม/กำลังผลิต แยกตามหมวด**\n' + PHASE_KEYS.map(function (k) {
+        var c = cnt[k]; if (!c) return '• ' + PN[k] + ': ว่าง';
+        return '• ' + PN[k] + ': กำลังผลิต **' + c.prog + '** · รอดึง ' + c.ready + ' (' + Object.keys(c.d).map(function (x) { return dn(x) + ' ' + c.d[x]; }).join(', ') + ')';
+      }).join('\n') + '\n\nพิมพ์ เช่น "หลังพิมพ์" เพื่อดูรายชื่องานในหมวดนั้น';
+    }
+    // 4) ยอดเสียเกินเผื่อเสีย
+    if (has(/เสีย|waste/)) {
+      var over = [];
+      live.concat(jobs.filter(function (j) { return j.status === 'completed'; })).forEach(function (j) {
+        (steps[j.jobId] || []).forEach(function (s) {
+          if (!admin && s.dept !== user.dept) return;
+          if (num(s.wasteAllow) > 0 && num(s.wasteQty) > num(s.wasteAllow)) over.push('• ' + link(j) + ' ' + j.jobName + ' · ' + dn(s.dept) + ': เสีย **' + fmtNum(s.wasteQty) + '** เกินเผื่อเสีย ' + fmtNum(s.wasteAllow) + ' (เกิน ' + fmtNum(s.wasteQty - s.wasteAllow) + ' ' + (s.unit || '') + ')');
+          else (s.items || []).forEach(function (it) { if (num(it.allow) > 0 && num(it.waste) > num(it.allow)) over.push('• ' + link(j) + ' · ' + dn(s.dept) + ' · ' + it.name + ': เสีย **' + fmtNum(it.waste) + '** เกินเผื่อ ' + fmtNum(it.allow)); });
+        });
+      });
+      return over.length ? '❌ **ยอดเสียเกินเผื่อเสีย ' + over.length + ' รายการ**\n' + over.slice(0, 20).join('\n') : '✅ ไม่มีขั้นตอนที่ยอดเสียเกินเผื่อเสีย';
+    }
+    // 5) สั่งกระดาษ
+    if (has(/กระดาษ|จัดซื้อ|สั่งซื้อ|รีม/)) {
+      var pur = [];
+      live.concat(jobs.filter(function (j) { return j.status === 'planning'; })).forEach(function (j) {
+        (steps[j.jobId] || []).forEach(function (s) {
+          if (deptMap[s.dept] && deptMap[s.dept].kind === 'purchase' && s.stage !== 'done' && s.stage !== 'skipped')
+            pur.push('• ' + link(j) + ' ' + j.jobName + ' · ' + [s.paperType, s.paperBrand, s.paperSize].filter(Boolean).join(' / ') + (s.reams ? ' · **' + fmtNum(s.reams) + ' รีม**' : '') + ' · ' + (j.status === 'planning' ? 'รอลงแผน' : stageTh[s.stage]) + ' · ' + dueTxt(j));
+        });
+      });
+      return pur.length ? '🧾 **งานที่ยังต้องสั่งกระดาษ ' + pur.length + ' รายการ**\n' + pur.slice(0, 20).join('\n') + '\n\nขั้นตอนหลังจัดซื้อ/สั่งกระดาษเริ่มทำได้เลย ไม่ต้องรอจัดซื้อเสร็จ' : '✅ ไม่มีงานที่ค้างสั่งกระดาษ';
+    }
+    // 6) แผนกที่ระบุชื่อ
+    var named = [];
+    depts.forEach(function (d) {
+      if (d.kind === 'plan') return;
+      var names = [d.name].concat(d.name.split('/')).map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return x.length >= 2; });
+      var best = 0; names.forEach(function (n) { if (ql.indexOf(n) >= 0) best = Math.max(best, n.length); });
+      if (new RegExp('(^|[^a-z])' + d.code.toLowerCase() + '([^a-z]|$)').test(ql)) best = Math.max(best, 2);
+      if (best) named.push([d, best]);
+    });
+    if (!admin && !named.length && has(/แผนกฉัน|แผนกผม|แผนกเรา|ของฉัน|ของผม/)) named.push([deptMap[user.dept], 9]);
+    if (named.length && has(/วันนี้/) === false) {
+      named.sort(function (a, b) { return b[1] - a[1]; });
+      var d0 = named[0][0];
+      if (!admin && d0.code !== user.dept) return 'คุณดูได้เฉพาะงานของแผนก ' + dn(user.dept);
+      var g = { in_progress: [], ready: [], upcoming: [] };
+      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { if (s.dept === d0.code && g[s.stage]) g[s.stage].push(j); }); });
+      Object.keys(g).forEach(function (k) { g[k].sort(byDue); });
+      return '🏭 **แผนก' + d0.name + '**\n' +
+        '🔵 กำลังผลิต ' + g.in_progress.length + ' งาน' + (g.in_progress.length ? '\n' + list(g.in_progress, 10) : '') + '\n\n' +
+        '🟡 พร้อมผลิต ' + g.ready.length + ' งาน' + (g.ready.length ? '\n' + list(g.ready, 10) : '') + '\n\n' +
+        '⏳ งานที่จะเข้ามา ' + g.upcoming.length + ' งาน' + (g.upcoming.length ? '\n' + list(g.upcoming, 6) : '');
+    }
+    // 7) ยอดผลิตวันนี้
+    if (has(/วันนี้|ยอดผลิต|ผลิตได้|ยอดดี/)) {
+      var by = {}, tt = t0.getTime();
+      store.read('Logs').forEach(function (l) {
+        if (l.action !== 'output' || new Date(l.at).getTime() < tt) return;
+        if (!admin && l.dept !== user.dept) return;
+        var o = by[l.dept] = by[l.dept] || { good: 0, waste: 0, n: 0 }; o.good += num(l.good); o.waste += num(l.waste); o.n++;
+      });
+      var ks = Object.keys(by);
+      if (!ks.length) return 'วันนี้ยังไม่มีการบันทึกยอดผลิต';
+      return '📊 **ยอดผลิตวันนี้**\n' + ks.sort(function (a, b) { return (deptMap[a] ? deptMap[a].order : 99) - (deptMap[b] ? deptMap[b].order : 99); }).map(function (k) {
+        var o = by[k]; return '• ' + dn(k) + ': ดี **' + fmtNum(o.good) + '** ' + ((deptMap[k] && deptMap[k].unit) || '') + ' · เสีย ' + fmtNum(o.waste) + ' · บันทึก ' + o.n + ' ครั้ง';
+      }).join('\n');
+    }
+    // 8) ภาพรวมงานค้างแต่ละแผนก
+    if (has(/แผนก|ค้าง|คิว|ภาพรวม|สรุป|ทั้งหมด|สถานะ|กี่งาน|เท่าไร|เท่าไหร่/)) {
+      var cnt = {};
+      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { var c = cnt[s.dept] = cnt[s.dept] || { in_progress: 0, ready: 0, upcoming: 0 }; if (s.stage in c) c[s.stage]++; }); });
+      var rows = depts.filter(function (d) { return d.active && d.kind !== 'plan' && cnt[d.code] && (admin || d.code === user.dept); }).map(function (d) {
+        var c = cnt[d.code]; return '• **' + d.name + '**: กำลังผลิต ' + c.in_progress + ' · พร้อมผลิต ' + c.ready + ' · จะเข้ามา ' + c.upcoming;
+      });
+      var pln = admin ? jobs.filter(function (j) { return j.status === 'planning'; }).length : 0;
+      return '📋 **งานในสายการผลิตตอนนี้ ' + live.length + ' งาน**' + (pln ? ' (+ รอลงแผน ' + pln + ' งาน)' : '') + '\n' + (rows.join('\n') || 'ไม่มีงานค้าง');
+    }
+    return 'ยังไม่เข้าใจคำถามนี้ — ตอนนี้ตอบด้วย **ผู้ช่วยในระบบ** (ยังไม่ได้ตั้งค่า AI) ถามได้เช่น\n' +
+      '• พิมพ์เลขที่งาน ชื่องาน หรือชื่อลูกค้า เช่น "งาน ' + ((live[0] && live[0].jobNo) || 'A6902004') + ' อยู่ไหน"\n' +
+      '• งานไหนใกล้ถึงกำหนดส่ง / เลยกำหนด\n• งานแยกตามหมวด / งานหลังพิมพ์มีอะไรบ้าง\n• แผนกพิมพ์มีงานอะไรบ้าง\n• แต่ละแผนกมีงานค้างเท่าไร\n• งานไหนยอดเสียเกิน\n• งานที่ต้องสั่งกระดาษ\n• ยอดผลิตวันนี้' + (admin ? '\n• งานที่ยังไม่ลงแผน' : '') +
+      (admin ? '\n\nตั้งค่า Gemini API key (ฟรี) ที่เมนู "ตั้งค่า PDF / AI" เพื่อให้ AI ตอบได้ทุกคำถาม' : '');
+  }
+
+  api.aiChat = function (token, messages) {
+    var user = auth(token);
+    messages = (messages || []).filter(function (m) { return m && str(m.text); }).slice(-12);
+    if (!messages.length || messages[messages.length - 1].role !== 'user') fail('กรุณาพิมพ์คำถาม');
+    if (!aiConfig().key) return { text: localChat(user, messages[messages.length - 1].text), local: true };
+    var deptMap = byKey(departments(), 'code');
+    var today = new Date();
+    var system = [
+      'คุณคือผู้ช่วย AI ของระบบติดตามและวางแผนงานพิมพ์ในโรงพิมพ์ ตอบเป็นภาษาไทย กระชับ เข้าใจง่าย',
+      'วันนี้คือ ' + today.toISOString().slice(0, 10) + ' (ค.ศ.) — เวลาแสดงวันที่ให้ใช้รูปแบบ วัน/เดือน/ปี พ.ศ.',
+      'ผู้ถาม: ' + user.displayName + ' แผนก ' + ((deptMap[user.dept] && deptMap[user.dept].name) || user.dept) + (user.role === 'admin' ? ' (PPC/ผู้ดูแล เห็นทุกงาน)' : ' (เห็นเฉพาะงานที่เกี่ยวกับแผนกตัวเอง)'),
+      'ตอบโดยอ้างอิงจากข้อมูลงานด้านล่างเท่านั้น ระบุเลขที่งานเสมอ ถ้าข้อมูลไม่มีให้บอกตรงๆ ว่าไม่พบ ห้ามแต่งข้อมูล',
+      'คุณแก้ไขข้อมูลในระบบไม่ได้ ถ้าผู้ใช้ขอให้บันทึกหรือแก้ ให้แนะนำวิธีทำในหน้าเว็บ (เช่น ปุ่ม "บันทึกยอดผลิต", "ปิดงาน ส่งต่อ")',
+      'ความหมายสถานะ: "รอขั้นก่อนหน้า" = งานที่จะเข้ามา, "พร้อมผลิต" = ขั้นก่อนหน้าเสร็จแล้ว ดึงเข้าผลิตได้ (ขั้นตอนหลังจัดซื้อ/สั่งกระดาษเริ่มได้เลย ไม่ต้องรอจัดซื้อเสร็จ)',
+      '',
+      '===== เครื่องจักรและกำลังคนแต่ละแผนก =====',
+      factoryContext(),
+      '',
+      '===== ข้อมูลงานปัจจุบัน =====',
+      chatContext(user) || '(ไม่มีงาน)'
+    ].join('\n');
+    var contents = messages.map(function (m) {
+      return { role: m.role === 'model' ? 'model' : 'user', parts: [{ text: str(m.text).slice(0, 4000) }] };
+    });
+    return { text: gemini(null, { contents: contents, system: system, temperature: 0.3 }) };
+  };
+
+  // ----- ข้อมูลจำลองสำหรับทดสอบ -----
+  api.seedDemo = function (token) {
+    auth(token, { admin: true });
+    var created = [];
+    departments().forEach(function (d) {
+      if (d.code === 'PPC') return;
+      var username = d.code.toLowerCase();
+      if (store.read('Users').some(function (u) { return u.username === username; })) return;
+      var salt = store.uuid();
+      store.insert('Users', { username: username, passHash: hashPw('1234', salt), salt: salt, displayName: 'พนักงาน' + d.name,
+        dept: d.code, role: 'user', status: 'approved', createdAt: nowIso(), approvedBy: 'demo' });
+      created.push(username);
+    });
+    // พนักงานตัวอย่าง (ชื่อสมมติ) ตามกำลังคนของแผนก — เฉพาะเมื่อยังไม่มีรายชื่อพนักงาน
+    if (!store.read('Staff').length) {
+      var demoStaff = [];
+      departments().forEach(function (d) {
+        for (var k = 1; k <= Math.min(num(d.headcount), 30); k++) {
+          demoStaff.push({ empId: 'DEMO-' + d.code + '-' + k, name: 'พนักงานตัวอย่าง ' + d.name + ' ' + k, dept: d.code, group: '', division: d.division,
+            shift: d.kind === 'print' && k % 2 === 0 ? 'ดึก' : 'เช้า', active: 'TRUE', updatedAt: nowIso() });
+        }
+      });
+      replaceAll('Staff', demoStaff);
+    }
+    var salt2 = store.uuid();
+    if (!store.read('Users').some(function (u) { return u.username === 'newstaff'; })) {
+      store.insert('Users', { username: 'newstaff', passHash: hashPw('1234', salt2), salt: salt2, displayName: 'พนักงานใหม่ (รออนุมัติ)',
+        dept: 'PRN', role: 'user', status: 'pending', createdAt: nowIso(), approvedBy: '' });
+    }
+    function d(offset) { var t = new Date(Date.now() + offset * 864e5); return t.toISOString().slice(0, 10); }
+    var samples = [
+      { job: { jobNo: 'DEMO-6912-001', jobName: 'หนังสือเรียนคณิตศาสตร์ ป.4', customer: 'สำนักพิมพ์ตัวอย่าง', openDate: d(-3), dueDate: d(7), qty: 3000, unit: 'เล่ม', size: 'A4', pages: '160', paper: 'ปอนด์ 70 แกรม / ปก อาร์ตการ์ด 260 แกรม', colors: '4/4', priority: '1' },
+        steps: [
+          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'กระดาษปอนด์ 70g 31x43" / อาร์ตการ์ด 260g 25x36"', paperType: 'ปอนด์ 70 แกรม', paperBrand: 'Double A', paperSize: '31x43', reams: 120, unit: 'รีม', _status: 'done' },
+          { seq: 2, dept: 'GRA', detail: 'จัดหน้า 160 หน้า + ปก', _status: 'done' },
+          { seq: 3, dept: 'ODM', detail: 'ปรู๊ฟดิจิตอลให้ลูกค้าเซ็น', targetQty: 2, _status: 'in_progress' },
+          { seq: 3, dept: 'PLT', detail: 'เพลทเนื้อใน + ปก', unit: 'กรอบ', _status: 'ready', items: [
+            { name: 'ปก (4/0)', target: 1, unit: 'กรอบ', info: '4 แผ่น/กรอบ · พิมพ์หน้าเดียว' },
+            { name: 'เนื้อใน ยก 1-5 (1/1)', target: 5, unit: 'กรอบ', info: '2 แผ่น/กรอบ · กลับนอก' },
+            { name: 'เนื้อใน ยก 6-10 (1/1)', target: 5, unit: 'กรอบ', info: '2 แผ่น/กรอบ · กลับนอก' }] },
+          { seq: 4, dept: 'PRN', subtype: 'พิมพ์ ZP1', detail: 'ปก 4/0 + เนื้อใน 1/1 สี', items: [
+            { name: 'ยก 1 · ปก', sheets: 1500, after: 100, target: 1600, allow: 150, unit: 'แผ่น', info: '4/0 · อาร์ตการ์ด 260g · 25×36' },
+            { name: 'ยก 2 · เนื้อใน 1-16', sheets: 3000, after: 100, target: 3100, allow: 150, unit: 'แผ่น', info: '1/1 · ปอนด์ 70g · 31×43' },
+            { name: 'ยก 3 · เนื้อใน 17-32', sheets: 3000, after: 100, target: 3100, allow: 150, unit: 'แผ่น', info: '1/1 · ปอนด์ 70g · 31×43' }] },
+          { seq: 5, dept: 'FLD', detail: 'พับ 16 หน้า 10 ยก', targetSigs: 10, targetQty: 30000 },
+          { seq: 6, dept: 'BND', subtype: 'ไสกาวใหญ่', detail: 'ไสกาวปกอ่อน', targetQty: 3000 },
+          { seq: 7, dept: 'CUT', subtype: 'ตัดปลิวงานสำเร็จ', detail: 'ตัดเจียน 3 ด้าน', targetQty: 3000 },
+          { seq: 8, dept: 'QC', targetQty: 3000 },
+          { seq: 9, dept: 'PCK', detail: 'แพ็คห่อละ 20 เล่ม', targetQty: 150 }
+        ] },
+      { job: { jobNo: 'DEMO-6912-002', jobName: 'กล่องสบู่สมุนไพร', customer: 'บริษัท ตัวอย่าง จำกัด', openDate: d(-6), dueDate: d(2), qty: 10000, unit: 'ใบ', size: '8x5x3 ซม.', paper: 'กล่องแป้งหลังเทา 350 แกรม', colors: '4/0', priority: '2' },
+        steps: [
+          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'กล่องแป้ง 350g', paperType: 'กล่องแป้งหลังเทา 350g', paperBrand: 'SCG', paperSize: '25x36', reams: 12, unit: 'รีม', _status: 'done' },
+          { seq: 2, dept: 'GRA', _status: 'done' },
+          { seq: 3, dept: 'PLT', unit: 'กรอบ', _status: 'done', items: [{ name: 'ตัวกล่อง (4/0)', target: 1, unit: 'กรอบ', info: '4 แผ่น/กรอบ' }] },
+          { seq: 4, dept: 'PRN', subtype: 'พิมพ์ CD', detail: '4 สี 1 ยก', wasteAllow: 150, _status: 'in_progress', _good: 1200, _waste: 40, _sigs: 0, items: [
+            { name: 'ยก 1 · ตัวกล่อง', sheets: 2500, after: 100, target: 2600, allow: 150, unit: 'แผ่น', info: '4/0 · กล่องแป้งหลังเทา 350g · 25×36' }] },
+          { seq: 5, dept: 'LAM', subtype: 'เคลือบ PVC', detail: 'เคลือบ PVC ด้าน', targetQty: 2500 },
+          { seq: 6, dept: 'DIE', subtype: 'Auto ไดคัท+ปั๊มนูน', detail: 'ไดคัทตามแบบ', targetQty: 10000 },
+          { seq: 7, dept: 'DIE', subtype: 'ปะกาว', detail: 'ปะกาวข้าง', targetQty: 10000 },
+          { seq: 8, dept: 'QC', targetQty: 10000 },
+          { seq: 9, dept: 'PCK', targetQty: 20 }
+        ] },
+      { job: { jobNo: 'DEMO-6912-003', jobName: 'สมุดโน้ตปกแข็ง ห่วง', customer: 'ร้านเครื่องเขียนตัวอย่าง', openDate: d(-1), dueDate: d(14), qty: 500, unit: 'เล่ม', size: 'A5', pages: '100', paper: 'ถนอมสายตา 80 แกรม', colors: '1/1', priority: '' },
+        steps: [
+          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'ถนอมสายตา 80g', paperType: 'ถนอมสายตา 80 แกรม', paperBrand: 'Green Read', paperSize: '31x43', reams: 8, unit: 'รีม' },
+          { seq: 2, dept: 'GRA' },
+          { seq: 3, dept: 'PLT', unit: 'กรอบ', items: [{ name: 'เนื้อใน (1/1)', target: 3, unit: 'กรอบ', info: '2 แผ่น/กรอบ' }] },
+          { seq: 4, dept: 'PRN', subtype: 'พิมพ์ Komori', items: [
+            { name: 'ยก 1 · เนื้อใน', sheets: 1000, after: 50, target: 1050, allow: 50, unit: 'แผ่น', info: '1/1' },
+            { name: 'ยก 2 · เนื้อใน', sheets: 1000, after: 50, target: 1050, allow: 50, unit: 'แผ่น', info: '1/1' },
+            { name: 'ยก 3 · เนื้อใน', sheets: 1000, after: 50, target: 1050, allow: 50, unit: 'แผ่น', info: '1/1' }] },
+          { seq: 5, dept: 'CUT', subtype: 'ตัดกระดาษเข้าเครื่อง', targetQty: 3200 },
+          { seq: 6, dept: 'HCV', subtype: 'เจาะรูเข้าห่วง', targetQty: 500 },
+          { seq: 7, dept: 'QC', targetQty: 500 },
+          { seq: 8, dept: 'PCK', targetQty: 10 }
+        ] }
+    ];
+    // งานที่อัปโหลดเข้าระบบแล้ว แต่ PPC ยังไม่ลงแผนผลิต
+    samples.push(
+      { draft: true, job: { jobNo: 'DEMO-6912-004', jobName: 'โบรชัวร์พับ 3 ตอน', customer: 'บริษัท ตัวอย่างการตลาด จำกัด', openDate: d(0), dueDate: d(4), qty: 5000, unit: 'แผ่น', size: 'A4 พับ 3', paper: 'อาร์ตมัน 128 แกรม', colors: '4/4', priority: '1' },
+        steps: [{ seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', paperType: 'อาร์ตมัน 128 แกรม', reams: 6, unit: 'รีม' }, { seq: 1, dept: 'GRA' }, { seq: 2, dept: 'PLT', unit: 'กรอบ', items: [{ name: 'ยก 1 (4/4)', target: 2, unit: 'กรอบ' }] },
+          { seq: 3, dept: 'PRN', items: [{ name: 'ยก 1 · ตัวโบรชัวร์', sheets: 2500, after: 100, allow: 120, target: 2600, unit: 'แผ่น' }] }, { seq: 4, dept: 'FLD', targetQty: 5000 }, { seq: 5, dept: 'PCK' }] },
+      { draft: true, job: { jobNo: 'DEMO-6912-005', jobName: 'สติ๊กเกอร์ฉลากขวด', customer: 'ร้านกาแฟตัวอย่าง', openDate: d(0), dueDate: d(12), qty: 3000, unit: 'ดวง', size: '6×4 ซม.', paper: 'สติ๊กเกอร์ PP', colors: '4/0', priority: '' },
+        steps: [] }
+    );
+    samples.forEach(function (smp) {
+      if (store.read('Jobs').some(function (j) { return j.jobNo === smp.job.jobNo; })) return;
+      var saved = api.saveJob(token, smp.job, smp.steps, { draft: smp.draft });
+      saved.steps.forEach(function (st, i) {
+        var src = smp.steps.filter(function (x) { return x.seq === st.seq && x.dept === st.dept && (x.subtype || '') === st.subtype; })[0];
+        if (!src || !src._status || src._status === 'ready') return;
+        var ago = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
+        var p = { status: src._status, startedAt: ago(src._status === 'done' ? 300 : 95), assignee: st.dept.toLowerCase() };
+        if (src._status === 'done') { p.finishedAt = nowIso(); p.goodQty = st.targetQty || st.reams || 1; }
+        if (src._good) {
+          p.goodQty = src._good; p.wasteQty = src._waste; p.doneSigs = src._sigs;
+          if (st.items.length) { st.items[0].good = src._good; st.items[0].waste = src._waste; p.items = JSON.stringify(st.items); }
+          // ประวัติยอดผลิตวันนี้ (ให้หน้ามอนิเตอร์มีข้อมูล)
+          var u0 = { username: st.dept.toLowerCase() }, itName = st.items.length ? st.items[0].name : '';
+          store.insert('Logs', { logId: store.uuid(), stepId: st.stepId, jobId: st.jobId, dept: st.dept, username: u0.username, at: ago(95), action: 'start', good: 0, waste: 0, sigs: 0, note: '', item: '' });
+          store.insert('Logs', { logId: store.uuid(), stepId: st.stepId, jobId: st.jobId, dept: st.dept, username: u0.username, at: ago(12), action: 'output', good: src._good, waste: src._waste || 0, sigs: 0, note: '', item: itName });
+        }
+        if (src._status === 'done' && st.items.length) {
+          st.items.forEach(function (it) { it.good = it.target; it.done = true; }); p.items = JSON.stringify(st.items);
+          p.goodQty = st.items.reduce(function (a, it) { return a + it.good; }, 0); p.doneSigs = st.items.length;
+        }
+        store.update('Steps', 'stepId', st.stepId, p);
+      });
+      created.push(smp.job.jobNo);
+    });
+    return created;
+  };
+
+  return api;
+}

@@ -52,6 +52,7 @@ const DEFAULT_CONFIG = {
   bridgeUrl: '',          // URL เว็บแอป Apps Script (ลงท้าย /exec) สำหรับสำรองข้อมูลขึ้น Google Sheets
   bridgeKey: '',          // รหัสที่ได้จากการรันฟังก์ชัน setupServerBridge ใน Apps Script
   backupTime: '02:00',    // เวลาสำรองข้อมูลอัตโนมัติทุกวัน
+  sheetsEveryMin: 60,     // ส่งข้อมูลขึ้น Google Sheets ทุกกี่นาที (เฉพาะเมื่อมีการบันทึกใหม่) · 0 = วันละครั้งตามเวลาสำรอง
   keepBackups: 30         // เก็บไฟล์สำรองย้อนหลังกี่วัน
 };
 function loadConfig() {
@@ -191,6 +192,7 @@ function runApi(method, args) {
   try {
     const result = core[method].apply(null, Array.isArray(args) ? args : []);
     db.exec('COMMIT');
+    if ([...touched].some(t => t !== 'Sessions')) lastChange = Date.now();
     return result;
   } catch (e) {
     db.exec('ROLLBACK');
@@ -201,6 +203,7 @@ function runApi(method, args) {
 function adminCheck(token) { runApi('listUsers', [token]); } // ไม่ใช่ admin จะเกิดข้อผิดพลาด
 
 /* ===================== สำรองข้อมูล ===================== */
+let lastChange = Date.now(); // เวลาที่ข้อมูลเปลี่ยนล่าสุด (ใช้ตัดสินว่าต้องส่งขึ้น Google Sheets หรือไม่)
 const status = { lastLocal: meta('lastLocalBackup'), lastSheets: meta('lastSheetsBackup'), lastSheetsError: '' };
 function today() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function localBackup(tag) {
@@ -255,6 +258,16 @@ async function importFromSheets() {
 let backupRunning = false;
 async function backupTick() {
   if (backupRunning) return;
+  // ส่งขึ้น Google Sheets ระหว่างวัน: ทุก N นาที เมื่อมีการบันทึกใหม่หลังส่งครั้งล่าสุด
+  const every = Number(config.sheetsEveryMin) || 0;
+  if (every > 0 && config.bridgeUrl && config.bridgeKey) {
+    const last = status.lastSheets ? Date.parse(status.lastSheets) : 0;
+    if (Date.now() - last >= every * 60e3 - 30e3 && lastChange > last) {
+      backupRunning = true;
+      await sheetsBackup().catch(() => { });
+      backupRunning = false;
+    }
+  }
   const [hh, mm] = String(config.backupTime || '02:00').split(':').map(Number);
   const now = new Date();
   if (now.getHours() * 60 + now.getMinutes() < (hh || 0) * 60 + (mm || 0)) return;
@@ -284,7 +297,7 @@ function serverStatus() {
     version: APP_VERSION, node: process.version, host: os.hostname(), lanUrls: lanUrls(), publicUrl: config.publicUrl,
     dbSize: size, pdfCount, jobs: mem.Jobs.length, users: mem.Users.length, logs: mem.Logs.length,
     backups: backups.slice(0, 10), backupDir: BACKUP_DIR, lastLocal: status.lastLocal, lastSheets: status.lastSheets, lastSheetsError: status.lastSheetsError,
-    backupTime: config.backupTime, bridgeUrl: config.bridgeUrl, bridgeKeySet: !!config.bridgeKey, startedAt
+    backupTime: config.backupTime, sheetsEveryMin: Number(config.sheetsEveryMin) || 0, lastChange: new Date(lastChange).toISOString(), bridgeUrl: config.bridgeUrl, bridgeKeySet: !!config.bridgeKey, startedAt
   };
 }
 /** คำสั่งของเซิร์ฟเวอร์ (admin เท่านั้น) — ไม่ได้อยู่ใน Core.gs */
@@ -302,6 +315,7 @@ const SERVER_METHODS = {
     if (c.clearBridge) { config.bridgeUrl = ''; config.bridgeKey = ''; }
     if (c.publicUrl !== undefined) config.publicUrl = String(c.publicUrl).trim();
     if (c.backupTime !== undefined && /^\d{1,2}:\d{2}$/.test(String(c.backupTime))) config.backupTime = String(c.backupTime);
+    if (c.sheetsEveryMin !== undefined && [0, 15, 30, 60, 120, 240].indexOf(Number(c.sheetsEveryMin)) >= 0) config.sheetsEveryMin = Number(c.sheetsEveryMin);
     saveConfig(config);
     return serverStatus();
   },
@@ -431,7 +445,7 @@ server.on('error', e => {
   else log('server error: ' + e.message);
   process.exit(1);
 });
-setInterval(backupTick, 10 * 60e3).unref();
+setInterval(backupTick, 5 * 60e3).unref();
 setTimeout(backupTick, 30e3).unref();
 function shutdown() { try { db.close(); } catch (e) { } process.exit(0); }
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);

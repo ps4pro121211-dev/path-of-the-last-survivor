@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.04-b';
+var APP_VERSION = '2026.12.04-c';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -335,11 +335,17 @@ function createCore(store) {
     if (typeof v === 'string') { try { list = v ? JSON.parse(v) : []; } catch (e) { list = []; } }
     if (!Array.isArray(list)) return [];
     return list.filter(function (it) { return it && str(it.name); }).map(function (it) {
-      return {
+      var o = {
         name: str(it.name).slice(0, 200), target: num(it.target), allow: num(it.allow), sheets: num(it.sheets), after: num(it.after),
         unit: str(it.unit).slice(0, 20), info: str(it.info).slice(0, 500), good: num(it.good), waste: num(it.waste),
         done: it.done === true || it.done === 'true'
       };
+      // งานพิมพ์: สีหน้า/หลัง + ลักษณะการพิมพ์ · เพลท: จำนวนแผ่นเพลท (สีละ 1 แผ่น) + ชื่อสีของกรอบ
+      if (str(it.fb)) o.fb = str(it.fb).slice(0, 20);
+      if (str(it.style)) o.style = str(it.style).slice(0, 80);
+      if (num(it.plates)) o.plates = num(it.plates);
+      if (str(it.colors)) o.colors = str(it.colors).slice(0, 80);
+      return o;
     });
   }
 

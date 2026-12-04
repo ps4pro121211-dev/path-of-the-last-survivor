@@ -305,8 +305,19 @@ t('อ่านใบสั่งผลิตแบบตาราง (ERP) ต�
   assert.ok(/ฝ่ายขาย: คุณเอ/.test(r.job.note));
   const plt = r.steps.find(s => s.dept === 'PLT'), prn = r.steps.find(s => s.dept === 'PRN');
   assert.strictEqual(plt.unit, 'กรอบ'); assert.strictEqual(plt.targetQty, 3);
-  assert.deepStrictEqual(Array.from(plt.items, x => x.target), [1, 2]);
-  assert.strictEqual(plt.items[1].name, 'ยก 2 เนื้อใน (4/4)');
+  // คิดกรอบจากสีหน้า/หลัง + ลักษณะการพิมพ์: 4/0 = 1 กรอบ, 4/4 (ไม่ระบุ = กลับนอก) = กรอบหน้า + กรอบหลัง · เพลทสีละ 1 แผ่น
+  assert.deepStrictEqual(Array.from(plt.items, x => [x.name, x.target, x.plates]), [['ยก 1 · ปก · กรอบหน้า', 1, 4], ['ยก 2 · เนื้อใน · กรอบหน้า', 1, 4], ['ยก 2 · เนื้อใน · กรอบหลัง', 1, 4]]);
+  assert.strictEqual(plt.targetQty, 3);
+  assert.ok(/เพลท 12 แผ่น/.test(plt.detail), plt.detail);
+  // ลักษณะการพิมพ์แต่ละแบบ
+  const fr = (fb, st) => Array.from(ctx.plateFrames(fb, st), f => f.label + ':' + f.plates).join(',');
+  assert.strictEqual(fr('4/0', 'พิมพ์หน้าเดียว'), 'กรอบหน้า:4');
+  assert.strictEqual(fr('4/4', 'กลับในตัว–ซ้าย-ขวา'), 'กรอบเดียว กลับใน (หน้า+หลัง):4');
+  assert.strictEqual(fr('4/1', 'กลับตีลังกา'), 'กรอบเดียว กลับใน (หน้า+หลัง):4');
+  assert.strictEqual(fr('4/1', 'กลับนอก'), 'กรอบหน้า:4,กรอบหลัง:1');
+  assert.strictEqual(fr('4+1/2', 'กลับนอก'), 'กรอบหน้า:5,กรอบหลัง:2');
+  assert.strictEqual(fr('4/4', 'ดิจิทัล'), '');
+  assert.strictEqual(ctx.plateColorNames(5), 'C · M · Y · K + สีพิเศษ 1 สี');
   assert.strictEqual(prn.targetSigs, 2); assert.strictEqual(prn.targetQty, 1650); assert.strictEqual(prn.wasteAllow, 230);
   assert.deepStrictEqual(Array.from(prn.items, x => [x.name, x.sheets, x.after, x.allow, x.target]), [['ยก 1 · ปก', 500, 100, 150, 600], ['ยก 2 · เนื้อใน', 1000, 50, 80, 1050]]);
   assert.ok(plt.seq < prn.seq);

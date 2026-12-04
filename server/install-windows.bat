@@ -53,9 +53,8 @@ node port.js set %PORT% >nul
 echo.
 :portok
 
-echo  - เปิดไฟร์วอลล์พอร์ต %PORT% ให้มือถือ/คอมใน Wi-Fi เดียวกันเข้าได้
-netsh advfirewall firewall delete rule name="PrintTracker" >nul 2>&1
-netsh advfirewall firewall add rule name="PrintTracker" dir=in action=allow protocol=TCP localport=%PORT% profile=private,domain >nul
+echo  - เปิดไฟร์วอลล์พอร์ต %PORT% ให้มือถือ/คอมใน Wi-Fi เดียวกันเข้าได้ (ลบกฎที่บล็อก Node.js ด้วย)
+node netfix.js firewall
 
 echo  - ตั้งให้เซิร์ฟเวอร์เปิดเองทุกครั้งที่เปิดเครื่อง (ไม่ต้องล็อกอิน Windows)
 schtasks /Create /TN "PrintTracker" /TR "\"%~dp0run-server.bat\"" /SC ONSTART /RU SYSTEM /RL HIGHEST /F >nul
@@ -78,6 +77,7 @@ echo  - เปิดในเครื่องนี้: http://localhost:%PORT
 echo  - มือถือ/คอมใน Wi-Fi โรงงาน ใช้ที่อยู่ด้านล่าง (IPv4 Address):
 for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do echo        http://%%a:%PORT%
 echo    (ตัดช่องว่างหน้าเลข IP ออก เช่น http://192.168.1.20:%PORT%)
+echo    ถ้าเครื่องอื่นเปิดไม่ได้: คลิกขวา fix-network.bat แล้วเลือก Run as administrator
 echo  - ผู้ดูแลระบบเริ่มต้น: เลือกแผนก PPC แล้วใช้ admin / admin1234 (เปลี่ยนรหัสผ่านทันที)
 echo.
 start "" http://localhost:%PORT%

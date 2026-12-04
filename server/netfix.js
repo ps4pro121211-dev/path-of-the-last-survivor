@@ -66,7 +66,10 @@ function firewall() {
   // 1) เซิร์ฟเวอร์ทำงานอยู่ไหม
   const h = await health('127.0.0.1');
   if (h && h.version) console.log('  ✔ เซิร์ฟเวอร์ทำงานอยู่ (เวอร์ชัน ' + h.version + ')');
-  else {
+  else if (await tcp('127.0.0.1')) {
+    console.log('  [!] พอร์ต ' + PORT + ' มีโปรแกรมอื่นใช้อยู่ (ไม่ใช่ระบบติดตามงานพิมพ์ เช่น DummyServer ใช้ 8090, PlateServer ใช้ 8080)');
+    console.log('      → คลิกขวา install-windows.bat → Run as administrator ระบบจะย้ายไปพอร์ตว่างให้ (เริ่มที่ 8100)');
+  } else {
     console.log('  [!] เซิร์ฟเวอร์ไม่ได้ทำงานที่พอร์ต ' + PORT + ' — คลิกขวา restart-server.bat → Run as administrator แล้วรันไฟล์นี้อีกครั้ง');
   }
 

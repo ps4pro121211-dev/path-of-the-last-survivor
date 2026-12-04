@@ -46,7 +46,7 @@ goto portok
 :portbusy
 for /f %%p in ('node port.js suggest') do set "NEWPORT=%%p"
 echo.
-echo  [!] พอร์ต %PORT% มีโปรแกรมอื่นในเครื่องนี้ใช้อยู่แล้ว
+echo  [!] พอร์ต %PORT% มีโปรแกรมอื่นในเครื่องนี้ใช้อยู่ (หรือสงวนไว้ให้ DummyServer)
 echo      ระบบนี้จะใช้พอร์ต %NEWPORT% แทน - ทั้งสองระบบเปิดพร้อมกันได้ ไม่ชนกัน
 set "PORT=%NEWPORT%"
 node port.js set %PORT% >nul
@@ -66,7 +66,10 @@ if errorlevel 1 (
 powershell -NoProfile -Command "$s=New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1); Set-ScheduledTask -TaskName 'PrintTracker' -Settings $s | Out-Null" >nul 2>&1
 if errorlevel 1 echo  [!] ตั้งค่าให้ทำงานต่อเนื่องไม่สำเร็จ - เปิด Task Scheduler แล้วเอาติ๊ก "Stop the task if it runs longer than" ของงาน PrintTracker ออก
 
-echo  - เริ่มเซิร์ฟเวอร์
+echo  - เริ่มเซิร์ฟเวอร์ (ปิดตัวเก่าก่อน ถ้าเปิดอยู่)
+schtasks /End /TN "PrintTracker" >nul 2>&1
+powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -like '*server.js*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }" >nul 2>&1
+timeout /t 2 /nobreak >nul
 schtasks /Run /TN "PrintTracker" >nul
 timeout /t 5 /nobreak >nul
 powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing http://localhost:%PORT%/health).Content } catch { 'ยังเปิดไม่ได้ ดูข้อผิดพลาดใน data\server.log' }"

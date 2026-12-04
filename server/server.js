@@ -165,9 +165,9 @@ function RequestStore(touched) {
     return '/files/' + encodeURIComponent(name);
   };
   /** อ่านชีตแผนผลิตจาก Google Sheets ผ่านสะพาน Apps Script (ต้องตั้งค่าเชื่อมต่อก่อน) */
-  this.readExternal = function (id, tab) {
+  this.readExternal = function (id, tab, cols) {
     if (!config.bridgeUrl || !config.bridgeKey) throw new Error('ยังไม่ได้เชื่อมต่อ Google Sheets — ตั้งค่าที่เมนู ตั้งค่า PDF / AI → เซิร์ฟเวอร์ในโรงงาน');
-    const r = syncHttp({ url: config.bridgeUrl, method: 'POST', body: { key: config.bridgeKey, action: 'readExternal', id, tab } });
+    const r = syncHttp({ url: config.bridgeUrl, method: 'POST', body: { key: config.bridgeKey, action: 'readExternal', id, tab, cols: cols || 30 } });
     let j; try { j = JSON.parse(r.text); } catch (e) { throw new Error('สะพาน Google Sheets ตอบกลับไม่ถูกต้อง (' + r.status + ')'); }
     if (!j.ok) throw new Error(j.error || 'อ่านชีตไม่ได้');
     return j.values;

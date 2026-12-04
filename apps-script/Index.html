@@ -449,7 +449,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.04-g';
+var UI_VERSION = '2026.12.04-h';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -2401,6 +2401,7 @@ function renderInbox() {
     '<input type="file" id="pdfMulti" accept="application/pdf,.pdf" multiple style="display:none" onchange="uploadMany(this.files);this.value=\'\'">' +
     (SAMPLE.list ? '<div class="row" style="margin-top:8px;gap:8px;align-items:center"><button class="btn sm" id="sampleBtn" onclick="loadSamples()">📎 โหลดใบสั่งตัวอย่าง (' + SAMPLE.list.length + ' ใบ)</button><span class="muted" style="font-size:12.5px">โหมดทดลอง — อ่านใบสั่งจริงผ่านตัวอ่าน PDF เหมือนกดอัปโหลดเอง</span></div>' : '') +
     (inbox.log.length ? '<div class="uplog">' + inbox.log.map(function (l) { return '<div class="' + l.cls + '">' + l.html + '</div>'; }).join('') + '</div>' : '') + '</div>' +
+    planImportCard() +
     '<div class="card"><div class="row" style="margin-bottom:8px"><div class="grow">' + secHead('🗂️', 'งานที่ยังไม่ลงแผนผลิต (' + jobs.length + ' งาน)', 'ขั้นที่ 2 — วางแผนลำดับแผนก/เครื่อง แล้ว "ลงแผน" เพื่อส่งเข้าแผนก', '#f5f3ff') + '</div>' +
     (nSel ? '<button class="btn ok" onclick="releaseJobs(Object.keys(inbox.sel))">🚀 ลงแผนที่เลือก (' + nSel + ')</button>' : '') + '</div>' +
     (jobs.length ? '<div class="tbl-wrap"><table class="inboxTbl"><thead><tr><th><input type="checkbox" style="width:auto" title="เลือกทั้งหมด" onchange="inboxSelAll(this.checked)"></th><th>เลขที่ / ชื่องาน</th><th>กำหนดส่ง</th><th class="hide-sm">วันเปิดใบสั่ง</th><th>ขั้นตอนที่เสนอ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
@@ -2409,6 +2410,26 @@ function renderInbox() {
   ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('hover'); }); });
   ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('hover'); }); });
   drop.addEventListener('drop', function (e) { uploadMany(e.dataTransfer.files); });
+}
+/** นำเข้างาน + ขั้นตอนผลิตจากชีตแผนผลิต (แท็บ งานผลิต + วางขั้นตอนผลิต) */
+function planImportCard() {
+  if (!S.user || S.user.role !== 'admin' || !(IS_GAS || window.SERVER_API)) return '';
+  var st = S.settings || {}, src = st.factorySheetId ? 'https://docs.google.com/spreadsheets/d/' + st.factorySheetId + '/edit' : '';
+  return '<div class="card">' + secHead('📊', 'นำเข้างานจากชีตแผนผลิต', 'ดึงงาน ลำดับขั้นตอน และยอดเป้าหมาย จากแท็บ "งานผลิต" + "วางขั้นตอนผลิต"', '#dcfce7') +
+    '<p class="muted" style="margin:6px 0 10px">ดึงงานที่ยังเปิดอยู่ (รอเข้าผลิต / กำลังผลิต / ผลิตเสร็จ-รอส่ง / พักงาน) พร้อมขั้นตอนตามเครื่องที่วางไว้ในแผน · กดซ้ำได้: งานที่เคยดึงมาจะอัปเดตตามชีต (ถ้ายังไม่เริ่มผลิตในระบบ) และงานที่ส่งครบ/ปิดในชีตจะปิดในระบบด้วย · งานที่อัปโหลดจาก PDF แล้วจะไม่ถูกแตะ</p>' +
+    '<div class="row" style="flex-wrap:wrap"><input id="planSrc" class="grow" style="min-width:240px" placeholder="วางลิงก์ Google Sheets แผนผลิต" value="' + esc(src) + '">' +
+    '<button class="btn pri" id="planBtn" onclick="importPlanJobs()">📥 ดึงงานจากแผนผลิต</button></div>' +
+    (st.planImportedAt ? '<div class="muted" style="margin-top:6px">ดึงล่าสุด ' + fmtDT(st.planImportedAt) + (st.planImportNote ? ' · ' + esc(st.planImportNote) : '') + '</div>' : '') + '</div>';
+}
+function importPlanJobs() {
+  var src = $('planSrc').value.trim(), b = $('planBtn');
+  if (!src) return toast('วางลิงก์ Google Sheets แผนผลิตก่อน', true);
+  b.disabled = true; b.textContent = '⏳ กำลังดึงงาน (อาจใช้เวลา 1 นาที)...';
+  call('importPlanJobs', S.token, src).then(function (r) {
+    S.settings = S.settings || {}; S.settings.planImportedAt = new Date().toISOString(); S.settings.planImportNote = r.message;
+    var m = /\/d\/([a-zA-Z0-9_-]{20,})/.exec(src); if (m) S.settings.factorySheetId = m[1];
+    toast('✅ ' + r.message); S.inboxJobs = null; viewInbox();
+  }).catch(function (e) { b.disabled = false; b.textContent = '📥 ดึงงานจากแผนผลิต'; toast(e.message, true); });
 }
 function inboxSelAll(on) { inbox.sel = {}; if (on) (S.inboxJobs || []).forEach(function (j) { if (j.steps.length) inbox.sel[j.jobId] = 1; }); renderInbox(); }
 function releaseJobs(ids) {

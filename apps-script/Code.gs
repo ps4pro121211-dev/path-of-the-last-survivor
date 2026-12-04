@@ -12,7 +12,7 @@
 var WRITE_METHODS = {
   register: 1, login: 1, logout: 1, changePassword: 1, updateUser: 1, deleteUser: 1, saveDepartments: 1, applyFactoryDefaults: 1, importFactory: 1, saveStaff: 1, deleteStaff: 1, saveDepartment: 1,
   saveSettings: 1, saveJob: 1, setJobStatus: 1, deleteJob: 1, startStep: 1, logProduction: 1,
-  completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1, releaseJobs: 1,
+  completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1, releaseJobs: 1, importPlanJobs: 1, addDeliverySteps: 1,
   bootstrap: 1 // ครั้งแรกหลังอัปเดตโค้ด จะอัปเกรดแผนก/เครื่องจักรตามโรงงานให้อัตโนมัติ
 };
 
@@ -98,7 +98,7 @@ function doPost(e) {
         SpreadsheetApp.flush();
         out = { ok: true, rows: rows, at: new Date().toISOString() };
       } finally { lock.releaseLock(); }
-    } else if (req.action === 'readExternal') out = { ok: true, values: store.readExternal(String(req.id), String(req.tab)) };
+    } else if (req.action === 'readExternal') out = { ok: true, values: store.readExternal(String(req.id), String(req.tab), Number(req.cols) || 30) };
     else throw new Error('Unknown action');
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
@@ -233,10 +233,10 @@ function SheetStore(ss) {
   };
 
   /** อ่านแท็บจาก Google Sheets อื่น (เช่น ชีตแผนผลิต) — คืนค่าเป็นตาราง 2 มิติตามที่แสดงในชีต หรือ null ถ้าไม่มีแท็บ */
-  this.readExternal = function (id, tab) {
+  this.readExternal = function (id, tab, cols) {
     var sh = SpreadsheetApp.openById(id).getSheetByName(tab);
     if (!sh) return null;
-    var lr = Math.min(sh.getLastRow(), 1000), lc = Math.min(sh.getLastColumn(), 30);
+    var lr = Math.min(sh.getLastRow(), 5000), lc = Math.min(sh.getLastColumn(), Math.min(Number(cols) || 30, 1000));
     return lr && lc ? sh.getRange(1, 1, lr, lc).getDisplayValues() : [];
   };
 

@@ -634,4 +634,81 @@ t('เลือกแผนกตอนเข้าสู่ระบบ + พ�
   core.saveDepartment(tk, { code: 'UV', name: 'เคลือบ UV', active: false });
   assert.ok(!core.registerInfo().departments.find(d => d.code === 'UV'));
 });
+t('นำเข้างาน + ขั้นตอนจากชีตแผนผลิต (งานผลิต + วางขั้นตอนผลิต) และอัปเดตซ้ำ', () => {
+  const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
+  const st = new ctx.LocalStore('planimp_');
+  const core = ctx.createCore(st);
+  core._setup();
+  const tk = core.login('admin', 'admin1234').token;
+  // แท็บ งานผลิต (แถว 1 = หัวตาราง, แถว 2 = คำอธิบาย)
+  const jobsTab = [
+    ['F', 'ชื่องาน', 'ลูกค้า', 'หมายเลขใบเสนอราคา', 'ยอดผลิต', 'ยอดขาย (ก่อน VAT)', 'วันออกใบสั่ง', 'กำหนดส่ง', 'สถานะ', 'เซลล์', 'เงื่อนไขวางบิล', 'วันที่วางบิล', 'ตำแหน่งเก็บ', 'ด่วน', 'NCR'],
+    ['คำอธิบาย ▸ เลขที่ใบสั่งงาน', '', '', '', '', '', '', '', '', ''],
+    ['P-1', 'หนังสือ ก', 'ลูกค้า ก', 'QT-1', '1,000', '', '01/12/2026', '20/12/2026', 'อนุมัติแล้ว — รอเข้าผลิต', 'เซลล์ ก', '', '', '', 'ด่วน'],
+    ['P-2', 'ใบปลิว ข', 'ลูกค้า ข', '', '500', '', '01/12/2026', '10/12/2026', 'ผลิตเสร็จ — รอส่ง', ''],
+    ['P-3', 'งานพัก', 'ลูกค้า ค', '', '100', '', '', '15/12/2026', '⏸ พักงาน (ถอดจากแผน)', ''],
+    ['P-4', 'งานเก่า', 'ลูกค้า ง', '', '100', '', '', '01/11/2026', 'ปิดแล้ว (archive)', ''],
+    ['PDF-1', 'จากใบสั่ง PDF', 'ลูกค้า จ', '', '100', '', '', '01/12/2026', 'กำลังผลิต', '']
+  ];
+  // แท็บ วางขั้นตอนผลิต: แถว 1 = ชื่อเครื่อง (เซลล์แรกของกลุ่ม), แถว 2 = หัวคอลัมน์
+  const groups = [
+    ['', ['เลขที่งาน', 'ชื่องาน', 'ลูกค้า', 'ยอดผลิต', 'วันออกใบสั่ง', 'กำหนดส่ง', 'เซลล์', 'ชิ้นส่วน ▼', 'เลขที่งาน (ชิ้นส่วน)', 'ใบพิมพ์ รวม', 'รวมชั่วโมง', 'รวมวัน', 'เตือน', 'เงื่อนไข / ลำดับ / ดูสี']],
+    ['กระดาษ', ['ชนิดกระดาษ ▼', 'แกรม ▼', 'ปล่อยเข้าแผน ✓', '']],
+    ['Proof + Mockup', ['จำนวนวัน (1-2)', 'วันที่ทำ', 'วัน', '']],
+    ['สั่งกระดาษ', ['จำนวนวัน (1-2)', 'วันที่ทำ', 'วัน', '']],
+    ['ตรวจเพลท', ['จำนวนกรอบ (ว่าง = อัตโนมัติ)', 'กรอบที่ใช้', 'ยอดเป้าหมาย', 'วันที่ทำ', 'ชม.']],
+    ['ตัดกระดาษเข้าเครื่อง', ['', 'จำนวนรีม', 'ยอดเป้าหมาย', 'วันที่ทำ', 'ชม.']],
+    ['พิมพ์ SM', ['หน้าพิมพ์ ▼', 'สีพิมพ์ ▼', 'ยกรวม', 'กรอบ', 'ชิ้นเพลท', 'ยอดเป้าหมาย', 'วันที่ทำ', 'ชม.']],
+    ['เครื่องพับ 1', ['ประเภทพับ ▼', 'จำนวนยก', 'ยอดเป้าหมาย', 'วันที่ทำ', 'ชม.']],
+    ['ไสกาวใหญ่', ['จำนวนเล่ม', 'ยอดเป้าหมาย', 'วันที่ทำ', 'ชม.']],
+    ['แพ็คกิ้ง', ['ใช้ ✓', 'จำนวน (ถ้าไม่กรอก = ยอดผลิต)', 'หน่วย ▼', 'ยอดเป้าหมาย', 'วันที่ทำ', 'ชม.']]
+  ];
+  const h1 = [], h2 = [];
+  groups.forEach(([g, cols]) => cols.forEach((c, i) => { h1.push(i === 0 ? g : ''); h2.push(c); }));
+  h1[0] = '⛔ ห้าม Sort ชีตนี้';
+  const row = o => h2.map((h, i) => { const hn = h.replace(/\s*▼$/, ''); for (const k in o) { const [g, c] = k.split('|'); if (hn === c && groupOf(i) === g) return o[k]; } return ''; });
+  const gstart = []; let acc = 0; groups.forEach(([g, cols]) => { gstart.push([g, acc]); acc += cols.length; });
+  function groupOf(i) { let g = ''; gstart.forEach(([n, s]) => { if (i >= s) g = n; }); return g || ''; }
+  const base = (no, part, extra) => row(Object.assign({ '|เลขที่งาน': no, '|ชิ้นส่วน': part, 'กระดาษ|ชนิดกระดาษ': 'ปอนด์', 'กระดาษ|แกรม': '80', 'กระดาษ|ปล่อยเข้าแผน ✓': '✓',
+    'Proof + Mockup|วัน': '1', 'สั่งกระดาษ|วัน': '1' }, extra));
+  const planTab = [h1, h2,
+    (base('P-1', 'เนื้อใน', { 'ตรวจเพลท|ยอดเป้าหมาย': '4', 'ตัดกระดาษเข้าเครื่อง|จำนวนรีม': '12', 'ตัดกระดาษเข้าเครื่อง|ยอดเป้าหมาย': '12',
+      'พิมพ์ SM|หน้าพิมพ์': 'สองหน้า กลับนอก', 'พิมพ์ SM|สีพิมพ์': '1/1', 'พิมพ์ SM|ยกรวม': '2', 'พิมพ์ SM|ชิ้นเพลท': '4', 'พิมพ์ SM|ยอดเป้าหมาย': '6,000', 'พิมพ์ SM|วันที่ทำ': '05/12/2026',
+      'เครื่องพับ 1|ประเภทพับ': 'พับ 4', 'เครื่องพับ 1|จำนวนยก': '2', 'เครื่องพับ 1|ยอดเป้าหมาย': '6000', 'ไสกาวใหญ่|ยอดเป้าหมาย': '1000', 'แพ็คกิ้ง|ใช้ ✓': '✓', 'แพ็คกิ้ง|หน่วย': 'เล่ม' })),
+    (base('P-1', 'ปก', { 'ตรวจเพลท|ยอดเป้าหมาย': '1', 'พิมพ์ SM|สีพิมพ์': '4/0', 'พิมพ์ SM|ยกรวม': '1', 'พิมพ์ SM|ยอดเป้าหมาย': '600' })),
+    (base('P-2', 'ใบปลิว', { 'พิมพ์ SM|สีพิมพ์': '4/4', 'พิมพ์ SM|ยกรวม': '1', 'พิมพ์ SM|ยอดเป้าหมาย': '300' })),
+    (base('P-3', 'ชิ้นงาน', { 'พิมพ์ SM|ยอดเป้าหมาย': '50' }))
+  ];
+  st.insert('Jobs', { jobId: 'pdf1', jobNo: 'PDF-1', jobName: 'จากใบสั่ง PDF', status: 'active', createdBy: 'admin' });
+  st.readExternal = (id, tab) => tab === 'งานผลิต' ? jobsTab : tab === 'วางขั้นตอนผลิต' ? planTab : null;
+  const r = core.importPlanJobs(tk, 'https://docs.google.com/spreadsheets/d/1z-AbcdefghijklmnopqrstuvwxyzABCDEFGH/edit');
+  same([r.stats.added, r.stats.skipped], [3, 1]); // P-4 ปิดแล้วไม่ดึง, PDF-1 ไม่แตะ
+  const J = no => st.read('Jobs').find(j => j.jobNo === no), S = no => core.getJob(tk, J(no).jobId).steps;
+  const p1 = J('P-1');
+  same([p1.status, p1.dueDate, p1.openDate, Number(p1.qty), Number(p1.priority)], ['active', '2026-12-20', '2026-12-01', 1000, 1]);
+  assert.match(p1.paper, /เนื้อใน: ปอนด์ · 80 แกรม/);
+  const s1 = S('P-1');
+  same(s1.map(s => s.seq + s.dept), ['1GRA', '1PUR', '2PLT', '3CUT', '4PRN', '5FLD', '6BND', '7PCK', '8DLV']);
+  const prn = s1.find(s => s.dept === 'PRN');
+  same([prn.subtype, prn.targetQty, prn.targetSigs, prn.items.length, prn.items[0].name, prn.items[0].fb, prn.items[0].plates], ['พิมพ์ SM', 6600, 3, 2, 'ยก 1-2 · เนื้อใน', '1/1', 4]);
+  const pur = s1.find(s => s.dept === 'PUR');
+  same([pur.unit, pur.reams, pur.items[0].target], ['รีม', 12, 12]);
+  same(s1.filter(s => s.stage === 'ready').map(s => s.dept), ['GRA', 'PUR']);
+  const pck = s1.find(s => s.dept === 'PCK');
+  same([pck.unit, pck.targetQty], ['เล่ม', 1000]);
+  // ผลิตเสร็จ-รอส่ง: ขั้นผลิตเสร็จหมด เหลือจัดส่ง
+  const s2 = S('P-2');
+  same(s2.map(s => s.dept + ':' + s.stage), ['GRA:done', 'PUR:done', 'PRN:done', 'DLV:ready']);
+  assert.strictEqual(J('P-3').status, 'hold');
+  assert.strictEqual(J('PDF-1').jobName, 'จากใบสั่ง PDF');
+  // ดึงซ้ำ: ไม่ซ้ำ, งานที่ปิดในชีตถูกปิด, งานที่เริ่มผลิตแล้วไม่ถูกล้างขั้นตอน
+  core.startStep(tk, s1.find(s => s.dept === 'GRA').stepId);
+  jobsTab[2][7] = '22/12/2026'; jobsTab[4][8] = 'ส่งครบแล้ว';
+  const r2 = core.importPlanJobs(tk, '1z-AbcdefghijklmnopqrstuvwxyzABCDEFGH');
+  same([r2.stats.added, r2.stats.updated, r2.stats.closed], [0, 2, 1]);
+  assert.strictEqual(st.read('Jobs').filter(j => j.jobNo === 'P-1').length, 1);
+  assert.strictEqual(J('P-1').dueDate, '2026-12-22');
+  assert.strictEqual(S('P-1').find(s => s.dept === 'GRA').stage, 'in_progress');
+  assert.strictEqual(J('P-3').status, 'completed');
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

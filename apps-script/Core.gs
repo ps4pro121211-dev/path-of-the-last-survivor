@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.04-f';
+var APP_VERSION = '2026.12.04-g';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -135,6 +135,12 @@ var DEFAULT_MACHINES = [
   ['แพ็คกิ้ง', 'PCK', 'P37', 'ห่อ', 'หน่วย/ชม.', 25, '', '', '', 14.5, 0, '', '25 ห่อ/ชม./คน']
 ];
 /** ค่าเริ่มต้นแผนกรุ่นก่อน — ใช้ตอนอัปเกรดระบบเดิม: ช่องที่ยังเป็นค่าเดิมจะถูกเปลี่ยนเป็นค่าตามโรงงาน (ช่องที่ผู้ใช้แก้เองไม่ถูกแตะ) */
+/** จำนวนยกจากชื่อรายการ: "ยก 1-2 · เนื้อใน" = 2 ยก, "ยก 3 · ปก" = 1 ยก */
+function sigCount(name) {
+  var m = /^ยก(?:ที่)?\s*(\d+)\s*[-–—~]\s*(\d+)/.exec(String(name || '').trim());
+  if (m && Number(m[2]) >= Number(m[1]) && Number(m[2]) - Number(m[1]) < 60) return Number(m[2]) - Number(m[1]) + 1;
+  return 1;
+}
 /** หมวดงาน 4 หมวด: ก่อนพิมพ์ / พิมพ์ / หลังพิมพ์ / จัดส่ง-ส่งซัพ */
 var PHASE_KEYS = ['pre', 'press', 'post', 'ship'];
 /** หมวดงานของแผนก: ใช้ค่าที่ตั้งไว้ ถ้าไม่มีเดาจากรหัสแผนกมาตรฐาน / ฝ่าย / ชนิดงาน */
@@ -949,14 +955,14 @@ function createCore(store) {
       if (items.length) {
         var anyTarget = items.some(function (it) { return it.target; });
         if (anyTarget && !row.targetQty) row.targetQty = items.reduce(function (a, it) { return a + it.target; }, 0);
-        if (d0(row.dept).kind === 'print' || d0(row.dept).kind === 'fold') row.targetSigs = items.length;
+        if (d0(row.dept).kind === 'print' || d0(row.dept).kind === 'fold') row.targetSigs = items.reduce(function (a, it) { return a + sigCount(it.name); }, 0);
       }
       if (s.stepId && existing[s.stepId]) {
         keep[s.stepId] = true;
         if (items.length) {
           row.goodQty = items.reduce(function (a, it) { return a + it.good; }, 0);
           row.wasteQty = items.reduce(function (a, it) { return a + it.waste; }, 0);
-          row.doneSigs = items.filter(function (it) { return it.done; }).length;
+          row.doneSigs = items.filter(function (it) { return it.done; }).reduce(function (a, it) { return a + sigCount(it.name); }, 0);
         }
         store.update('Steps', 'stepId', s.stepId, row);
       } else {
@@ -1102,7 +1108,7 @@ function createCore(store) {
       patch.items = JSON.stringify(s.items);
       patch.goodQty = s.items.reduce(function (a, it) { return a + it.good; }, 0);
       patch.wasteQty = s.items.reduce(function (a, it) { return a + it.waste; }, 0);
-      patch.doneSigs = s.items.filter(function (it) { return it.done; }).length;
+      patch.doneSigs = s.items.filter(function (it) { return it.done; }).reduce(function (a, it) { return a + sigCount(it.name); }, 0);
       sigs = patch.doneSigs - s.doneSigs;
       if (!itemLogs.length && !str(data.note) && !data.complete) fail('กรุณากรอกยอด');
     } else {

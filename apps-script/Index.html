@@ -449,7 +449,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.04-f';
+var UI_VERSION = '2026.12.04-g';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -1307,11 +1307,13 @@ function itemsEditHtml(s, d, i) {
   if (isPlateStep(s, d)) return plateItemsEditHtml(s, d, i);
   var items = s.items || [], pr = d.kind === 'print';
   var open = S.openItems && S.openItems[i];
-  function cell(k, j, w, type) { var v = items[j][k]; return '<input type="' + (type || 'number') + '" value="' + esc(v === undefined || v === null ? '' : v) + '" style="width:' + w + '" oninput="setItem(this,' + i + ',' + j + ',\'' + k + '\',' + (type ? 0 : 1) + ')">'; }
+  function cell(k, j, w, type) { var v = items[j][k]; return '<input type="' + (type || 'number') + '" value="' + esc(v === undefined || v === null ? '' : v) + '" data-k="' + k + '" style="width:' + w + '" oninput="setItem(this,' + i + ',' + j + ',\'' + k + '\',' + (type ? 0 : 1) + ')">'; }
   return '<details class="itemsEd"' + (open ? ' open' : '') + ' ontoggle="(S.openItems=S.openItems||{})[' + i + ']=this.open"><summary>' + esc(itemLabel(s, d)) + ' (' + items.length + ' รายการ)' + (pr ? ' — ใส่ยอดแยกเป็นยก' : '') + '</summary>' +
-    (items.length ? '<div class="tbl-wrap"><table><thead><tr><th>ชื่อ' + (pr ? ' (ยก/ส่วนประกอบ)' : '') + '</th>' + (pr ? '<th>แผ่นพิมพ์</th><th>เผื่อหลัง</th>' : '') + '<th>ยอดดีที่ต้องได้</th><th>เผื่อเสีย</th><th>หน่วย</th><th>รายละเอียด</th><th></th></tr></thead><tbody>' +
+    (pr ? '<p class="muted" style="margin:6px 0;font-size:12.5px">สีหน้า/หลัง + ลักษณะการพิมพ์ ใช้คิดกรอบเพลทอัตโนมัติ · ชื่อ "ยก 1-2" = 2 ยก · งานพิมพ์ 1 สี เลือก "กลับนอก (เพอร์เฟคติ้ง)" ได้</p>' : '') +
+    (items.length ? '<div class="tbl-wrap"><table><thead><tr><th>ชื่อ' + (pr ? ' (ยก/ส่วนประกอบ)' : '') + '</th>' + (pr ? '<th>สีหน้า/หลัง</th><th>ลักษณะการพิมพ์</th><th>แผ่นพิมพ์</th><th>เผื่อหลัง</th>' : '') + '<th>ยอดดีที่ต้องได้</th><th>เผื่อเสีย</th><th>หน่วย</th><th>รายละเอียด</th><th></th></tr></thead><tbody>' +
       items.map(function (it, j) {
-        return '<tr><td>' + cell('name', j, '150px', 'text') + '</td>' + (pr ? '<td>' + cell('sheets', j, '80px') + '</td><td>' + cell('after', j, '70px') + '</td>' : '') +
+        return '<tr><td>' + cell('name', j, '150px', 'text') + '</td>' + (pr ? '<td><input type="text" value="' + esc(it.fb || '') + '" placeholder="4/4" style="width:64px" onchange="setPrintFb(this,' + i + ',' + j + ')"></td>' +
+            '<td><select style="width:auto;min-width:150px" onchange="setPrintStyle(this,' + i + ',' + j + ')">' + printStyleOpts(it) + '</select></td><td>' + cell('sheets', j, '80px') + '</td><td>' + cell('after', j, '70px') + '</td>' : '') +
           '<td>' + cell('target', j, '80px') + '</td><td>' + cell('allow', j, '70px') + '</td><td>' + cell('unit', j, '60px', 'text') + '</td><td>' + cell('info', j, '200px', 'text') + '</td>' +
           '<td><button class="btn sm bad" onclick="delItem(' + i + ',' + j + ')">✕</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<p class="muted">ยังไม่มีรายการย่อย — ยอดจะบันทึกรวมทั้งขั้นตอน</p>') +
@@ -1324,7 +1326,7 @@ function plateItemsEditHtml(s, d, i) {
   function cell(k, j, w, type) { var v = items[j][k]; return '<input type="' + (type || 'number') + '" value="' + esc(v === undefined || v === null ? '' : v) + '" style="width:' + w + '" oninput="setItem(this,' + i + ',' + j + ',\'' + k + '\',' + (type ? 0 : 1) + ')">'; }
   return '<details class="itemsEd"' + (open ? ' open' : '') + ' ontoggle="(S.openItems=S.openItems||{})[' + i + ']=this.open"><summary>เพลท แยกกรอบ (' + items.length + ' รายการ) — รวม ' + t.frames + ' กรอบ · ' + t.plates + ' แผ่นเพลท</summary>' +
     '<div class="row" style="gap:8px;margin:6px 0"><button class="btn sm pri" onclick="recalcPlate(' + i + ')">🧮 คำนวณกรอบใหม่จากงานพิมพ์</button>' +
-    '<span class="muted" style="font-size:12.5px">หน้าเดียว = 1 กรอบ · กลับใน/กลับในตัว/ตีลังกา = 1 กรอบ (เพลทชุดเดียว) · กลับนอก = 2 กรอบ (หน้า+หลัง) · เพลทสีละ 1 แผ่นต่อกรอบ · ดิจิทัลไม่ใช้เพลท</span></div>' +
+    '<span class="muted" style="font-size:12.5px">ต่อ 1 ยก: หน้าเดียว = 1 กรอบ · กลับในตัว / กลับตีลังกา = 1 กรอบ · กลับนอก / กลับนอกเพอร์เฟคติ้ง = 2 กรอบ (หน้า+หลัง) · ยก 1-2 = 2 ยก (กลับนอก = 4 กรอบ) · แผ่นเพลท = จำนวนสีที่พิมพ์ต่อกรอบ · ดิจิทัลไม่ใช้เพลท</span></div>' +
     (items.length ? '<div class="tbl-wrap"><table><thead><tr><th>ยก / ส่วนประกอบ · กรอบ</th><th>กรอบ</th><th>แผ่นเพลท</th><th>สี</th><th>รายละเอียด</th><th></th></tr></thead><tbody>' +
       items.map(function (it, j) {
         return '<tr><td>' + cell('name', j, '220px', 'text') + '</td><td>' + cell('target', j, '60px') + '</td><td>' + cell('plates', j, '70px') + '</td>' +
@@ -1333,10 +1335,39 @@ function plateItemsEditHtml(s, d, i) {
       }).join('') + '</tbody></table></div>' : '<p class="muted">ยังไม่มีรายการ — กด "คำนวณกรอบใหม่จากงานพิมพ์" หรือเพิ่มกรอบเอง</p>') +
     '<button class="btn sm" onclick="addItem(' + i + ')">+ เพิ่มกรอบ</button></details>';
 }
+/** ตัวเลือกลักษณะการพิมพ์ในขั้นวางแผน (กลับนอกเพอร์เฟคติ้ง เฉพาะงานพิมพ์ 1 สี) */
+var PRINT_STYLES = ['พิมพ์หน้าเดียว', 'กลับนอก', 'กลับนอก (เพอร์เฟคติ้ง)', 'กลับในตัว', 'กลับตีลังกา', 'ดิจิทัล'];
+function printStyleOpts(it) {
+  var fb = parseFB(it.fb), one = fb && Math.max(fb[0], fb[1]) === 1, cur = it.style || '';
+  var mode = cur ? printMode(cur, fb || [1, 1]) : '';
+  var list = PRINT_STYLES.filter(function (x) { return x.indexOf('เพอร์เฟค') < 0 || one || mode === 'perfect'; });
+  var sel = list.filter(function (x) { return x === cur; })[0];
+  return '<option value="">' + (cur && !sel ? esc(cur) : '-- ไม่ระบุ --') + '</option>' + list.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+}
+function setPrintStyle(el, i, j) {
+  var it = S.draft.steps[i].items[j];
+  if (el.value) it.style = el.value;
+  autoPlate();
+}
+function setPrintFb(el, i, j) {
+  var it = S.draft.steps[i].items[j];
+  it.fb = el.value.trim();
+  var fb = parseFB(it.fb);
+  if (it.style && printMode(it.style, [1, 1]) === 'perfect' && !(fb && Math.max(fb[0], fb[1]) === 1)) it.style = 'กลับนอก';
+  autoPlate(); renderPanel();
+}
+/** เปลี่ยนสี/ลักษณะการพิมพ์ -> คำนวณกรอบเพลทใหม่ให้อัตโนมัติ (ถ้าเพลทยังไม่มียอดบันทึก) */
+function autoPlate() {
+  S.draft.steps.forEach(function (st, k) {
+    if (!isPlateStep(st, dept(st.dept))) return;
+    if ((st.items || []).some(function (it) { return it.good || it.waste; })) return;
+    recalcPlate(k, true);
+  });
+}
 function setItem(el, i, j, k, isNum) {
   var s = S.draft.steps[i], it = s.items[j], d = dept(s.dept), v = el.value;
   it[k] = isNum ? (v === '' ? 0 : Number(v)) : v;
-  if (d.kind === 'print' && (k === 'sheets' || k === 'after')) { it.target = (Number(it.sheets) || 0) + (Number(it.after) || 0); el.closest('tr').querySelectorAll('input')[3].value = it.target; }
+  if (d.kind === 'print' && (k === 'sheets' || k === 'after')) { it.target = (Number(it.sheets) || 0) + (Number(it.after) || 0); el.closest('tr').querySelector('[data-k=target]').value = it.target; }
   if (k === 'plates') { it.colors = it.plates ? plateColorNames(it.plates) : ''; var pc = $('pc_' + i + '_' + j); if (pc) pc.textContent = it.colors; }
   syncItemTotals(s, d);
 }
@@ -1705,11 +1736,13 @@ function parseFB(t) {
   function sum(x) { return x.split('+').reduce(function (a, v) { return a + (Number(v) || 0); }, 0); }
   return [sum(m[1]), sum(m[2])];
 }
-/** ชนิดการพิมพ์: one = หน้าเดียว, turn = กลับใน/กลับในตัว/กลับตีลังกา (เพลทชุดเดียว), sheet = กลับนอก (เพลทหน้า-หลังแยกกัน), digital = ไม่ใช้เพลท */
+/** ชนิดการพิมพ์: one = หน้าเดียว, turn = กลับใน/กลับในตัว/กลับตีลังกา (เพลทชุดเดียว), sheet = กลับนอก (เพลทหน้า-หลังแยกกัน),
+ *  perfect = กลับนอกเพอร์เฟคติ้ง (พิมพ์ 2 ด้านในเที่ยวเดียว เพลทหน้า-หลังแยกกัน), digital = ไม่ใช้เพลท */
 function printMode(style, fb) {
   var t = String(style || '');
   if (/ดิจิ|digital/i.test(t)) return 'digital';
   if (!fb || !fb[1] || /หน้าเดียว/.test(t)) return 'one';
+  if (/เพอร์?เฟค|เพอร์?เฟก|perfect/i.test(t)) return 'perfect';
   if (/กลับใน|ในตัว|ตีลังกา|work\s*(and|&)\s*turn|tumble/i.test(t)) return 'turn';
   return 'sheet';
 }
@@ -1723,12 +1756,37 @@ function plateFrames(fbText, style) {
   if (!fb || mode === 'digital') return [];
   if (mode === 'one') return fb[0] ? [{ label: 'กรอบหน้า', plates: fb[0] }] : [];
   if (mode === 'turn') return [{ label: 'กรอบเดียว กลับใน (หน้า+หลัง)', plates: Math.max(fb[0], fb[1]) }];
-  return [{ label: 'กรอบหน้า', plates: fb[0] }, { label: 'กรอบหลัง', plates: fb[1] }].filter(function (f) { return f.plates; });
+  var pf = mode === 'perfect' ? ' (เพอร์เฟคติ้ง)' : '';
+  return [{ label: 'กรอบหน้า' + pf, plates: fb[0] }, { label: 'กรอบหลัง' + pf, plates: fb[1] }].filter(function (f) { return f.plates; });
+}
+/** "1-2" -> ['1','2'] · "1,3" -> ['1','3'] · "5" -> ['5'] (ยกเป็นช่วง = หลายยก แต่ละยกมีกรอบของตัวเอง) */
+function sigList(sig) {
+  var out = [];
+  String(sig || '').replace(/[–—~]/g, '-').replace(/ถึง/g, '-').split(/[,/]|\s+และ\s+/).forEach(function (tok) {
+    var m = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(tok), n = /^\s*(\d+)\s*$/.exec(tok);
+    if (m && Number(m[2]) >= Number(m[1]) && Number(m[2]) - Number(m[1]) < 60) { for (var k = Number(m[1]); k <= Number(m[2]); k++) out.push(String(k)); }
+    else if (n) out.push(n[1]);
+  });
+  return out;
+}
+/** แยกชื่อ "ยก 1-2 · เนื้อใน" -> { sigs:['1','2'], rest:'เนื้อใน' } */
+function splitSigName(name) {
+  var m = /^ยก(?:ที่)?\s*([\d][\d\s,\-–—~]*)(?:\s*·\s*(.*))?$/.exec(String(name || '').trim());
+  if (!m) return null;
+  var sigs = sigList(m[1]);
+  return sigs.length ? { sigs: sigs, rest: (m[2] || '').trim() } : null;
 }
 /** ส่วนงานพิมพ์ [{ name, fb, style, extra }] -> รายการเพลท แยกกรอบ (ยอดผลิต = กรอบ) พร้อมจำนวนแผ่นเพลทแยกสี */
 function plateItemsFrom(parts) {
   var items = [];
+  // ยกเป็นช่วง (เช่น ยก 1-2) -> แยกเป็นยกละรายการ: 2 ยก กลับนอก = 4 กรอบ
+  var flat = [];
   parts.forEach(function (p) {
+    var sp = splitSigName(p.name);
+    if (sp && sp.sigs.length > 1) sp.sigs.forEach(function (g) { flat.push(Object.assign({}, p, { name: 'ยก ' + g + (sp.rest ? ' · ' + sp.rest : '') })); });
+    else flat.push(p);
+  });
+  flat.forEach(function (p) {
     plateFrames(p.fb, p.style).forEach(function (f) {
       items.push({ name: (p.name ? p.name + ' · ' : '') + f.label, target: 1, unit: 'กรอบ', plates: f.plates, colors: plateColorNames(f.plates), fb: p.fb, style: p.style || '',
         info: ['เพลท ' + f.plates + ' แผ่น (' + plateColorNames(f.plates) + ')', p.fb && 'สี ' + p.fb, p.style].concat(p.extra || []).filter(Boolean).join(' · ') });
@@ -1754,7 +1812,7 @@ function printPartsOf(st) {
   });
 }
 /** ปุ่ม "คำนวณกรอบใหม่" ในขั้นตอนเพลท: ใช้ยก/ส่วนประกอบของขั้นตอนพิมพ์ในงานเดียวกัน */
-function recalcPlate(i) {
+function recalcPlate(i, silent) {
   var st = S.draft.steps[i];
   var parts = [];
   S.draft.steps.forEach(function (o) { if (dept(o.dept).kind === 'print') parts = parts.concat(printPartsOf(o)); });
@@ -1762,8 +1820,13 @@ function recalcPlate(i) {
   if (!parts.length) parts = (st.items || []).filter(function (it) { return it.fb; }).map(function (it) { return { name: String(it.name).replace(/\s*·\s*กรอบ.*$/, ''), fb: it.fb, style: it.style }; })
     .filter(function (p, k, a) { return a.map(function (x) { return x.name; }).indexOf(p.name) === k; });
   var items = plateItemsFrom(parts);
-  if (!items.length) return toast('ไม่พบสีหน้า/หลังในขั้นตอนพิมพ์ (เช่น 4/4) — ใส่ในรายละเอียดของยกพิมพ์ เช่น "4/4 · กลับนอก" แล้วลองใหม่', true);
+  if (!items.length) return silent ? null : toast('ไม่พบสีหน้า/หลังในขั้นตอนพิมพ์ (เช่น 4/4) — ใส่ช่อง "สีหน้า/หลัง" ของยกพิมพ์ แล้วลองใหม่', true);
   var had = (st.items || []).some(function (it) { return it.good || it.waste; });
+  if (silent) {
+    if (had) return;
+    st.items = items; st.unit = 'กรอบ'; st.targetQty = plateTotals(items).frames; st.detail = plateDetail(items);
+    renderBoard(); return;
+  }
   (had ? ask('รายการเพลทเดิมมียอดบันทึกแล้ว แทนที่ด้วยรายการที่คำนวณใหม่?', { ok: 'แทนที่', danger: true }) : Promise.resolve(true)).then(function (ok) {
     if (!ok) return;
     st.items = items; st.unit = 'กรอบ'; st.targetQty = plateTotals(items).frames;
@@ -1964,8 +2027,8 @@ function parseErpOrder(pages, departments) {
         st.items.push({ name: 'ยก ' + sig + ' · ' + part, sheets: sheets, after: after, allow: allow, target: sheets + after, unit: 'แผ่น', fb: col, style: style,
           info: J([col, opt, style, paper, ss && 'แผ่น ' + ss, note]) });
       });
-      st.targetSigs = st.items.length; st.targetQty = tS + tAfter; st.wasteAllow = tA;
-      st.detail = 'รวม ' + st.items.length + ' ยก · แผ่นพิมพ์ ' + tS.toLocaleString() + ' + เผื่อหลัง ' + tAfter.toLocaleString() + ' = ต้องได้ดี ' + (tS + tAfter).toLocaleString() +
+      st.targetSigs = st.items.reduce(function (a, it) { var sp = splitSigName(it.name); return a + (sp ? sp.sigs.length : 1); }, 0); st.targetQty = tS + tAfter; st.wasteAllow = tA;
+      st.detail = 'รวม ' + st.targetSigs + ' ยก · แผ่นพิมพ์ ' + tS.toLocaleString() + ' + เผื่อหลัง ' + tAfter.toLocaleString() + ' = ต้องได้ดี ' + (tS + tAfter).toLocaleString() +
         ' แผ่น · เผื่อเสียพิมพ์ ' + tA.toLocaleString() + ' · กระดาษเข้าเครื่อง ' + (tS + tAfter + tA).toLocaleString() + ' แผ่น';
       if (rows.some(function (r) { return /ดิจิทัล|ondemand|konica/i.test(G(r, ['ตัวเลือกการพิมพ์']) + G(r, ['ลักษณะการพิมพ์'])); })) st.detail += '\nงานพิมพ์ดิจิทัล';
       return;

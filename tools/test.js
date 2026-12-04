@@ -343,6 +343,19 @@ t('อ่านใบสั่งผลิตแบบตาราง (ERP) ต�
   assert.strictEqual(fr('4+1/2', 'กลับนอก'), 'กรอบหน้า:5,กรอบหลัง:2');
   assert.strictEqual(fr('4/4', 'ดิจิทัล'), '');
   assert.strictEqual(ctx.plateColorNames(5), 'C · M · Y · K + สีพิเศษ 1 สี');
+  // กฎกรอบตามที่โรงงานกำหนด (ต่อ 1 ยก): กลับนอก 2 · กลับในตัว 1 · หน้าเดียว 1 · ตีลังกา 1 · เพอร์เฟคติ้ง 2 · แผ่นเพลท = จำนวนสี
+  const tot = (parts) => { const it = ctx.plateItemsFrom(parts); return [it.length, it.reduce((a, x) => a + x.target, 0), it.reduce((a, x) => a + x.plates, 0)]; };
+  assert.deepStrictEqual(tot([{ name: 'ยก 1-2 · เนื้อใน', fb: '4/4', style: 'กลับนอก' }]), [4, 4, 16]); // 2 ยก 4 กรอบ
+  assert.deepStrictEqual(tot([{ name: 'ยก 1-2 · เนื้อใน', fb: '1/1', style: 'กลับนอก' }]), [4, 4, 4]);
+  assert.deepStrictEqual(tot([{ name: 'ยก 1 · ปก', fb: '4/4', style: 'กลับนอก' }]), [2, 2, 8]);
+  assert.deepStrictEqual(tot([{ name: 'ยก 1 · ปก', fb: '4/4', style: 'กลับในตัว' }]), [1, 1, 4]);
+  assert.deepStrictEqual(tot([{ name: 'ยก 1 · ปก', fb: '4/0', style: 'พิมพ์หน้าเดียว' }]), [1, 1, 4]);
+  assert.deepStrictEqual(tot([{ name: 'ยก 1 · ปก', fb: '4/4', style: 'กลับตีลังกา' }]), [1, 1, 4]);
+  assert.deepStrictEqual(tot([{ name: 'ยก 3-5 · เนื้อใน', fb: '1/1', style: 'กลับนอก (เพอร์เฟคติ้ง)' }]), [6, 6, 6]);
+  assert.deepStrictEqual(Array.from(ctx.plateItemsFrom([{ name: 'ยก 1-2 · เนื้อใน', fb: '2/2', style: 'กลับนอก' }]), x => x.name),
+    ['ยก 1 · เนื้อใน · กรอบหน้า', 'ยก 1 · เนื้อใน · กรอบหลัง', 'ยก 2 · เนื้อใน · กรอบหน้า', 'ยก 2 · เนื้อใน · กรอบหลัง']);
+  assert.deepStrictEqual(Array.from(ctx.sigList('1–3,5')), ['1', '2', '3', '5']);
+  assert.strictEqual(ctx.sigCount('ยก 1-2 · เนื้อใน'), 2); assert.strictEqual(ctx.sigCount('ยก 3 · ปก'), 1);
   assert.strictEqual(prn.targetSigs, 2); assert.strictEqual(prn.targetQty, 1650); assert.strictEqual(prn.wasteAllow, 230);
   assert.deepStrictEqual(Array.from(prn.items, x => [x.name, x.sheets, x.after, x.allow, x.target]), [['ยก 1 · ปก', 500, 100, 150, 600], ['ยก 2 · เนื้อใน', 1000, 50, 80, 1050]]);
   assert.ok(plt.seq < prn.seq);

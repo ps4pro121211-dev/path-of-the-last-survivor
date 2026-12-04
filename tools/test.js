@@ -185,6 +185,9 @@ t('แปลงวันที่', () => {
     assert.ok(byNo.text.includes(any.jobNo) && byNo.text.includes('(#/job/' + any.jobId + ')'), byNo.text);
     assert.ok(/แผนกพิมพ์/.test(ask(tok, 'แผนกพิมพ์มีงานอะไรบ้าง').text));
     assert.ok(/กำลังผลิต/.test(ask(tok, 'แต่ละแผนกมีงานค้างเท่าไร').text));
+    const ph = ask(tok, 'งานแยกตามหมวด').text;
+    assert.ok(/ก่อนพิมพ์/.test(ph) && /หลังพิมพ์/.test(ph) && /จัดส่ง-ส่งซัพ/.test(ph), ph);
+    assert.ok(/หลังพิมพ์/.test(ask(tok, 'งานหลังพิมพ์มีอะไรบ้าง').text));
     // พนักงานแผนก: ถามแผนกอื่นไม่ได้
     assert.ok(/เฉพาะงานของแผนก/.test(ask(user, 'แผนกพับมีงานอะไร').text));
     assert.throws(() => api('saveAiConfig', user, { apiKey: 'x' }), /ผู้ดูแล/);
@@ -578,6 +581,16 @@ t('เลือกแผนกตอนเข้าสู่ระบบ + พ�
   const uv = core.registerInfo().departments.find(d => d.code === 'UV');
   assert.ok(uv && uv.name === 'เคลือบยูวี' && uv.division === 'ฝ่ายหลังพิมพ์');
   assert.strictEqual(core.bootstrap(tk).departments.find(d => d.code === 'UV').subtypes, 'เครื่อง UV 1,เครื่อง UV 2');
+  // หมวดงาน: ค่าเริ่มต้นของแผนกมาตรฐาน + เดาจากฝ่าย + ตั้งเองได้
+  const ph = Object.fromEntries(core.bootstrap(tk).departments.map(d => [d.code, d.phase]));
+  assert.deepStrictEqual([ph.GRA, ph.PLT, ph.PRN, ph.FLD, ph.BND, ph.SUP, ph.DLV], ['pre', 'pre', 'press', 'post', 'post', 'ship', 'ship']);
+  assert.strictEqual(ph.UV, 'post');
+  assert.strictEqual(info.departments.find(d => d.code === 'PRN').phase, 'press');
+  core.saveDepartment(tk, { code: 'UV', name: 'เคลือบ UV', phase: 'ship', active: true });
+  assert.strictEqual(core.bootstrap(tk).departments.find(d => d.code === 'UV').phase, 'ship');
+  core.saveDepartment(tk, { code: 'UV2', name: 'ส่งเคลือบข้างนอก', division: 'ส่งจ้างภายนอก' }, true);
+  assert.strictEqual(core.bootstrap(tk).departments.find(d => d.code === 'UV2').phase, 'ship');
+  core.saveDepartment(tk, { code: 'UV2', name: 'ส่งเคลือบข้างนอก', active: false });
   core.saveDepartment(tk, { code: 'UV', name: 'เคลือบ UV', active: false });
   assert.ok(!core.registerInfo().departments.find(d => d.code === 'UV'));
 });

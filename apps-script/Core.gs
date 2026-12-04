@@ -8,12 +8,12 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.04-c';
+var APP_VERSION = '2026.12.04-d';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
   Sessions: ['token', 'username', 'expiresAt'],
-  Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount'],
+  Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount', 'phase'],
   Jobs: ['jobId', 'jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'qty', 'unit', 'size', 'pages', 'paper',
     'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt', 'plannedBy', 'plannedAt'],
   Steps: ['stepId', 'jobId', 'seq', 'dept', 'subtype', 'detail', 'unit', 'targetQty', 'targetSigs', 'wasteAllow',
@@ -33,27 +33,27 @@ var SCHEMA = {
  * subtypes = รายชื่อเครื่องจักร/ขั้นตอนของแผนก (ตรงกับชีต "ตั้งค่าเครื่อง" ของแผนผลิต) · headcount = กำลังคนตามแผน
  */
 var DEFAULT_DEPARTMENTS = [
-  { code: 'PPC', name: 'PPC วางแผน/ติดตาม', order: 1, kind: 'plan', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#1e40af', division: 'ฝ่ายก่อนพิมพ์', headcount: 3 },
-  { code: 'PUR', name: 'จัดซื้อ / สั่งกระดาษ', order: 2, kind: 'purchase', subtypes: 'สั่งกระดาษ', unit: 'รีม', sigLabel: '', keywords: 'กระดาษ,รีม,สั่งซื้อ', color: '#7c3aed', division: 'ฝ่ายก่อนพิมพ์', headcount: '' },
-  { code: 'BLK', name: 'ทำบล็อก', order: 4, kind: 'general', subtypes: 'ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน', unit: 'ชุด', sigLabel: '', keywords: 'บล็อก,บล็อค,block', color: '#a21caf', division: 'ฝ่ายก่อนพิมพ์', headcount: '' },
-  { code: 'GRA', name: 'กราฟฟิก', order: 3, kind: 'general', subtypes: 'Proof + Mockup', unit: 'งาน', sigLabel: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า,mockup', color: '#db2777', division: 'ฝ่ายก่อนพิมพ์', headcount: 4 },
-  { code: 'ODM', name: 'ออนดีมานด์', order: 4, kind: 'general', subtypes: 'ออนดีมานด์ Indigo 7500,ออนดีมานด์ Konica C6085,ออนดีมานด์ Konica C7120 (ขาวดำ)', unit: 'แผ่น', sigLabel: '', keywords: 'ออนดีมานด์,ondemand,ออดิมา,ปรู๊ฟ,ดิจิตอล,ดิจิทัล,indigo,konica', color: '#ea580c', division: 'ฝ่ายก่อนพิมพ์', headcount: 3 },
-  { code: 'PLT', name: 'เพลท', order: 4, kind: 'general', subtypes: 'ตรวจเพลท,ออกเพลท', unit: 'กรอบ', sigLabel: '', keywords: 'เพลท,เพลต,plate,ctp', color: '#0891b2', division: 'ฝ่ายก่อนพิมพ์', headcount: 2 },
-  { code: 'PRN', name: 'พิมพ์', order: 6, kind: 'print', subtypes: 'พิมพ์ CD,พิมพ์ SM,พิมพ์ ZP1,พิมพ์ ZP2,พิมพ์ Komori', unit: 'แผ่น', sigLabel: 'ยกพิมพ์', keywords: 'พิมพ์,4 สี,สี่สี,offset', color: '#16a34a', division: 'ฝ่ายพิมพ์', headcount: 22 },
-  { code: 'CUT', name: 'ตัด', order: 7, kind: 'general', subtypes: 'ตัดกระดาษเข้าเครื่อง,ตัดก่อนพับ,ตัดปลิวงานสำเร็จ', unit: 'แผ่น', sigLabel: '', keywords: 'ตัด,ตัดเจียน', color: '#65a30d', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 6 },
-  { code: 'LAM', name: 'เคลือบ', order: 8, kind: 'general', subtypes: 'เคลือบ PVC,เคลือบ Waterbase', unit: 'แผ่น', sigLabel: '', keywords: 'เคลือบ,ลามิเนต,laminate,pvc,waterbase', color: '#0d9488', division: 'ฝ่ายหลังพิมพ์', headcount: 2 },
-  { code: 'FLD', name: 'พับ', order: 9, kind: 'fold', subtypes: 'เครื่องพับ 1,เครื่องพับ 2,เครื่องพับ 3,เครื่องพับฉลากยา', unit: 'แผ่น', sigLabel: 'ยกพับ', keywords: 'พับ', color: '#ca8a04', division: 'ฝ่ายหลังพิมพ์', headcount: 9 },
-  { code: 'HND', name: 'ทำมือ', order: 10, kind: 'general', subtypes: 'นับงานก่อนตัด,ทำมือ (ก่อนเข้าเล่ม),ทำมือ (ปกติ),ทำมือ,ทำมือ: เก็บชุด,ทำมือ: กาวหัว,ทำมือ: กรีด,ทำมือ: เข้าหัว,ทำมือ: ติดเทป,ทำมือ: ติด sticker,ทำมือ: ใส่ถุง,ทำมือ: แพ็คโหล', unit: 'ชิ้น', sigLabel: '', keywords: 'ทำมือ,นับงาน,เก็บชุด,ติดเทป,sticker,ใส่ถุง,แพ็คโหล', color: '#a16207', division: 'ฝ่ายหลังพิมพ์', headcount: 9 },
-  { code: 'BND', name: 'เข้าเล่ม', order: 11, kind: 'general', subtypes: 'เก็บเล่มเครื่อง,เก็บเล่มมือ,ไสกาวใหญ่,ไสกาว 4 หัว,ตัด 3 ด้าน,เย็บมุงหลังคาเครื่อง,เย็บมุงหลังคา manual', unit: 'เล่ม', sigLabel: '', keywords: 'เข้าเล่ม,ไสกาว,เย็บมุงหลังคา,เย็บลวด,เย็บ,เก็บเล่ม', color: '#9333ea', division: 'ฝ่ายหลังพิมพ์', headcount: 14 },
-  { code: 'HCV', name: 'ปกแข็ง', order: 12, kind: 'general', subtypes: 'เย็บกี่,ปกแข็ง,หุ้มฐานปฏิทิน,เจาะรูเข้าห่วง', unit: 'เล่ม', sigLabel: '', keywords: 'ปกแข็ง,เย็บกี่,ห่วง,ปฏิทิน', color: '#be123c', division: 'ฝ่ายหลังพิมพ์', headcount: 7 },
-  { code: 'DIE', name: 'ไดคัท-ปั๊ม', order: 13, kind: 'general', subtypes: 'Auto ไดคัท+ปั๊มนูน,ปั๊มนูน manual 1,ไดคัท manual 1,ไดคัท manual 2,ไดคัท manual 3,แกะชิ้นงาน,เครื่องแกะไดคัท,ปะกาว', unit: 'ชิ้น', sigLabel: '', keywords: 'ไดคัท,die cut,diecut,ปะกาว,ปั๊ม,แกะชิ้นงาน', color: '#4f46e5', division: 'ฝ่ายหลังพิมพ์', headcount: 11 },
-  { code: 'SUP', name: 'ส่งจ้าง Sup ผลิต', order: 14, kind: 'general', subtypes: 'พิมพ์ Ondemand size ใหญ่,UV/SPOT UV,ปั๊มฟอยล์,เข้าปกแข็ง+งานจั่วปัง', unit: 'งาน', sigLabel: '', keywords: 'ส่งซัพ,supplier,uv,spot uv,ฟอยล์,จั่วปัง', color: '#78716c', division: 'ส่งจ้างภายนอก', headcount: '' },
-  { code: 'QC', name: 'คุณภาพ (QC)', order: 15, kind: 'general', subtypes: 'QC', unit: 'ชิ้น', sigLabel: '', keywords: 'qc,ตรวจสอบคุณภาพ', color: '#0f766e', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 3 },
-  { code: 'PCK', name: 'แพ็คกิ้ง', order: 16, kind: 'general', subtypes: 'ชริ้งค์ฟิล์ม,แพ็คกิ้ง', unit: 'ห่อ', sigLabel: '', keywords: 'แพ็ค,แพค,บรรจุ,ห่อ,ชริ้งค์', color: '#57534e', division: 'ฝ่ายหลังพิมพ์', headcount: 5 },
-  { code: 'DLV', name: 'จัดส่ง', order: 17, kind: 'general', subtypes: '', unit: 'งาน', sigLabel: '', keywords: 'จัดส่ง,ขนส่ง', color: '#0369a1', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 1 },
-  { code: 'MIX', name: 'ผสมสี', order: 18, kind: 'support', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#c026d3', division: 'ฝ่ายพิมพ์', headcount: 1 },
-  { code: 'STO', name: 'สโตร์', order: 19, kind: 'support', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#475569', division: 'ฝ่ายพิมพ์', headcount: 2 },
-  { code: 'OTH', name: 'อื่นๆ', order: 20, kind: 'general', subtypes: '', unit: 'ชิ้น', sigLabel: '', keywords: '', color: '#64748b', division: '', headcount: '' }
+  { code: 'PPC', name: 'PPC วางแผน/ติดตาม', order: 1, kind: 'plan', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#1e40af', division: 'ฝ่ายก่อนพิมพ์', headcount: 3, phase: 'pre' },
+  { code: 'PUR', name: 'จัดซื้อ / สั่งกระดาษ', order: 2, kind: 'purchase', subtypes: 'สั่งกระดาษ', unit: 'รีม', sigLabel: '', keywords: 'กระดาษ,รีม,สั่งซื้อ', color: '#7c3aed', division: 'ฝ่ายก่อนพิมพ์', headcount: '', phase: 'pre' },
+  { code: 'BLK', name: 'ทำบล็อก', order: 4, kind: 'general', subtypes: 'ทำ Block ไดคัท,ทำ Block K,ทำ Block นูน', unit: 'ชุด', sigLabel: '', keywords: 'บล็อก,บล็อค,block', color: '#a21caf', division: 'ฝ่ายก่อนพิมพ์', headcount: '', phase: 'pre' },
+  { code: 'GRA', name: 'กราฟฟิก', order: 3, kind: 'general', subtypes: 'Proof + Mockup', unit: 'งาน', sigLabel: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า,mockup', color: '#db2777', division: 'ฝ่ายก่อนพิมพ์', headcount: 4, phase: 'pre' },
+  { code: 'ODM', name: 'ออนดีมานด์', order: 4, kind: 'general', subtypes: 'ออนดีมานด์ Indigo 7500,ออนดีมานด์ Konica C6085,ออนดีมานด์ Konica C7120 (ขาวดำ)', unit: 'แผ่น', sigLabel: '', keywords: 'ออนดีมานด์,ondemand,ออดิมา,ปรู๊ฟ,ดิจิตอล,ดิจิทัล,indigo,konica', color: '#ea580c', division: 'ฝ่ายก่อนพิมพ์', headcount: 3, phase: 'press' },
+  { code: 'PLT', name: 'เพลท', order: 4, kind: 'general', subtypes: 'ตรวจเพลท,ออกเพลท', unit: 'กรอบ', sigLabel: '', keywords: 'เพลท,เพลต,plate,ctp', color: '#0891b2', division: 'ฝ่ายก่อนพิมพ์', headcount: 2, phase: 'pre' },
+  { code: 'PRN', name: 'พิมพ์', order: 6, kind: 'print', subtypes: 'พิมพ์ CD,พิมพ์ SM,พิมพ์ ZP1,พิมพ์ ZP2,พิมพ์ Komori', unit: 'แผ่น', sigLabel: 'ยกพิมพ์', keywords: 'พิมพ์,4 สี,สี่สี,offset', color: '#16a34a', division: 'ฝ่ายพิมพ์', headcount: 22, phase: 'press' },
+  { code: 'CUT', name: 'ตัด', order: 7, kind: 'general', subtypes: 'ตัดกระดาษเข้าเครื่อง,ตัดก่อนพับ,ตัดปลิวงานสำเร็จ', unit: 'แผ่น', sigLabel: '', keywords: 'ตัด,ตัดเจียน', color: '#65a30d', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 6, phase: 'post' },
+  { code: 'LAM', name: 'เคลือบ', order: 8, kind: 'general', subtypes: 'เคลือบ PVC,เคลือบ Waterbase', unit: 'แผ่น', sigLabel: '', keywords: 'เคลือบ,ลามิเนต,laminate,pvc,waterbase', color: '#0d9488', division: 'ฝ่ายหลังพิมพ์', headcount: 2, phase: 'post' },
+  { code: 'FLD', name: 'พับ', order: 9, kind: 'fold', subtypes: 'เครื่องพับ 1,เครื่องพับ 2,เครื่องพับ 3,เครื่องพับฉลากยา', unit: 'แผ่น', sigLabel: 'ยกพับ', keywords: 'พับ', color: '#ca8a04', division: 'ฝ่ายหลังพิมพ์', headcount: 9, phase: 'post' },
+  { code: 'HND', name: 'ทำมือ', order: 10, kind: 'general', subtypes: 'นับงานก่อนตัด,ทำมือ (ก่อนเข้าเล่ม),ทำมือ (ปกติ),ทำมือ,ทำมือ: เก็บชุด,ทำมือ: กาวหัว,ทำมือ: กรีด,ทำมือ: เข้าหัว,ทำมือ: ติดเทป,ทำมือ: ติด sticker,ทำมือ: ใส่ถุง,ทำมือ: แพ็คโหล', unit: 'ชิ้น', sigLabel: '', keywords: 'ทำมือ,นับงาน,เก็บชุด,ติดเทป,sticker,ใส่ถุง,แพ็คโหล', color: '#a16207', division: 'ฝ่ายหลังพิมพ์', headcount: 9, phase: 'post' },
+  { code: 'BND', name: 'เข้าเล่ม', order: 11, kind: 'general', subtypes: 'เก็บเล่มเครื่อง,เก็บเล่มมือ,ไสกาวใหญ่,ไสกาว 4 หัว,ตัด 3 ด้าน,เย็บมุงหลังคาเครื่อง,เย็บมุงหลังคา manual', unit: 'เล่ม', sigLabel: '', keywords: 'เข้าเล่ม,ไสกาว,เย็บมุงหลังคา,เย็บลวด,เย็บ,เก็บเล่ม', color: '#9333ea', division: 'ฝ่ายหลังพิมพ์', headcount: 14, phase: 'post' },
+  { code: 'HCV', name: 'ปกแข็ง', order: 12, kind: 'general', subtypes: 'เย็บกี่,ปกแข็ง,หุ้มฐานปฏิทิน,เจาะรูเข้าห่วง', unit: 'เล่ม', sigLabel: '', keywords: 'ปกแข็ง,เย็บกี่,ห่วง,ปฏิทิน', color: '#be123c', division: 'ฝ่ายหลังพิมพ์', headcount: 7, phase: 'post' },
+  { code: 'DIE', name: 'ไดคัท-ปั๊ม', order: 13, kind: 'general', subtypes: 'Auto ไดคัท+ปั๊มนูน,ปั๊มนูน manual 1,ไดคัท manual 1,ไดคัท manual 2,ไดคัท manual 3,แกะชิ้นงาน,เครื่องแกะไดคัท,ปะกาว', unit: 'ชิ้น', sigLabel: '', keywords: 'ไดคัท,die cut,diecut,ปะกาว,ปั๊ม,แกะชิ้นงาน', color: '#4f46e5', division: 'ฝ่ายหลังพิมพ์', headcount: 11, phase: 'post' },
+  { code: 'SUP', name: 'ส่งจ้าง Sup ผลิต', order: 14, kind: 'general', subtypes: 'พิมพ์ Ondemand size ใหญ่,UV/SPOT UV,ปั๊มฟอยล์,เข้าปกแข็ง+งานจั่วปัง', unit: 'งาน', sigLabel: '', keywords: 'ส่งซัพ,supplier,uv,spot uv,ฟอยล์,จั่วปัง', color: '#78716c', division: 'ส่งจ้างภายนอก', headcount: '', phase: 'ship' },
+  { code: 'QC', name: 'คุณภาพ (QC)', order: 15, kind: 'general', subtypes: 'QC', unit: 'ชิ้น', sigLabel: '', keywords: 'qc,ตรวจสอบคุณภาพ', color: '#0f766e', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 3, phase: 'post' },
+  { code: 'PCK', name: 'แพ็คกิ้ง', order: 16, kind: 'general', subtypes: 'ชริ้งค์ฟิล์ม,แพ็คกิ้ง', unit: 'ห่อ', sigLabel: '', keywords: 'แพ็ค,แพค,บรรจุ,ห่อ,ชริ้งค์', color: '#57534e', division: 'ฝ่ายหลังพิมพ์', headcount: 5, phase: 'post' },
+  { code: 'DLV', name: 'จัดส่ง', order: 17, kind: 'general', subtypes: '', unit: 'งาน', sigLabel: '', keywords: 'จัดส่ง,ขนส่ง', color: '#0369a1', division: 'ขึ้นตรงฝ่ายผลิต', headcount: 1, phase: 'ship' },
+  { code: 'MIX', name: 'ผสมสี', order: 18, kind: 'support', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#c026d3', division: 'ฝ่ายพิมพ์', headcount: 1, phase: 'press' },
+  { code: 'STO', name: 'สโตร์', order: 19, kind: 'support', subtypes: '', unit: '', sigLabel: '', keywords: '', color: '#475569', division: 'ฝ่ายพิมพ์', headcount: 2, phase: 'press' },
+  { code: 'OTH', name: 'อื่นๆ', order: 20, kind: 'general', subtypes: '', unit: 'ชิ้น', sigLabel: '', keywords: '', color: '#64748b', division: '', headcount: '', phase: 'post' }
 ];
 
 /** ขั้นตอนทำบล็อก (ในชีตอยู่ใต้ PPC) -> แผนกทำบล็อก */
@@ -135,6 +135,22 @@ var DEFAULT_MACHINES = [
   ['แพ็คกิ้ง', 'PCK', 'P37', 'ห่อ', 'หน่วย/ชม.', 25, '', '', '', 14.5, 0, '', '25 ห่อ/ชม./คน']
 ];
 /** ค่าเริ่มต้นแผนกรุ่นก่อน — ใช้ตอนอัปเกรดระบบเดิม: ช่องที่ยังเป็นค่าเดิมจะถูกเปลี่ยนเป็นค่าตามโรงงาน (ช่องที่ผู้ใช้แก้เองไม่ถูกแตะ) */
+/** หมวดงาน 4 หมวด: ก่อนพิมพ์ / พิมพ์ / หลังพิมพ์ / จัดส่ง-ส่งซัพ */
+var PHASE_KEYS = ['pre', 'press', 'post', 'ship'];
+/** หมวดงานของแผนก: ใช้ค่าที่ตั้งไว้ ถ้าไม่มีเดาจากรหัสแผนกมาตรฐาน / ฝ่าย / ชนิดงาน */
+function deptPhaseKey(d) {
+  var v = String(d.phase || '').trim();
+  if (PHASE_KEYS.indexOf(v) >= 0) return v;
+  var code = String(d.code || '').toUpperCase(), def = null;
+  DEFAULT_DEPARTMENTS.forEach(function (x) { if (x.code === code) def = x.phase; });
+  if (def) return def;
+  var t = String(d.division || '') + ' ' + String(d.name || '');
+  if (/จัดส่ง|ขนส่ง|ส่งจ้าง|ส่งซัพ|ภายนอก|sup/i.test(t)) return 'ship';
+  if (d.kind === 'plan' || d.kind === 'purchase' || /ก่อนพิมพ์|pre/i.test(t)) return 'pre';
+  if (d.kind === 'print' || /ฝ่ายพิมพ์|press/i.test(t)) return 'press';
+  return 'post';
+}
+
 var OLD_DEFAULT_DEPARTMENTS = {
   PUR: { name: ['จัดซื้อ', 'สั่งกระดาษ / ทำบล็อก (PPC)'], order: 2, subtypes: 'สั่งกระดาษ,สั่งวัสดุอื่นๆ', keywords: ['กระดาษ,รีม,สั่งซื้อ', 'กระดาษ,รีม,สั่งซื้อ,บล็อก,block'] },
   GRA: { name: 'กราฟฟิค', order: 3, subtypes: '', keywords: 'กราฟฟิค,กราฟิก,อาร์ตเวิร์ค,artwork,ไฟล์งาน,ออกแบบ,จัดหน้า' },
@@ -198,7 +214,7 @@ function createCore(store) {
         code: str(d.code), name: str(d.name), order: num(d.order), kind: str(d.kind) || 'general',
         subtypes: str(d.subtypes), unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords),
         color: str(d.color) || '#64748b', active: str(d.active) !== 'FALSE' && d.active !== false,
-        division: str(d.division), headcount: num(d.headcount) || ''
+        division: str(d.division), headcount: num(d.headcount) || '', phase: deptPhaseKey(d)
       };
     });
     list.sort(function (a, b) { return a.order - b.order; });
@@ -475,7 +491,7 @@ function createCore(store) {
   api.registerInfo = function () {
     ensureSeed();
     return { departments: departments().filter(function (d) { return d.active; }).map(function (d) {
-      return { code: d.code, name: d.name, color: d.color, division: d.division, kind: d.kind, order: d.order };
+      return { code: d.code, name: d.name, color: d.color, division: d.division, kind: d.kind, order: d.order, phase: d.phase };
     }) };
   };
 
@@ -554,7 +570,8 @@ function createCore(store) {
       var row = {
         code: d.code, name: str(d.name), order: num(d.order), kind: str(d.kind) || 'general', subtypes: str(d.subtypes),
         unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords), color: str(d.color) || '#64748b',
-        active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || ''
+        active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || '',
+        phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
       };
       if (existing[d.code]) store.update('Departments', 'code', d.code, row); else store.insert('Departments', row);
     });
@@ -786,7 +803,8 @@ function createCore(store) {
     var row = {
       code: code, name: str(d.name), order: num(d.order) || 50, kind: ['plan', 'purchase', 'print', 'fold', 'general', 'support'].indexOf(str(d.kind)) >= 0 ? str(d.kind) : 'general',
       subtypes: splitList(d.subtypes).join(','), unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords), color: str(d.color) || '#64748b',
-      active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || ''
+      active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || '',
+        phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
     };
     if (exists) store.update('Departments', 'code', code, row); else store.insert('Departments', row);
     return departments();
@@ -1459,6 +1477,33 @@ function createCore(store) {
       if (urg.length) out.push('🔥 **งานด่วนอื่นๆ ' + urg.length + ' งาน**\n' + list(urg, 8));
       return out.join('\n\n');
     }
+    // 3.5) งานแยกตามหมวด ก่อนพิมพ์ / พิมพ์ / หลังพิมพ์ / จัดส่ง-ส่งซัพ
+    if (has(/หมวด|ก่อนพิมพ์|หลังพิมพ์|pre.?press|post.?press|ส่งซัพ|ส่งจ้าง/)) {
+      var PN = { pre: '🎨 ก่อนพิมพ์ (Pre-Press)', press: '🖨️ พิมพ์ (Press)', post: '✂️ หลังพิมพ์ (Post-Press)', ship: '🚚 จัดส่ง-ส่งซัพ' };
+      var want = has(/ก่อนพิมพ์|pre.?press/) ? 'pre' : has(/หลังพิมพ์|post.?press/) ? 'post' : has(/ส่งซัพ|ส่งจ้าง|จัดส่ง/) ? 'ship' : has(/หมวดพิมพ์|press/) ? 'press' : '';
+      var cnt = {}, jobsIn = {};
+      live.forEach(function (j) {
+        var st = steps[j.jobId] || [], firstPress = null;
+        st.forEach(function (s) { if (deptMap[s.dept] && deptMap[s.dept].phase === 'press' && (firstPress === null || s.seq < firstPress)) firstPress = s.seq; });
+        st.forEach(function (s) {
+          if (s.stage !== 'ready' && s.stage !== 'in_progress') return;
+          var ph = (deptMap[s.dept] && deptMap[s.dept].phase) || 'post';
+          if (ph === 'post' && s.dept === 'CUT' && (/เข้าเครื่อง/.test(s.subtype) || (firstPress !== null && s.seq < firstPress))) ph = 'pre';
+          var c = cnt[ph] = cnt[ph] || { ready: 0, prog: 0, d: {} };
+          if (s.stage === 'ready') c.ready++; else c.prog++;
+          c.d[s.dept] = (c.d[s.dept] || 0) + 1;
+          (jobsIn[ph] = jobsIn[ph] || []).indexOf(j) < 0 && jobsIn[ph].push(j);
+        });
+      });
+      if (want) {
+        var arr = (jobsIn[want] || []).sort(byDue);
+        return arr.length ? '**' + PN[want] + '** มีงานพร้อม/กำลังผลิต **' + arr.length + ' งาน**\n' + list(arr) : '✅ ตอนนี้ไม่มีงานค้างในหมวด ' + PN[want];
+      }
+      return '🧭 **ขั้นตอนที่พร้อม/กำลังผลิต แยกตามหมวด**\n' + PHASE_KEYS.map(function (k) {
+        var c = cnt[k]; if (!c) return '• ' + PN[k] + ': ว่าง';
+        return '• ' + PN[k] + ': กำลังผลิต **' + c.prog + '** · รอดึง ' + c.ready + ' (' + Object.keys(c.d).map(function (x) { return dn(x) + ' ' + c.d[x]; }).join(', ') + ')';
+      }).join('\n') + '\n\nพิมพ์ เช่น "หลังพิมพ์" เพื่อดูรายชื่องานในหมวดนั้น';
+    }
     // 4) ยอดเสียเกินเผื่อเสีย
     if (has(/เสีย|waste/)) {
       var over = [];
@@ -1530,7 +1575,7 @@ function createCore(store) {
     }
     return 'ยังไม่เข้าใจคำถามนี้ — ตอนนี้ตอบด้วย **ผู้ช่วยในระบบ** (ยังไม่ได้ตั้งค่า AI) ถามได้เช่น\n' +
       '• พิมพ์เลขที่งาน ชื่องาน หรือชื่อลูกค้า เช่น "งาน ' + ((live[0] && live[0].jobNo) || 'A6902004') + ' อยู่ไหน"\n' +
-      '• งานไหนใกล้ถึงกำหนดส่ง / เลยกำหนด\n• แผนกพิมพ์มีงานอะไรบ้าง\n• แต่ละแผนกมีงานค้างเท่าไร\n• งานไหนยอดเสียเกิน\n• งานที่ต้องสั่งกระดาษ\n• ยอดผลิตวันนี้' + (admin ? '\n• งานที่ยังไม่ลงแผน' : '') +
+      '• งานไหนใกล้ถึงกำหนดส่ง / เลยกำหนด\n• งานแยกตามหมวด / งานหลังพิมพ์มีอะไรบ้าง\n• แผนกพิมพ์มีงานอะไรบ้าง\n• แต่ละแผนกมีงานค้างเท่าไร\n• งานไหนยอดเสียเกิน\n• งานที่ต้องสั่งกระดาษ\n• ยอดผลิตวันนี้' + (admin ? '\n• งานที่ยังไม่ลงแผน' : '') +
       (admin ? '\n\nตั้งค่า Gemini API key (ฟรี) ที่เมนู "ตั้งค่า PDF / AI" เพื่อให้ AI ตอบได้ทุกคำถาม' : '');
   }
 

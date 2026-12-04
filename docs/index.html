@@ -297,6 +297,34 @@ tr.urgentRow td{background:#fff7ed}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
 .tile{background:#fff;border-radius:var(--r);padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08);cursor:pointer;border-top:4px solid #ccc}
 .tile .n{font-weight:700}.tile .c{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.fboard{display:flex;align-items:stretch;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.fcol{flex:0 0 220px;background:#f1f5f9;border:1px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.fhead{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px;color:#475569}.fhead small{font-weight:600;color:#7c3aed;background:#ede9fe;border-radius:99px;padding:1px 7px}
+.fstack{display:flex;flex-direction:column;gap:6px;min-height:30px;flex:1}
+.fgap{flex:0 0 30px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:18px;font-weight:700;border-radius:8px}
+.fgap.first{flex-basis:14px}
+.fboard.dragging .fgap{outline:2px dashed #cbd5e1;outline-offset:-3px}
+.fgap.on{background:#bfdbfe;outline:2px solid var(--pri)!important;color:var(--pri)}
+.fnew{flex:0 0 96px;border:2px dashed #cbd5e1;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--mute);cursor:pointer;font-size:13px;text-align:center;padding:10px;min-height:90px}
+.fnew:hover,.fnew.on{border-color:var(--pri);background:#eff6ff;color:var(--pri)}
+.fcard{background:#fff;border:1px solid var(--line);border-top:4px solid var(--dc);border-radius:10px;padding:7px 8px;cursor:grab;user-select:none;-webkit-user-select:none;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.fcard:hover{border-color:#94a3b8;border-top-color:var(--dc)}
+.fcard.sel{box-shadow:0 0 0 2px var(--pri);border-color:var(--pri);border-top-color:var(--dc)}
+.fcard.dragging{opacity:.3}
+.fcard.ghost{position:fixed;z-index:1000;pointer-events:none;box-shadow:0 14px 30px rgba(15,23,42,.28);transform:rotate(2deg);cursor:grabbing;margin:0;opacity:.96}
+.fch{display:flex;gap:4px;align-items:center}.fch b{font-size:14px;line-height:1.25}
+.grip{touch-action:none;cursor:grab;color:#94a3b8;font-size:18px;line-height:1;padding:4px 6px;margin:-4px 0 -4px -5px;border-radius:6px;flex:none}
+.grip:hover{background:#f1f5f9;color:var(--ink)}
+.fcs{color:var(--mute);font-size:12px;margin-top:3px;line-height:1.35}
+.fcd{font-size:12px;color:#334155;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.fcb{display:flex;gap:4px;margin-top:6px;align-items:center}.fcb .btn.sm{padding:3px 8px;font-size:12px}
+.fph{height:6px;border-radius:4px;background:var(--pri);box-shadow:0 0 0 3px #dbeafe}
+.fadd{font-size:12px;color:var(--mute);background:transparent;border:1px dashed #cbd5e1;border-radius:8px;padding:5px;cursor:pointer;font-family:inherit}.fadd:hover{color:var(--pri);border-color:var(--pri)}
+.fboard.dragging .fadd{visibility:hidden}
+body.fdragging,body.fdragging *{cursor:grabbing!important;user-select:none!important}
+.fhint{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:10px;color:var(--mute);font-size:13.5px;margin-top:6px;text-align:center}
+.sped{margin-top:8px;scroll-margin-top:70px}
+@media (max-width:600px){.fcol{flex-basis:190px}.grip{font-size:22px;padding:6px 9px}.fgap{flex-basis:26px}.fgap.first{flex-basis:12px}}
 .stepbox{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fcfdff}
 .stepbox .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .seqin{width:64px!important}
@@ -378,7 +406,7 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.03-f';
+var APP_VERSION = '2026.12.04-a';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -1964,7 +1992,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.03-f';
+var UI_VERSION = '2026.12.04-a';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 var pending = 0;
@@ -2480,7 +2508,7 @@ function reopenStep(id, jobId) { ask('เปิดขั้นตอนนี้
 /* ===================== เปิดงานใหม่ / แก้ไข (PPC) ===================== */
 function emptyJob() { return { jobId: '', jobNo: '', jobName: '', customer: '', openDate: new Date().toISOString().slice(0, 10), dueDate: '', qty: '', unit: '', size: '', pages: '', paper: '', colors: '', note: '', priority: '', rawText: '' }; }
 function viewJobEdit(id) {
-  S.openItems = {};
+  S.openItems = {}; S.selStep = null;
   if (!id) { S.draft = { job: emptyJob(), steps: [] }; return renderJobEdit(); }
   var seq = routeSeq;
   $('view').innerHTML = '<p class="muted">กำลังโหลด...</p>';
@@ -2502,14 +2530,16 @@ function renderJobEdit() {
     '<details style="margin-top:10px"><summary>ข้อความที่อ่านได้จาก PDF (แก้ไขแล้วกด "อ่านใหม่" ได้)</summary><textarea id="rawText" rows="10" style="margin-top:6px;font-size:13px" oninput="S.draft.job.rawText=this.value">' + esc(j.rawText) + '</textarea>' +
     '<button class="btn sm" style="margin-top:6px" onclick="reparse()">🔁 อ่านข้อมูลใหม่จากข้อความนี้</button></details></div>' +
     '<div class="card"><div class="row"><h2 class="grow" style="margin:0">' + (isNew ? '3) ' : '') + 'ขั้นตอนการผลิต / ลำดับแผนก</h2>' +
-    '<button class="btn sm" onclick="sortSteps()">↕️ เรียงตามลำดับ</button><button class="btn sm pri" onclick="addStep()">+ เพิ่มขั้นตอน</button></div>' +
-    '<p class="muted">ลำดับเลขเดียวกัน = ทำพร้อมกันได้ (เช่น ออดิมา และ เพลท รับงานต่อจากกราฟฟิคพร้อมกัน) · แผนกถัดไปจะเห็นงานใน "งานที่จะเข้ามา" และจะ "พร้อมผลิต" เมื่อขั้นตอนก่อนหน้าเสร็จ</p>' +
-    '<div id="stepsEd"></div></div>' +
+    '<button class="btn sm pri" onclick="addStep()">+ เพิ่มขั้นตอน</button></div>' +
+    '<p class="muted" style="margin:6px 0 8px">ทำงานจาก<b>ซ้ายไปขวา</b> · แผนกใน<b>คอลัมน์เดียวกัน = ทำพร้อมกัน</b> (เช่น ออดิมา และ เพลท) · <b>จับ ⠿ แล้วลาก</b>ย้ายได้อิสระ: วางในคอลัมน์ = ทำพร้อมกัน, วางที่ช่อง <b>→</b> ระหว่างคอลัมน์ = แทรกเป็นลำดับใหม่ · แตะการ์ดเพื่อแก้ไขรายละเอียด</p>' +
+    '<div id="stepsEd"><div class="fboard" id="flowBoard"></div><div id="stepPanel"></div></div></div>' +
     '<div class="card row" style="position:sticky;bottom:0;z-index:5">' + (isNew || j.status === 'planning'
       ? '<button class="btn" onclick="saveJob(\'draft\')">📥 บันทึกไว้ก่อน (ยังไม่ลงแผน)</button><button class="btn ok" onclick="saveJob(\'release\')">🚀 ลงแผน ส่งเข้าแผนก</button>'
       : '<button class="btn ok" onclick="saveJob()">💾 บันทึกการแก้ไข</button>') +
     (isNew ? '' : '<a class="btn" href="#/job/' + j.jobId + '">ยกเลิก</a>') + '<span class="muted grow" style="text-align:right">' + S.draft.steps.length + ' ขั้นตอน</span></div>';
   renderSteps();
+  $('flowBoard').addEventListener('pointerdown', fDown);
+  $('stepPanel').addEventListener('change', function (e) { if (!e.target.closest('.itemsEd')) renderBoard(); });
   var drop = $('drop');
   if (drop) {
     ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('hover'); }); });
@@ -2517,32 +2547,187 @@ function renderJobEdit() {
     drop.addEventListener('drop', function (e) { if (e.dataTransfer.files[0]) handlePdf(e.dataTransfer.files[0]); });
   }
 }
-function renderSteps() {
-  var box = $('stepsEd'); if (!box) return;
-  var opts = S.depts.filter(workDept);
-  if (!S.draft.steps.length) { box.innerHTML = '<p class="muted">ยังไม่มีขั้นตอน — อัปโหลด PDF เพื่อให้ระบบเสนอให้ หรือกด "+ เพิ่มขั้นตอน"</p>'; return; }
-  box.innerHTML = S.draft.steps.map(function (s, i) {
-    var d = dept(s.dept);
-    var locked = s.stage && s.stage !== 'upcoming' && s.stage !== 'ready';
-    function inp(k, label, type, ph) { return '<label class="f">' + label + '<input type="' + (type || 'text') + '" value="' + esc(s[k] || '') + '" placeholder="' + esc(ph || '') + '" oninput="S.draft.steps[' + i + '].' + k + '=this.value"></label>'; }
-    var subs = d.subtypes ? d.subtypes.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : [];
-    var extra = '';
-    if (subs.length) extra += '<label class="f">' + (d.kind === 'print' ? 'เครื่องพิมพ์' : 'ประเภทงาน') + '<select onchange="S.draft.steps[' + i + '].subtype=this.value"><option value="">-- ไม่ระบุ --</option>' + subs.map(function (x) { return '<option' + (x === s.subtype ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + (s.subtype && subs.indexOf(s.subtype) < 0 ? '<option selected>' + esc(s.subtype) + '</option>' : '') + '</select></label>';
-    if (d.kind === 'purchase') extra += inp('paperType', 'ชนิดกระดาษ/แกรม') + inp('paperBrand', 'ยี่ห้อกระดาษ') + inp('paperSize', 'ขนาดที่สั่ง', 'text', 'เช่น 31x43') + inp('reams', 'จำนวนรีม', 'number');
-    if (d.kind === 'print' || d.kind === 'fold' || d.sigLabel) extra += inp('targetSigs', 'จำนวน' + (d.sigLabel || 'ยก'), 'number');
-    extra += inp('targetQty', d.kind === 'purchase' ? 'ยอดที่ต้องรับ' : 'ยอดดีที่ต้องได้', 'number') + inp('unit', 'หน่วย', 'text', d.unit);
-    if (d.kind === 'print' || d.kind === 'fold' || d.kind === 'general') extra += inp('wasteAllow', 'เผื่อเสีย', 'number');
-    return '<div class="stepbox" style="border-left:5px solid ' + d.color + '"><div class="head">' +
-      '<input class="seqin" type="number" min="1" value="' + esc(s.seq) + '" title="ลำดับ" oninput="S.draft.steps[' + i + '].seq=Number(this.value)">' +
-      '<select style="max-width:220px" onchange="S.draft.steps[' + i + '].dept=this.value;S.draft.steps[' + i + '].unit=S.draft.steps[' + i + '].unit||dept(this.value).unit;renderSteps()">' + opts.map(function (o) { return '<option value="' + o.code + '"' + (o.code === s.dept ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select>' +
-      (S.draft.job.status === 'planning' ? pill('planning') : s.stage ? pill(s.stage) : '<span class="pill st-upcoming">ใหม่</span>') + (locked ? '<span class="muted">ยอดผลิตเดิมจะถูกเก็บไว้</span>' : '') + '<span class="grow"></span>' +
-      '<button class="btn sm" onclick="moveStep(' + i + ',-1)" title="ขึ้น">▲</button><button class="btn sm" onclick="moveStep(' + i + ',1)" title="ลง">▼</button>' +
-      '<button class="btn sm" onclick="dupStep(' + i + ')" title="ทำซ้ำ">⧉</button><button class="btn sm bad" onclick="delStep(' + i + ')" title="ลบ">✕</button></div>' +
-      '<div class="grid tight">' + extra + '</div>' +
-      '<label class="f" style="margin-top:8px">รายละเอียด/คำสั่งงานสำหรับแผนกนี้<textarea rows="2" oninput="S.draft.steps[' + i + '].detail=this.value">' + esc(s.detail) + '</textarea></label>' +
-      itemsEditHtml(s, d, i) + '</div>';
-  }).join('');
+/* ---- ขั้นตอนการผลิตแบบกระดานแนวนอน: 1 คอลัมน์ = 1 ลำดับ, การ์ดในคอลัมน์เดียวกัน = ทำพร้อมกัน, ลากย้ายได้อิสระ ---- */
+/** จัดกลุ่มขั้นตอนตามลำดับ (เรียงแบบคงลำดับเดิมภายในกลุ่ม) */
+function flowCols() {
+  var a = S.draft.steps.map(function (s, k) { return [s, k]; });
+  a.sort(function (x, y) { return (Number(x[0].seq) || 0) - (Number(y[0].seq) || 0) || x[1] - y[1]; });
+  var cols = [], last = null;
+  a.forEach(function (x) { var q = Number(x[0].seq) || 0; if (!cols.length || q !== last) cols.push([]); cols[cols.length - 1].push(x[0]); last = q; });
+  return cols;
 }
+/** เขียนกลับจากคอลัมน์ -> S.draft.steps (เลขลำดับต่อเนื่อง 1,2,3...) */
+function setFlow(cols) {
+  var out = [];
+  cols.filter(function (c) { return c.length; }).forEach(function (c, ci) { c.forEach(function (st) { st.seq = ci + 1; out.push(st); }); });
+  S.draft.steps = out;
+}
+function stepSummary(s, d) {
+  var p = [];
+  if (s.subtype) p.push('⚙️ ' + esc(s.subtype));
+  if (d.kind === 'purchase' && s.reams) p.push('สั่ง ' + fmtN(s.reams) + ' รีม');
+  if (Number(s.targetQty)) p.push('🎯 ' + fmtN(s.targetQty) + ' ' + esc(s.unit || d.unit || ''));
+  if (Number(s.targetSigs)) p.push(fmtN(s.targetSigs) + ' ' + esc(d.sigLabel || 'ยก'));
+  if (s.items && s.items.length) p.push('📄 ' + s.items.length + ' รายการ');
+  return p.join(' · ');
+}
+function renderSteps() {
+  if (!$('flowBoard')) return;
+  setFlow(flowCols());
+  if (S.selStep && S.draft.steps.indexOf(S.selStep) < 0) S.selStep = null;
+  renderBoard(); renderPanel();
+}
+function renderBoard() {
+  var box = $('flowBoard'); if (!box) return;
+  var cols = flowCols(), planning = !S.draft.job.jobId || S.draft.job.status === 'planning';
+  if (!cols.length) { box.innerHTML = '<div class="fnew" data-g="-1" onclick="addStep()" style="flex-basis:100%">ยังไม่มีขั้นตอน — อัปโหลด PDF เพื่อให้ระบบเสนอให้ หรือแตะที่นี่เพื่อเพิ่มขั้นตอน</div>'; return; }
+  var h = '<div class="fgap first" data-g="-1"></div>';
+  cols.forEach(function (c, ci) {
+    h += '<div class="fcol" data-c="' + ci + '"><div class="fhead"><span>ลำดับ ' + (ci + 1) + '</span>' + (c.length > 1 ? '<small>ทำพร้อมกัน ' + c.length + '</small>' : '') + '</div><div class="fstack">' +
+      c.map(function (st) {
+        var i = S.draft.steps.indexOf(st), d = dept(st.dept);
+        var pl = planning ? '' : st.stage ? pill(st.stage) : '<span class="pill st-upcoming">ใหม่</span>';
+        return '<div class="fcard' + (S.selStep === st ? ' sel' : '') + '" data-i="' + i + '" style="--dc:' + esc(d.color) + '" onclick="selStep(' + i + ')">' +
+          '<div class="fch"><span class="grip" title="จับแล้วลากเพื่อย้าย" aria-label="ลากเพื่อย้าย">⠿</span><b class="grow">' + esc(d.name) + '</b>' + pl + '</div>' +
+          '<div class="fcs">' + (stepSummary(st, d) || '&nbsp;') + '</div>' +
+          (st.detail ? '<div class="fcd">' + esc(st.detail) + '</div>' : '') +
+          '<div class="fcb"><button class="btn sm" title="ย้ายไปลำดับก่อนหน้า" onclick="event.stopPropagation();shiftStep(' + i + ',-1)">◀</button><button class="btn sm" title="ย้ายไปลำดับถัดไป" onclick="event.stopPropagation();shiftStep(' + i + ',1)">▶</button>' +
+          '<span class="grow"></span><button class="btn sm" title="ทำซ้ำ" onclick="event.stopPropagation();dupStep(' + i + ')">⧉</button><button class="btn sm bad" title="ลบ" onclick="event.stopPropagation();delStep(' + i + ')">✕</button></div></div>';
+      }).join('') + '</div><button class="fadd" onclick="addStepAt(' + ci + ')">＋ แผนกที่ทำพร้อมกัน</button></div>' +
+      (ci < cols.length - 1 ? '<div class="fgap" data-g="' + ci + '"><span>→</span></div>' : '');
+  });
+  box.innerHTML = h + '<div class="fgap" data-g="' + (cols.length - 1) + '"><span>→</span></div><div class="fnew" data-g="' + (cols.length - 1) + '" onclick="addStep()">＋<br>ลำดับใหม่</div>';
+}
+function renderPanel() {
+  var box = $('stepPanel'); if (!box) return;
+  var i = S.draft.steps.indexOf(S.selStep);
+  if (i < 0) { box.innerHTML = S.draft.steps.length ? '<div class="fhint">👆 แตะการ์ดขั้นตอนด้านบนเพื่อแก้ไขรายละเอียด (เครื่อง ยอด รายการย่อย คำสั่งงาน)</div>' : ''; return; }
+  var s = S.selStep, d = dept(s.dept), opts = S.depts.filter(workDept);
+  var locked = s.stage && s.stage !== 'upcoming' && s.stage !== 'ready';
+  function inp(k, label, type, ph) { return '<label class="f">' + label + '<input type="' + (type || 'text') + '" value="' + esc(s[k] || '') + '" placeholder="' + esc(ph || '') + '" oninput="S.draft.steps[' + i + '].' + k + '=this.value"></label>'; }
+  var subs = d.subtypes ? d.subtypes.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : [];
+  var extra = '';
+  if (subs.length) extra += '<label class="f">' + (d.kind === 'print' ? 'เครื่องพิมพ์' : 'ประเภทงาน') + '<select onchange="S.draft.steps[' + i + '].subtype=this.value"><option value="">-- ไม่ระบุ --</option>' + subs.map(function (x) { return '<option' + (x === s.subtype ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + (s.subtype && subs.indexOf(s.subtype) < 0 ? '<option selected>' + esc(s.subtype) + '</option>' : '') + '</select></label>';
+  if (d.kind === 'purchase') extra += inp('paperType', 'ชนิดกระดาษ/แกรม') + inp('paperBrand', 'ยี่ห้อกระดาษ') + inp('paperSize', 'ขนาดที่สั่ง', 'text', 'เช่น 31x43') + inp('reams', 'จำนวนรีม', 'number');
+  if (d.kind === 'print' || d.kind === 'fold' || d.sigLabel) extra += inp('targetSigs', 'จำนวน' + (d.sigLabel || 'ยก'), 'number');
+  extra += inp('targetQty', d.kind === 'purchase' ? 'ยอดที่ต้องรับ' : 'ยอดดีที่ต้องได้', 'number') + inp('unit', 'หน่วย', 'text', d.unit);
+  if (d.kind === 'print' || d.kind === 'fold' || d.kind === 'general') extra += inp('wasteAllow', 'เผื่อเสีย', 'number');
+  box.innerHTML = '<div class="stepbox sped" style="border-left:5px solid ' + esc(d.color) + '"><div class="head">' +
+    '<b>✏️ แก้ไขขั้นตอน</b><label class="row" style="gap:4px;font-size:13px">ลำดับ<input class="seqin" type="number" min="1" value="' + esc(s.seq) + '" title="ลำดับ (เลขเดียวกัน = ทำพร้อมกัน)" onchange="setSeq(' + i + ',this.value)"></label>' +
+    '<select style="max-width:220px" onchange="S.draft.steps[' + i + '].dept=this.value;S.draft.steps[' + i + '].unit=S.draft.steps[' + i + '].unit||dept(this.value).unit;renderSteps()">' + opts.map(function (o) { return '<option value="' + o.code + '"' + (o.code === s.dept ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select>' +
+    (locked ? '<span class="muted">ยอดผลิตเดิมจะถูกเก็บไว้</span>' : '') + '<span class="grow"></span>' +
+    '<button class="btn sm" onclick="dupStep(' + i + ')" title="ทำซ้ำ">⧉</button><button class="btn sm bad" onclick="delStep(' + i + ')" title="ลบ">✕</button><button class="btn sm" onclick="selStep(-1)">ปิด</button></div>' +
+    '<div class="grid tight">' + extra + '</div>' +
+    '<label class="f" style="margin-top:8px">รายละเอียด/คำสั่งงานสำหรับแผนกนี้<textarea rows="2" oninput="S.draft.steps[' + i + '].detail=this.value">' + esc(s.detail) + '</textarea></label>' +
+    itemsEditHtml(s, d, i) + '</div>';
+}
+var fSuppress = false;
+function selStep(i) {
+  if (fSuppress) return;
+  var st = S.draft.steps[i] || null;
+  S.selStep = S.selStep === st ? null : st;
+  renderBoard(); renderPanel();
+  if (S.selStep && innerWidth < 960) { var p = $('stepPanel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+function setSeq(i, v) { var st = S.draft.steps[i]; st.seq = Math.max(1, Number(v) || 1); renderSteps(); }
+/** ◀ ▶ : ย้ายไปอยู่คอลัมน์ข้างเคียง (ทำพร้อมกัน) — ถ้าไม่มีคอลัมน์ข้างเคียงจะแยกเป็นลำดับใหม่ */
+function shiftStep(i, dir) {
+  var st = S.draft.steps[i], cols = flowCols(), c = -1;
+  cols.forEach(function (col, k) { if (col.indexOf(st) >= 0) c = k; });
+  var alone = cols[c].length === 1, t = c + dir;
+  if ((t < 0 || t >= cols.length) && alone) return;
+  cols[c].splice(cols[c].indexOf(st), 1);
+  if (t < 0) cols.unshift([st]); else if (t >= cols.length) cols.push([st]); else cols[t].push(st);
+  setFlow(cols); renderBoard(); renderPanel();
+}
+function newStepFor(seq) { var d = S.depts.filter(workDept)[0]; return { seq: seq, dept: d.code, unit: d.unit, subtype: '', detail: '' }; }
+function addStepAt(ci) {
+  var cols = flowCols(), st = newStepFor(ci + 1);
+  cols[ci].push(st); setFlow(cols); S.selStep = st; renderBoard(); renderPanel();
+}
+/** ทำเครื่องหมายตำแหน่งที่จะวาง: แทรกระหว่างคอลัมน์ (gap) หรือ เข้าไปในคอลัมน์ (col + idx) */
+var fdrag = null;
+function fDown(e) {
+  var card = e.target.closest('.fcard'); if (!card || fdrag) return;
+  var onGrip = !!e.target.closest('.grip');
+  if (!onGrip && (e.pointerType !== 'mouse' || e.target.closest('button,input,select,textarea,a'))) return;
+  if (e.button) return;
+  var r = card.getBoundingClientRect();
+  fdrag = { i: Number(card.getAttribute('data-i')), card: card, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, on: false, tgt: null, pid: e.pointerId };
+  e.preventDefault();
+}
+function fMove(e) {
+  if (!fdrag || e.pointerId !== fdrag.pid) return;
+  fdrag.x = e.clientX; fdrag.y = e.clientY;
+  if (!fdrag.on) {
+    if (Math.abs(fdrag.x - fdrag.x0) + Math.abs(fdrag.y - fdrag.y0) < 6) return;
+    fdrag.on = true;
+    var g = fdrag.ghost = fdrag.card.cloneNode(true);
+    g.classList.add('ghost'); g.classList.remove('sel'); g.style.width = fdrag.w + 'px';
+    document.body.appendChild(g);
+    fdrag.card.classList.add('dragging'); $('flowBoard').classList.add('dragging'); document.body.classList.add('fdragging');
+    requestAnimationFrame(fAuto);
+  }
+  e.preventDefault();
+  fdrag.ghost.style.left = (fdrag.x - fdrag.dx) + 'px'; fdrag.ghost.style.top = (fdrag.y - fdrag.dy) + 'px';
+  fTarget();
+}
+function fTarget() {
+  var b = $('flowBoard'); if (!b || !fdrag) return;
+  var x = fdrag.x, y = fdrag.y, br = b.getBoundingClientRect(), hit = null, best = 1e9;
+  if (y > br.top - 80 && y < br.bottom + 80) {
+    b.querySelectorAll('.fgap,.fcol,.fnew').forEach(function (el) {
+      var r = el.getBoundingClientRect(), dist = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+      if (dist < best) { best = dist; hit = el; }
+    });
+  }
+  var tgt = null;
+  if (hit && hit.classList.contains('fcol')) {
+    var idx = 0;
+    hit.querySelectorAll('.fstack .fcard').forEach(function (c) { if (c === fdrag.card) return; var r = c.getBoundingClientRect(); if (y > r.top + r.height / 2) idx++; });
+    tgt = { col: Number(hit.getAttribute('data-c')), idx: idx, el: hit };
+  } else if (hit) tgt = { gap: Number(hit.getAttribute('data-g')), el: hit };
+  var key = tgt ? (tgt.gap !== undefined ? 'g' + tgt.gap + (hit.classList.contains('fnew') ? 'n' : '') : 'c' + tgt.col + ':' + tgt.idx) : '';
+  if (key === fdrag.key) return;
+  fdrag.key = key; fdrag.tgt = tgt;
+  b.querySelectorAll('.fph').forEach(function (x) { x.remove(); });
+  b.querySelectorAll('.on').forEach(function (x) { x.classList.remove('on'); });
+  if (!tgt) return;
+  if (tgt.gap !== undefined) { tgt.el.classList.add('on'); return; }
+  var ph = document.createElement('div'); ph.className = 'fph';
+  var cards = Array.prototype.filter.call(tgt.el.querySelectorAll('.fstack .fcard'), function (c) { return c !== fdrag.card; });
+  var stack = tgt.el.querySelector('.fstack');
+  if (tgt.idx < cards.length) stack.insertBefore(ph, cards[tgt.idx]); else stack.appendChild(ph);
+}
+function fAuto() {
+  if (!fdrag || !fdrag.on) return;
+  var b = $('flowBoard'), r = b.getBoundingClientRect(), x = fdrag.x, y = fdrag.y, sp = 0, vy = 0;
+  if (x < r.left + 48) sp = -(r.left + 48 - x) / 3; else if (x > r.right - 48) sp = (x - r.right + 48) / 3;
+  if (sp) { b.scrollLeft += Math.max(-22, Math.min(22, sp)); fdrag.key = null; fTarget(); }
+  if (y < 50) vy = -10; else if (y > innerHeight - 90) vy = 10;
+  if (vy) { scrollBy(0, vy); fdrag.key = null; fTarget(); }
+  requestAnimationFrame(fAuto);
+}
+function fEnd(e, cancel) {
+  if (!fdrag || (e && e.pointerId !== undefined && e.pointerId !== fdrag.pid)) return;
+  var d = fdrag; fdrag = null;
+  if (!d.on) return;
+  fSuppress = true; setTimeout(function () { fSuppress = false; }, 60);
+  if (d.ghost) d.ghost.remove();
+  document.body.classList.remove('fdragging'); if ($('flowBoard')) $('flowBoard').classList.remove('dragging');
+  var st = S.draft.steps[d.i];
+  if (!cancel && d.tgt && st) {
+    var cols = flowCols();
+    cols.forEach(function (c) { var k = c.indexOf(st); if (k >= 0) c.splice(k, 1); });
+    if (d.tgt.gap !== undefined) cols.splice(d.tgt.gap + 1, 0, [st]); else cols[d.tgt.col].splice(d.tgt.idx, 0, st);
+    setFlow(cols);
+  }
+  renderBoard(); renderPanel();
+}
+document.addEventListener('pointermove', fMove, { passive: false });
+document.addEventListener('pointerup', function (e) { fEnd(e); });
+document.addEventListener('pointercancel', function (e) { fEnd(e, true); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && fdrag) fEnd(null, true); });
 /** แก้ไขรายการย่อย: พิมพ์ = 1 แถวต่อ 1 ยก (แผ่นพิมพ์ + เผื่อหลัง = ยอดดีที่ต้องได้, เผื่อพิมพ์ = เผื่อเสีย) · เพลท = นับเป็นกรอบ */
 function itemsEditHtml(s, d, i) {
   var items = s.items || [], pr = d.kind === 'print';
@@ -2577,29 +2762,20 @@ function addItem(i) {
 }
 function delItem(i, j) { var s = S.draft.steps[i]; s.items.splice(j, 1); syncItemTotals(s, dept(s.dept)); renderSteps(); }
 function addStep() {
-  var last = S.draft.steps[S.draft.steps.length - 1];
-  var d = S.depts.filter(workDept)[0];
-  S.draft.steps.push({ seq: last ? Number(last.seq) + 1 : 1, dept: d.code, unit: d.unit, subtype: '', detail: '' });
-  renderSteps();
+  var cols = flowCols(), st = newStepFor(cols.length + 1);
+  S.draft.steps.push(st); S.selStep = st; renderSteps();
+  var b = $('flowBoard'); if (b) b.scrollLeft = b.scrollWidth;
 }
 function delStep(i) {
   var s = S.draft.steps[i];
   var need = s.stepId && (s.goodQty || s.wasteQty);
-  (need ? ask('ขั้นตอนนี้มียอดผลิตแล้ว ต้องการลบ?', { ok: 'ลบ', danger: true }) : Promise.resolve(true)).then(function (ok) { if (ok) { S.draft.steps.splice(i, 1); renderSteps(); } });
+  (need ? ask('ขั้นตอนนี้มียอดผลิตแล้ว ต้องการลบ?', { ok: 'ลบ', danger: true }) : Promise.resolve(true)).then(function (ok) { if (ok) { S.draft.steps.splice(S.draft.steps.indexOf(s), 1); renderSteps(); } });
 }
-function dupStep(i) { var c = JSON.parse(JSON.stringify(S.draft.steps[i])); delete c.stepId; delete c.stage; c.goodQty = c.wasteQty = c.doneSigs = 0; S.draft.steps.splice(i + 1, 0, c); renderSteps(); }
-function moveStep(i, dir) {
-  var a = S.draft.steps, k = i + dir; if (k < 0 || k >= a.length) return;
-  var t = a[i]; a[i] = a[k]; a[k] = t;
-  // สลับเลขลำดับด้วย เพื่อให้ลำดับตามตำแหน่ง
-  var sq = a[i].seq; a[i].seq = a[k].seq; a[k].seq = sq;
-  renderSteps();
-}
-function sortSteps() {
-  S.draft.steps.sort(function (a, b) { return Number(a.seq) - Number(b.seq); });
-  // ทำเลขลำดับให้ต่อเนื่อง 1,2,3... (ลำดับที่เท่ากันยังคงเท่ากัน)
-  var map = {}, n = 0; S.draft.steps.forEach(function (s) { if (!(s.seq in map)) map[s.seq] = ++n; }); S.draft.steps.forEach(function (s) { s.seq = map[s.seq]; });
-  renderSteps();
+/** ทำซ้ำ: วางไว้ในคอลัมน์เดียวกัน (ทำพร้อมกัน) ใต้ตัวเดิม */
+function dupStep(i) {
+  var c = JSON.parse(JSON.stringify(S.draft.steps[i])); delete c.stepId; delete c.stage; c.goodQty = c.wasteQty = c.doneSigs = 0;
+  (c.items || []).forEach(function (it) { it.good = it.waste = 0; it.done = false; });
+  S.draft.steps.splice(i + 1, 0, c); S.selStep = c; renderSteps();
 }
 function saveJob(mode) {
   var j = S.draft.job;

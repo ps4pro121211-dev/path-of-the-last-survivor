@@ -318,6 +318,7 @@ tr.urgentRow td{background:#fff7ed}
 .fcs{color:var(--mute);font-size:12px;margin-top:3px;line-height:1.35}
 .fcd{font-size:12px;color:#334155;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 .fcb{display:flex;gap:4px;margin-top:6px;align-items:center}.fcb .btn.sm{padding:3px 8px;font-size:12px}
+.fnw{font-size:11.5px;color:#15803d;background:#f0fdf4;border-radius:6px;padding:2px 6px;margin-top:4px;display:inline-block}
 .fph{height:6px;border-radius:4px;background:var(--pri);box-shadow:0 0 0 3px #dbeafe}
 .fadd{font-size:12px;color:var(--mute);background:transparent;border:1px dashed #cbd5e1;border-radius:8px;padding:5px;cursor:pointer;font-family:inherit}.fadd:hover{color:var(--pri);border-color:var(--pri)}
 .fboard.dragging .fadd{visibility:hidden}
@@ -354,7 +355,8 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
 .chat-body{flex:1;overflow-y:auto;padding:12px;background:#f8fafc}
 .msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:88%;line-height:1.5;font-size:14px;word-wrap:break-word}
 .msg.me{background:var(--pri2);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
-.msg.ai{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.ai{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}.msg.ai a{color:var(--pri);font-weight:700}
+.chat-note{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px;font-size:13px;color:#78350f;margin-bottom:8px}.chat-note a{color:#1d4ed8;font-weight:700}
 .msg.err{background:#fef2f2;color:#991b1b}
 .chat-sugg{display:block;width:100%;text-align:left;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;border-radius:10px;padding:8px 10px;margin:5px 0;cursor:pointer;font-size:14px}
 .chat-in{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
@@ -406,7 +408,7 @@ details summary{cursor:pointer;color:var(--pri2);font-weight:600}
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.04-a';
+var APP_VERSION = '2026.12.04-b';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -760,12 +762,19 @@ function createCore(store) {
     return o;
   }
 
+  /** แผนกที่ไม่ต้องรอ: ขั้นตอนถัดไปเริ่มได้เลยโดยไม่ต้องรอแผนกนี้เสร็จ (จัดซื้อ / สั่งกระดาษ) */
+  function noWaitDepts() {
+    var m = {};
+    departments().forEach(function (d) { if (d.kind === 'purchase') m[d.code] = true; });
+    return m;
+  }
   /** คำนวณสถานะของแต่ละขั้นตอน: upcoming (รอขั้นก่อนหน้า) / ready / in_progress / done / skipped */
-  function annotate(steps) {
+  function annotate(steps, nw) {
+    nw = nw || noWaitDepts();
     steps.sort(function (a, b) { return a.seq - b.seq; });
     steps.forEach(function (s) {
       var blockers = steps.filter(function (o) {
-        return o.seq < s.seq && o.status !== 'done' && o.status !== 'skipped';
+        return o.seq < s.seq && o.status !== 'done' && o.status !== 'skipped' && !nw[o.dept];
       });
       s.waitingFor = blockers.map(function (o) { return o.dept; });
       if (s.status === 'done' || s.status === 'skipped' || s.status === 'in_progress') s.stage = s.status;
@@ -780,7 +789,8 @@ function createCore(store) {
       var s = normStep(r);
       (map[s.jobId] = map[s.jobId] || []).push(s);
     });
-    Object.keys(map).forEach(function (k) { annotate(map[k]); });
+    var nw = noWaitDepts();
+    Object.keys(map).forEach(function (k) { annotate(map[k], nw); });
     return map;
   }
 
@@ -1777,10 +1787,152 @@ function createCore(store) {
   }
 
   /** แชทถาม AI เกี่ยวกับงาน — messages = [{role:'user'|'model', text:''}] */
+  /**
+   * ผู้ช่วยในระบบ (ไม่ใช้ AI) — ใช้เมื่อยังไม่ได้ตั้งค่า Gemini: ตอบคำถามที่พบบ่อยจากข้อมูลจริงในระบบ
+   * เลขที่งาน / ชื่องาน / ลูกค้า, กำหนดส่ง, งานของแต่ละแผนก, ภาพรวมงานค้าง, ยอดเสีย, สั่งกระดาษ, ยอดวันนี้, งานรอลงแผน
+   */
+  function localChat(user, q) {
+    var ql = str(q).toLowerCase(), admin = user.role === 'admin';
+    var depts = departments(), deptMap = byKey(depts, 'code');
+    function dn(c) { return (deptMap[c] && deptMap[c].name) || c; }
+    var stageTh = { upcoming: 'รอขั้นก่อนหน้า', ready: 'พร้อมผลิต', in_progress: 'กำลังผลิต', done: 'เสร็จ', skipped: 'ข้าม' };
+    var steps = stepsByJob();
+    var jobs = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) { return j.status !== 'cancelled'; });
+    if (!admin) jobs = jobs.filter(function (j) { return j.status !== 'planning' && (steps[j.jobId] || []).some(function (s) { return s.dept === user.dept; }); });
+    var live = jobs.filter(function (j) { return j.status !== 'completed' && j.status !== 'planning'; });
+    var t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    function dleft(j) { if (!j.dueDate) return null; var t = new Date(String(j.dueDate).slice(0, 10) + 'T00:00:00'); return isNaN(t) ? null : Math.round((t - t0) / 864e5); }
+    function fd(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(str(iso)); return m ? Number(m[3]) + '/' + Number(m[2]) + '/' + (Number(m[1]) + 543) : '-'; }
+    function dueTxt(j) { var d = dleft(j); return !j.dueDate ? 'ไม่ระบุกำหนดส่ง' : 'ส่ง ' + fd(j.dueDate) + (d === null ? '' : d < 0 ? ' (เลยกำหนด ' + (-d) + ' วัน)' : d === 0 ? ' (วันนี้)' : ' (อีก ' + d + ' วัน)'); }
+    function link(j) { return '[' + (j.jobNo || j.jobName || 'งาน') + '](#/job/' + j.jobId + ')'; }
+    function where(j) {
+      if (j.status === 'completed') return 'เสร็จทั้งงานแล้ว';
+      if (j.status === 'planning') return 'รอลงแผนผลิต';
+      var st = steps[j.jobId] || [], w = st.filter(function (s) { return s.stage === 'in_progress'; }), r = st.filter(function (s) { return s.stage === 'ready'; });
+      var out = [];
+      if (w.length) out.push('กำลังผลิตที่ ' + w.map(function (s) { return dn(s.dept); }).join(', '));
+      if (r.length) out.push('พร้อมผลิตที่ ' + r.map(function (s) { return dn(s.dept); }).join(', '));
+      return out.join(' · ') || (j.status === 'hold' ? 'พักงาน' : 'รอขั้นก่อนหน้า');
+    }
+    function line(j) { return '• ' + link(j) + ' ' + j.jobName + (j.customer ? ' — ' + j.customer : '') + ' · ' + dueTxt(j) + ' · ' + where(j) + (num(j.priority) > 0 ? ' 🔥' : ''); }
+    function list(arr, max) { max = max || 15; return arr.slice(0, max).map(line).join('\n') + (arr.length > max ? '\n…และอีก ' + (arr.length - max) + ' งาน' : ''); }
+    function byDue(a, b) { return String(a.dueDate || '9999').localeCompare(String(b.dueDate || '9999')); }
+    function detail(j) {
+      var out = ['**' + (j.jobNo || '-') + '** ' + j.jobName + ' ' + link(j).replace(/^\[[^\]]*\]/, '[เปิดงาน]'),
+        'ลูกค้า: ' + (j.customer || '-') + ' · จำนวน ' + fmtNum(j.qty) + ' ' + j.unit + ' · ' + dueTxt(j),
+        'สถานะ: ' + where(j)];
+      (steps[j.jobId] || []).forEach(function (s) {
+        if (!admin && s.dept !== user.dept) { out.push(s.seq + '. ' + dn(s.dept) + ': ' + stageTh[s.stage]); return; }
+        out.push(s.seq + '. ' + dn(s.dept) + (s.subtype ? ' (' + s.subtype + ')' : '') + ': **' + stageTh[s.stage] + '**' +
+          (s.goodQty || s.targetQty ? ' · ดี ' + fmtNum(s.goodQty) + (s.targetQty ? '/' + fmtNum(s.targetQty) : '') + ' ' + (s.unit || '') : '') + (s.wasteQty ? ' · เสีย ' + fmtNum(s.wasteQty) : '') +
+          (s.stage === 'upcoming' && s.waitingFor.length ? ' · รอ ' + s.waitingFor.map(dn).join(', ') : ''));
+      });
+      return out.join('\n');
+    }
+    function fmtNum(n) { n = num(n); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    var has = function (re) { return re.test(ql); };
+
+    // 1) เลขที่งาน / ชื่องาน / ลูกค้า
+    var hit = jobs.filter(function (j) { return j.jobNo && j.jobNo.length >= 3 && ql.indexOf(j.jobNo.toLowerCase()) >= 0; });
+    if (!hit.length) hit = jobs.filter(function (j) { return (j.jobName.length >= 4 && ql.indexOf(j.jobName.toLowerCase()) >= 0) || (j.customer.length >= 4 && ql.indexOf(j.customer.toLowerCase()) >= 0); });
+    if (hit.length) return hit.slice(0, 3).map(detail).join('\n\n') + (hit.length > 3 ? '\n\n…พบอีก ' + (hit.length - 3) + ' งาน ระบุเลขที่งานให้ชัดขึ้นได้' : '');
+
+    // 2) งานรอลงแผน
+    if (admin && has(/รอลงแผน|ยังไม่ลงแผน|ลงแผน|inbox/)) {
+      var pl = jobs.filter(function (j) { return j.status === 'planning'; }).sort(byDue);
+      return pl.length ? '📥 งานที่ยังไม่ลงแผนผลิต **' + pl.length + ' งาน** (แผนกยังไม่เห็น)\n' + list(pl) : '✅ ไม่มีงานรอลงแผน';
+    }
+    // 3) กำหนดส่ง / ล่าช้า / ด่วน
+    if (has(/กำหนดส่ง|ใกล้|เลยกำหนด|ล่าช้า|ช้า|ด่วน|ส่งลูกค้า|late|due/)) {
+      var late = live.filter(function (j) { var d = dleft(j); return d !== null && d < 0; }).sort(byDue);
+      var soon = live.filter(function (j) { var d = dleft(j); return d !== null && d >= 0 && d <= 3; }).sort(byDue);
+      var urg = live.filter(function (j) { return num(j.priority) > 0 && late.indexOf(j) < 0 && soon.indexOf(j) < 0; }).sort(byDue);
+      var out = [];
+      out.push(late.length ? '⚠️ **เลยกำหนดส่งแล้ว ' + late.length + ' งาน**\n' + list(late) : '✅ ไม่มีงานที่เลยกำหนดส่ง');
+      out.push(soon.length ? '⏰ **ต้องส่งภายใน 3 วัน ' + soon.length + ' งาน**\n' + list(soon) : '✅ ไม่มีงานที่ต้องส่งภายใน 3 วัน');
+      if (urg.length) out.push('🔥 **งานด่วนอื่นๆ ' + urg.length + ' งาน**\n' + list(urg, 8));
+      return out.join('\n\n');
+    }
+    // 4) ยอดเสียเกินเผื่อเสีย
+    if (has(/เสีย|waste/)) {
+      var over = [];
+      live.concat(jobs.filter(function (j) { return j.status === 'completed'; })).forEach(function (j) {
+        (steps[j.jobId] || []).forEach(function (s) {
+          if (!admin && s.dept !== user.dept) return;
+          if (num(s.wasteAllow) > 0 && num(s.wasteQty) > num(s.wasteAllow)) over.push('• ' + link(j) + ' ' + j.jobName + ' · ' + dn(s.dept) + ': เสีย **' + fmtNum(s.wasteQty) + '** เกินเผื่อเสีย ' + fmtNum(s.wasteAllow) + ' (เกิน ' + fmtNum(s.wasteQty - s.wasteAllow) + ' ' + (s.unit || '') + ')');
+          else (s.items || []).forEach(function (it) { if (num(it.allow) > 0 && num(it.waste) > num(it.allow)) over.push('• ' + link(j) + ' · ' + dn(s.dept) + ' · ' + it.name + ': เสีย **' + fmtNum(it.waste) + '** เกินเผื่อ ' + fmtNum(it.allow)); });
+        });
+      });
+      return over.length ? '❌ **ยอดเสียเกินเผื่อเสีย ' + over.length + ' รายการ**\n' + over.slice(0, 20).join('\n') : '✅ ไม่มีขั้นตอนที่ยอดเสียเกินเผื่อเสีย';
+    }
+    // 5) สั่งกระดาษ
+    if (has(/กระดาษ|จัดซื้อ|สั่งซื้อ|รีม/)) {
+      var pur = [];
+      live.concat(jobs.filter(function (j) { return j.status === 'planning'; })).forEach(function (j) {
+        (steps[j.jobId] || []).forEach(function (s) {
+          if (deptMap[s.dept] && deptMap[s.dept].kind === 'purchase' && s.stage !== 'done' && s.stage !== 'skipped')
+            pur.push('• ' + link(j) + ' ' + j.jobName + ' · ' + [s.paperType, s.paperBrand, s.paperSize].filter(Boolean).join(' / ') + (s.reams ? ' · **' + fmtNum(s.reams) + ' รีม**' : '') + ' · ' + (j.status === 'planning' ? 'รอลงแผน' : stageTh[s.stage]) + ' · ' + dueTxt(j));
+        });
+      });
+      return pur.length ? '🧾 **งานที่ยังต้องสั่งกระดาษ ' + pur.length + ' รายการ**\n' + pur.slice(0, 20).join('\n') + '\n\nขั้นตอนหลังจัดซื้อ/สั่งกระดาษเริ่มทำได้เลย ไม่ต้องรอจัดซื้อเสร็จ' : '✅ ไม่มีงานที่ค้างสั่งกระดาษ';
+    }
+    // 6) แผนกที่ระบุชื่อ
+    var named = [];
+    depts.forEach(function (d) {
+      if (d.kind === 'plan') return;
+      var names = [d.name].concat(d.name.split('/')).map(function (x) { return x.trim().toLowerCase(); }).filter(function (x) { return x.length >= 2; });
+      var best = 0; names.forEach(function (n) { if (ql.indexOf(n) >= 0) best = Math.max(best, n.length); });
+      if (new RegExp('(^|[^a-z])' + d.code.toLowerCase() + '([^a-z]|$)').test(ql)) best = Math.max(best, 2);
+      if (best) named.push([d, best]);
+    });
+    if (!admin && !named.length && has(/แผนกฉัน|แผนกผม|แผนกเรา|ของฉัน|ของผม/)) named.push([deptMap[user.dept], 9]);
+    if (named.length && has(/วันนี้/) === false) {
+      named.sort(function (a, b) { return b[1] - a[1]; });
+      var d0 = named[0][0];
+      if (!admin && d0.code !== user.dept) return 'คุณดูได้เฉพาะงานของแผนก ' + dn(user.dept);
+      var g = { in_progress: [], ready: [], upcoming: [] };
+      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { if (s.dept === d0.code && g[s.stage]) g[s.stage].push(j); }); });
+      Object.keys(g).forEach(function (k) { g[k].sort(byDue); });
+      return '🏭 **แผนก' + d0.name + '**\n' +
+        '🔵 กำลังผลิต ' + g.in_progress.length + ' งาน' + (g.in_progress.length ? '\n' + list(g.in_progress, 10) : '') + '\n\n' +
+        '🟡 พร้อมผลิต ' + g.ready.length + ' งาน' + (g.ready.length ? '\n' + list(g.ready, 10) : '') + '\n\n' +
+        '⏳ งานที่จะเข้ามา ' + g.upcoming.length + ' งาน' + (g.upcoming.length ? '\n' + list(g.upcoming, 6) : '');
+    }
+    // 7) ยอดผลิตวันนี้
+    if (has(/วันนี้|ยอดผลิต|ผลิตได้|ยอดดี/)) {
+      var by = {}, tt = t0.getTime();
+      store.read('Logs').forEach(function (l) {
+        if (l.action !== 'output' || new Date(l.at).getTime() < tt) return;
+        if (!admin && l.dept !== user.dept) return;
+        var o = by[l.dept] = by[l.dept] || { good: 0, waste: 0, n: 0 }; o.good += num(l.good); o.waste += num(l.waste); o.n++;
+      });
+      var ks = Object.keys(by);
+      if (!ks.length) return 'วันนี้ยังไม่มีการบันทึกยอดผลิต';
+      return '📊 **ยอดผลิตวันนี้**\n' + ks.sort(function (a, b) { return (deptMap[a] ? deptMap[a].order : 99) - (deptMap[b] ? deptMap[b].order : 99); }).map(function (k) {
+        var o = by[k]; return '• ' + dn(k) + ': ดี **' + fmtNum(o.good) + '** ' + ((deptMap[k] && deptMap[k].unit) || '') + ' · เสีย ' + fmtNum(o.waste) + ' · บันทึก ' + o.n + ' ครั้ง';
+      }).join('\n');
+    }
+    // 8) ภาพรวมงานค้างแต่ละแผนก
+    if (has(/แผนก|ค้าง|คิว|ภาพรวม|สรุป|ทั้งหมด|สถานะ|กี่งาน|เท่าไร|เท่าไหร่/)) {
+      var cnt = {};
+      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { var c = cnt[s.dept] = cnt[s.dept] || { in_progress: 0, ready: 0, upcoming: 0 }; if (s.stage in c) c[s.stage]++; }); });
+      var rows = depts.filter(function (d) { return d.active && d.kind !== 'plan' && cnt[d.code] && (admin || d.code === user.dept); }).map(function (d) {
+        var c = cnt[d.code]; return '• **' + d.name + '**: กำลังผลิต ' + c.in_progress + ' · พร้อมผลิต ' + c.ready + ' · จะเข้ามา ' + c.upcoming;
+      });
+      var pln = admin ? jobs.filter(function (j) { return j.status === 'planning'; }).length : 0;
+      return '📋 **งานในสายการผลิตตอนนี้ ' + live.length + ' งาน**' + (pln ? ' (+ รอลงแผน ' + pln + ' งาน)' : '') + '\n' + (rows.join('\n') || 'ไม่มีงานค้าง');
+    }
+    return 'ยังไม่เข้าใจคำถามนี้ — ตอนนี้ตอบด้วย **ผู้ช่วยในระบบ** (ยังไม่ได้ตั้งค่า AI) ถามได้เช่น\n' +
+      '• พิมพ์เลขที่งาน ชื่องาน หรือชื่อลูกค้า เช่น "งาน ' + ((live[0] && live[0].jobNo) || 'A6902004') + ' อยู่ไหน"\n' +
+      '• งานไหนใกล้ถึงกำหนดส่ง / เลยกำหนด\n• แผนกพิมพ์มีงานอะไรบ้าง\n• แต่ละแผนกมีงานค้างเท่าไร\n• งานไหนยอดเสียเกิน\n• งานที่ต้องสั่งกระดาษ\n• ยอดผลิตวันนี้' + (admin ? '\n• งานที่ยังไม่ลงแผน' : '') +
+      (admin ? '\n\nตั้งค่า Gemini API key (ฟรี) ที่เมนู "ตั้งค่า PDF / AI" เพื่อให้ AI ตอบได้ทุกคำถาม' : '');
+  }
+
   api.aiChat = function (token, messages) {
     var user = auth(token);
     messages = (messages || []).filter(function (m) { return m && str(m.text); }).slice(-12);
     if (!messages.length || messages[messages.length - 1].role !== 'user') fail('กรุณาพิมพ์คำถาม');
+    if (!aiConfig().key) return { text: localChat(user, messages[messages.length - 1].text), local: true };
     var deptMap = byKey(departments(), 'code');
     var today = new Date();
     var system = [
@@ -1789,7 +1941,7 @@ function createCore(store) {
       'ผู้ถาม: ' + user.displayName + ' แผนก ' + ((deptMap[user.dept] && deptMap[user.dept].name) || user.dept) + (user.role === 'admin' ? ' (PPC/ผู้ดูแล เห็นทุกงาน)' : ' (เห็นเฉพาะงานที่เกี่ยวกับแผนกตัวเอง)'),
       'ตอบโดยอ้างอิงจากข้อมูลงานด้านล่างเท่านั้น ระบุเลขที่งานเสมอ ถ้าข้อมูลไม่มีให้บอกตรงๆ ว่าไม่พบ ห้ามแต่งข้อมูล',
       'คุณแก้ไขข้อมูลในระบบไม่ได้ ถ้าผู้ใช้ขอให้บันทึกหรือแก้ ให้แนะนำวิธีทำในหน้าเว็บ (เช่น ปุ่ม "บันทึกยอดผลิต", "ปิดงาน ส่งต่อ")',
-      'ความหมายสถานะ: "รอขั้นก่อนหน้า" = งานที่จะเข้ามา, "พร้อมผลิต" = ขั้นก่อนหน้าเสร็จแล้ว ดึงเข้าผลิตได้',
+      'ความหมายสถานะ: "รอขั้นก่อนหน้า" = งานที่จะเข้ามา, "พร้อมผลิต" = ขั้นก่อนหน้าเสร็จแล้ว ดึงเข้าผลิตได้ (ขั้นตอนหลังจัดซื้อ/สั่งกระดาษเริ่มได้เลย ไม่ต้องรอจัดซื้อเสร็จ)',
       '',
       '===== เครื่องจักรและกำลังคนแต่ละแผนก =====',
       factoryContext(),
@@ -1992,7 +2144,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.04-a';
+var UI_VERSION = '2026.12.04-b';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 var pending = 0;
@@ -2028,6 +2180,7 @@ var STAGE = { upcoming: 'งานที่จะเข้ามา', ready: '�
 var JOBST = { planning: 'รอลงแผน', active: 'กำลังดำเนินการ', completed: 'เสร็จสมบูรณ์', hold: 'พักงาน', cancelled: 'ยกเลิก' };
 var KINDS = { plan: 'วางแผน (PPC)', purchase: 'จัดซื้อ (กระดาษ)', print: 'พิมพ์ (มียกพิมพ์)', fold: 'พับ (มียกพับ)', general: 'ทั่วไป', support: 'สนับสนุน (ไม่รับงาน)' };
 /** แผนกที่รับขั้นตอนงานได้ (ไม่ใช่ PPC และไม่ใช่แผนกสนับสนุน เช่น ผสมสี/สโตร์) */
+function noWait(code) { return dept(code).kind === 'purchase'; }
 function workDept(d) { return d.active && d.kind !== 'plan' && d.kind !== 'support'; }
 
 function $(id) { return document.getElementById(id); }
@@ -2142,7 +2295,8 @@ function navGroups() {
     g.push(['🗂️', 'วางแผนงาน (PPC)', '#ede9fe', [
       ['#/inbox', '📥 รับงาน / รอลงแผน' + (S.planningJobs ? '<span class="badge">' + S.planningJobs + '</span>' : '')],
       ['#/jobs', '📋 รายการงานทั้งหมด'],
-      ['#/monitor', '🖥️ มอนิเตอร์การผลิต']]]);
+      ['#/monitor', '🖥️ มอนิเตอร์การผลิต'],
+      ['js:openChat()', '🤖 ถาม AI เรื่องงาน']]]);
     var divs = [], by = {};
     S.depts.filter(workDept).forEach(function (d) {
       var v = d.division || 'อื่นๆ'; if (!by[v]) { by[v] = []; divs.push(v); } by[v].push(d);
@@ -2591,6 +2745,7 @@ function renderBoard() {
           '<div class="fch"><span class="grip" title="จับแล้วลากเพื่อย้าย" aria-label="ลากเพื่อย้าย">⠿</span><b class="grow">' + esc(d.name) + '</b>' + pl + '</div>' +
           '<div class="fcs">' + (stepSummary(st, d) || '&nbsp;') + '</div>' +
           (st.detail ? '<div class="fcd">' + esc(st.detail) + '</div>' : '') +
+          (noWait(st.dept) ? '<div class="fnw">⏩ ขั้นถัดไปเริ่มได้เลย ไม่ต้องรอ</div>' : '') +
           '<div class="fcb"><button class="btn sm" title="ย้ายไปลำดับก่อนหน้า" onclick="event.stopPropagation();shiftStep(' + i + ',-1)">◀</button><button class="btn sm" title="ย้ายไปลำดับถัดไป" onclick="event.stopPropagation();shiftStep(' + i + ',1)">▶</button>' +
           '<span class="grow"></span><button class="btn sm" title="ทำซ้ำ" onclick="event.stopPropagation();dupStep(' + i + ')">⧉</button><button class="btn sm bad" title="ลบ" onclick="event.stopPropagation();delStep(' + i + ')">✕</button></div></div>';
       }).join('') + '</div><button class="fadd" onclick="addStepAt(' + ci + ')">＋ แผนกที่ทำพร้อมกัน</button></div>' +
@@ -2781,7 +2936,7 @@ function saveJob(mode) {
   var j = S.draft.job;
   if (!j.jobNo && !j.jobName) return toast('กรุณากรอกเลขที่งานหรือชื่องาน', true);
   if (mode === 'release' && !S.draft.steps.length) return toast('ต้องมีขั้นตอนการผลิตอย่างน้อย 1 ขั้นตอนก่อนลงแผน', true);
-  var asking = mode === 'release' ? ask('ลงแผนผลิตงานนี้? แผนกแรก (' + S.draft.steps.filter(function (s) { return Number(s.seq) === Math.min.apply(null, S.draft.steps.map(function (x) { return Number(x.seq); })); }).map(function (s) { return deptName(s.dept); }).join(', ') + ') จะเห็นงานใน "พร้อมผลิต" ทันที', { ok: '🚀 ลงแผน' })
+  var asking = mode === 'release' ? ask('ลงแผนผลิตงานนี้? แผนก ' + S.draft.steps.filter(function (s) { return !S.draft.steps.some(function (o) { return Number(o.seq) < Number(s.seq) && !noWait(o.dept); }); }).map(function (s) { return deptName(s.dept); }).join(', ') + ' จะเห็นงานใน "พร้อมผลิต" ทันที', { ok: '🚀 ลงแผน' })
     : !mode && !S.draft.steps.length ? ask('ยังไม่มีขั้นตอนการผลิต บันทึกต่อหรือไม่?', { ok: 'บันทึก' }) : Promise.resolve(true);
   asking.then(function (ok) {
     if (!ok) return;
@@ -4257,17 +4412,21 @@ function testAi() {
 
 /* ===================== แชทถาม AI ===================== */
 var chat = { open: false, msgs: [], busy: false };
+function openChat() { chat.open = true; document.body.classList.remove('navOpen'); renderChat(); }
+function chatLink() { if (innerWidth < 700) { chat.open = false; setTimeout(renderChat, 0); } }
 function renderChat() {
   var host = $('chatHost');
-  if (!S.user || !S.ai || !S.ai.enabled) { host.innerHTML = ''; return; }
-  if (!chat.open) { host.innerHTML = '<button class="chat-fab" onclick="chat.open=true;renderChat()" title="ถาม AI เรื่องงาน">💬<span>ถาม AI</span></button>'; return; }
+  var aiOn = !!(S.ai && S.ai.enabled);
+  if (!S.user || !(aiOn || isAdmin())) { host.innerHTML = ''; return; }
+  if (!chat.open) { host.innerHTML = '<button class="chat-fab" onclick="openChat()" title="ถาม AI เรื่องงาน">💬<span>ถาม AI</span></button>'; return; }
   var sugg = isAdmin()
-    ? ['งานไหนใกล้ถึงกำหนดส่ง หรือเลยกำหนดแล้ว?', 'ตอนนี้แต่ละแผนกมีงานค้างเท่าไร?', 'งานไหนมียอดเสียเกินเผื่อเสีย?', 'สรุปงานที่ต้องสั่งกระดาษ']
+    ? ['งานไหนใกล้ถึงกำหนดส่ง หรือเลยกำหนดแล้ว?', 'ตอนนี้แต่ละแผนกมีงานค้างเท่าไร?', 'แผนกพิมพ์มีงานอะไรบ้าง?', 'งานไหนมียอดเสียเกินเผื่อเสีย?', 'สรุปงานที่ต้องสั่งกระดาษ', 'งานที่ยังไม่ลงแผน']
     : ['แผนกฉันมีงานพร้อมผลิตอะไรบ้าง?', 'งานไหนด่วนที่สุด?', 'มีงานอะไรกำลังจะเข้ามาแผนกฉัน?'];
-  host.innerHTML = '<div class="chat-panel"><div class="chat-head"><b>🤖 ถาม AI เรื่องงาน</b><span class="muted" style="color:#dbeafe">' + esc(S.ai.model || '') + '</span><span class="grow"></span>' +
+  host.innerHTML = '<div class="chat-panel"><div class="chat-head"><b>🤖 ถาม AI เรื่องงาน</b><span class="muted" style="color:#dbeafe">' + (aiOn ? esc(S.ai.model || '') : 'ผู้ช่วยในระบบ') + '</span><span class="grow"></span>' +
     '<button onclick="chat.msgs=[];renderChat()" title="เริ่มใหม่">🗑️</button><button onclick="chat.open=false;renderChat()" title="ปิด">✕</button></div>' +
     '<div class="chat-body" id="chatBody">' +
     (chat.msgs.length ? '' : '<div class="muted" style="margin-bottom:8px">ถามได้เช่น สถานะงาน, ยอดผลิต, งานที่ใกล้กำหนดส่ง' + (isAdmin() ? '' : ' (เห็นเฉพาะงานที่เกี่ยวกับแผนกคุณ)') + '</div>' +
+      (aiOn ? '' : '<div class="chat-note">ℹ️ ยังไม่ได้ตั้งค่า AI (Gemini) — ตอนนี้ตอบด้วย <b>ผู้ช่วยในระบบ</b> จากข้อมูลจริง: เลขที่งาน/ชื่องาน/ลูกค้า, กำหนดส่ง, งานของแต่ละแผนก, ยอดเสีย, สั่งกระดาษ, ยอดวันนี้, งานรอลงแผน' + (isAdmin() ? ' · <a href="#/settings" onclick="chat.open=false;renderChat()">ตั้งค่า AI</a> เพื่อถามได้ทุกเรื่อง' : '') + '</div>') +
       sugg.map(function (q) { return '<button class="chat-sugg" onclick="sendChat(this.textContent)">' + esc(q) + '</button>'; }).join('')) +
     chat.msgs.map(function (m) { return '<div class="msg ' + (m.role === 'user' ? 'me' : 'ai') + (m.err ? ' err' : '') + '">' + (m.role === 'user' ? esc(m.text) : mdLite(m.text)) + '</div>'; }).join('') +
     (chat.busy ? '<div class="msg ai muted">กำลังคิด...</div>' : '') + '</div>' +
@@ -4285,7 +4444,7 @@ function sendChat(text) {
 }
 /** แสดง markdown แบบง่าย (ตัวหนา, หัวข้อ, รายการ) อย่างปลอดภัย */
 function mdLite(t) {
-  return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>')
+  return esc(t).replace(/\[([^\]\n]+)\]\((#\/[A-Za-z0-9_\/-]+)\)/g, '<a href="$2" onclick="chatLink()">$1</a>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>')
     .replace(/^\s*[\*\-]\s+/gm, '• ').replace(/\n/g, '<br>');
 }
 

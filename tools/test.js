@@ -174,9 +174,19 @@ t('แปลงวันที่', () => {
   const answer = t => ({ status: 200, body: { candidates: [{ content: { parts: [{ text: t }] } }] } });
   const user = api('login', 'prn', '1234').token;
 
-  t('AI: ยังไม่ตั้ง key -> แจ้งเตือน, ผู้ใช้ทั่วไปตั้ง key ไม่ได้', () => {
+  t('AI: ยังไม่ตั้ง key -> ผู้ช่วยในระบบตอบแทน, ผู้ใช้ทั่วไปตั้ง key ไม่ได้', () => {
     assert.strictEqual(api('bootstrap', tok).ai.enabled, false);
-    assert.throws(() => api('aiChat', tok, [{ role: 'user', text: 'สวัสดี' }]), /ยังไม่ได้ตั้งค่า Gemini/);
+    const ask = (tk, q) => api('aiChat', tk, [{ role: 'user', text: q }]);
+    const hello = ask(tok, 'สวัสดี');
+    assert.ok(hello.local && /ผู้ช่วยในระบบ/.test(hello.text));
+    assert.ok(/กำหนดส่ง/.test(ask(tok, 'งานไหนใกล้ถึงกำหนดส่ง?').text));
+    const any = api('listJobs', tok, {}).find(j => j.jobNo && j.status !== 'cancelled');
+    const byNo = ask(tok, 'งาน ' + any.jobNo.toLowerCase() + ' อยู่ไหน');
+    assert.ok(byNo.text.includes(any.jobNo) && byNo.text.includes('(#/job/' + any.jobId + ')'), byNo.text);
+    assert.ok(/แผนกพิมพ์/.test(ask(tok, 'แผนกพิมพ์มีงานอะไรบ้าง').text));
+    assert.ok(/กำลังผลิต/.test(ask(tok, 'แต่ละแผนกมีงานค้างเท่าไร').text));
+    // พนักงานแผนก: ถามแผนกอื่นไม่ได้
+    assert.ok(/เฉพาะงานของแผนก/.test(ask(user, 'แผนกพับมีงานอะไร').text));
     assert.throws(() => api('saveAiConfig', user, { apiKey: 'x' }), /ผู้ดูแล/);
     const st = api('saveAiConfig', tok, { apiKey: 'AIzaTESTKEY1234', model: '' });
     assert.deepStrictEqual([st.enabled, st.keyHint, st.model], [true, '••••1234', 'gemini-2.5-flash']);
@@ -316,6 +326,16 @@ t('มอนิเตอร์ PPC: แผนกไหนกำลังทำ�
   assert.ok(w.last && w.last.at);
   assert.ok(prn.today.good >= 1650);
   assert.ok(!m.some(r => r.dept === 'PPC'));
+});
+
+t('ขั้นตอนหลังจัดซื้อ/สั่งกระดาษ เริ่มได้เลยไม่ต้องรอ', () => {
+  const j = api('saveJob', tok, { jobNo: 'J-PUR', jobName: 'ทดสอบไม่ต้องรอ' }, [{ seq: 1, dept: 'PUR', reams: 5 }, { seq: 2, dept: 'GRA' }, { seq: 3, dept: 'PRN', targetQty: 100 }]);
+  const st = api('getJob', tok, j.jobId).steps, by = Object.fromEntries(st.map(s => [s.dept, s]));
+  assert.strictEqual(by.PUR.stage, 'ready');
+  assert.strictEqual(by.GRA.stage, 'ready', 'กราฟฟิกเริ่มได้เลย');
+  assert.strictEqual(by.PRN.stage, 'upcoming');
+  assert.deepStrictEqual(Array.from(by.PRN.waitingFor), ['GRA'], 'พิมพ์รอเฉพาะกราฟฟิก ไม่รอจัดซื้อ');
+  api('deleteJob', tok, j.jobId);
 });
 
 t('มอนิเตอร์แผนก: พนักงานเห็นเฉพาะแผนกตัวเอง + ยอดรายชั่วโมง/รายเครื่อง/รายคน/ความเคลื่อนไหว', () => {

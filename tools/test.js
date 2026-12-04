@@ -49,7 +49,7 @@ t('สร้างงาน + ลำดับขนาน (ออดิมา/�
     { seq: 1, dept: 'GRA' }, { seq: 2, dept: 'ODM' }, { seq: 2, dept: 'PLT' }, { seq: 3, dept: 'PRN', targetSigs: 2, targetQty: 2000 }, { seq: 4, dept: 'FLD' }
   ]);
   const st = Object.fromEntries(job.steps.map(s => [s.dept, s.stage]));
-  assert.deepStrictEqual(st, { GRA: 'ready', ODM: 'upcoming', PLT: 'upcoming', PRN: 'upcoming', FLD: 'upcoming' });
+  assert.deepStrictEqual(st, { GRA: 'ready', ODM: 'upcoming', PLT: 'upcoming', PRN: 'upcoming', FLD: 'upcoming', DLV: 'upcoming' }); // งานใหม่จบที่จัดส่งเสมอ
   assert.throws(() => api('saveJob', tok, { jobNo: 'J-001' }, []), /มีอยู่แล้ว/);
 });
 t('ไหลงานผ่านแผนก + บันทึกยอดดี/เสีย/ยก', () => {
@@ -73,7 +73,23 @@ t('ไหลงานผ่านแผนก + บันทึกยอดด�
   assert.strictEqual(j.steps.find(s => s.dept === 'FLD').stage, 'ready');
   assert.ok(j.logs.length >= 5);
   api('completeStep', tok, id('FLD'));
+  j = api('getJob', tok, job.jobId);
+  assert.strictEqual(j.status, 'active'); // ยังไม่จัดส่ง
+  assert.strictEqual(j.steps.find(s => s.dept === 'DLV').stage, 'ready');
+  assert.ok(api('deptQueue', tok, 'DLV').some(q => q.jobId === job.jobId || (q.job && q.job.jobId === job.jobId)), 'งานต้องเข้าคิวแผนกจัดส่ง');
+  api('completeStep', tok, id('DLV'));
   assert.strictEqual(api('getJob', tok, job.jobId).status, 'completed');
+});
+t('งานเก่าที่ไม่มีขั้นจัดส่ง -> PPC กดเพิ่มขั้นจัดส่งต่อท้าย / แก้งานแล้วลบจัดส่งออกได้', () => {
+  const old = api('saveJob', tok, { jobNo: 'J-OLD', jobName: 'งานเก่า' }, [{ seq: 1, dept: 'PRN' }, { seq: 2, dept: 'PCK' }], { noDelivery: true });
+  assert.ok(!old.steps.some(s => s.dept === 'DLV'));
+  assert.ok(api('addDeliverySteps', tok) >= 1);
+  let j = api('getJob', tok, old.jobId);
+  assert.deepStrictEqual(Array.from(j.steps, s => s.seq + s.dept), ['1PRN', '2PCK', '3DLV']);
+  assert.strictEqual(api('addDeliverySteps', tok), 0); // ไม่เพิ่มซ้ำ
+  j = api('saveJob', tok, j, j.steps.filter(s => s.dept !== 'DLV'));
+  assert.ok(!j.steps.some(s => s.dept === 'DLV'), 'แก้งานเดิมแล้วลบจัดส่งออกได้');
+  api('deleteJob', tok, old.jobId);
 });
 t('แก้ไขงานแล้วยอดเดิมไม่หาย', () => {
   const j = api('getJob', tok, job.jobId);
@@ -121,6 +137,7 @@ t('อ่านใบสั่งจากข้อความ', () => {
   assert.strictEqual(r.job.unit, 'เล่ม');
   const codes = r.steps.map(s => s.seq + s.dept).join(',');
   assert.ok(/PUR/.test(codes) && /GRA/.test(codes) && /ODM/.test(codes) && /PLT/.test(codes) && /PRN/.test(codes) && /FLD/.test(codes) && /BND/.test(codes) && /LAM/.test(codes) && /PCK/.test(codes), codes);
+  assert.strictEqual(r.steps[r.steps.length - 1].dept, 'DLV'); // ทุกงานจบที่จัดส่ง
   const odm = r.steps.find(s => s.dept === 'ODM'), plt = r.steps.find(s => s.dept === 'PLT');
   assert.strictEqual(odm.seq, plt.seq);
   const prn = r.steps.find(s => s.dept === 'PRN');
@@ -295,7 +312,12 @@ t('อ่านใบสั่งผลิตแบบตาราง (ERP) ต�
   put(400, 10, [33, '1'], [80, 'ปก'], [160, '4/0'], [250, '500'], [320, '150'], [390, '100']);
   put(380, 10, [33, '2'], [80, 'เนื\u0000อใน'], [160, '4/4'], [250, '1,000'], [320, '80'], [390, '50']);
   put(340, 8.6, [31, 'ผู้รับทราบ'], [239, 'วันที\u0000']);
-  put(300, 10, [29, 'ใบสั\u0000งผลิต']);
+  put(320, 11, [34, '4'], [50, 'จัดส่ง'], [100, '· Delivery']);
+  put(305, 10, [29, 'จัดส่ง']);
+  put(290, 9, [33, 'วันที\u0000จัดส่ง'], [110, 'จำนวน'], [170, 'วิธีส่ง'], [240, 'สถานที\u0000จัดส่ง']);
+  put(275, 10, [33, '10 ธ.ค. 69'], [110, '220'], [170, 'รถบริษัท'], [240, 'โกดังลูกค้า']);
+  put(250, 8.6, [31, 'ผู้รับทราบ'], [239, 'วันที\u0000']);
+  put(230, 10, [29, 'ใบสั\u0000งผลิต']);
   const pages = [ctx.buildLines(T)];
   assert.ok(ctx.isErpOrder(pages));
   const depts = ctx.DEFAULT_DEPARTMENTS.map(d => Object.assign({ active: true }, d));
@@ -324,6 +346,11 @@ t('อ่านใบสั่งผลิตแบบตาราง (ERP) ต�
   assert.strictEqual(prn.targetSigs, 2); assert.strictEqual(prn.targetQty, 1650); assert.strictEqual(prn.wasteAllow, 230);
   assert.deepStrictEqual(Array.from(prn.items, x => [x.name, x.sheets, x.after, x.allow, x.target]), [['ยก 1 · ปก', 500, 100, 150, 600], ['ยก 2 · เนื้อใน', 1000, 50, 80, 1050]]);
   assert.ok(plt.seq < prn.seq);
+  // ทุกงานจบที่จัดส่ง + รายการจัดส่งจากใบสั่ง
+  const dlv = r.steps[r.steps.length - 1];
+  assert.strictEqual(dlv.dept, 'DLV');
+  assert.deepStrictEqual(Array.from(dlv.items, x => [x.name, x.target, x.info]), [['ส่ง 10/12/2569 · รถบริษัท', 220, 'โกดังลูกค้า']]);
+  assert.ok(!r.steps.some(s => s.dept === 'PCK' && /จัดส่ง/.test(s.detail)));
   assert.ok(r.steps.some(s => s.dept === 'GRA') && r.steps.some(s => s.dept === 'QC'));
   // ใบสั่งทั่วไป (ไม่ใช่ตาราง ERP) ต้องไม่ถูกตรวจจับผิด
   assert.ok(!ctx.isErpOrder([ctx.buildLines([{ s: 'ใบสั่งงาน เลขที่ J-1', x: 10, y: 700, w: 100, h: 12 }])]));

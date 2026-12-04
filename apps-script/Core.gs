@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.04-d';
+var APP_VERSION = '2026.12.04-e';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -423,6 +423,20 @@ function createCore(store) {
     });
   }
 
+  /** เติมขั้น "จัดส่ง" (DLV) เป็นลำดับสุดท้าย ถ้างานยังไม่มี */
+  function withDeliveryStep(steps, deptByCode) {
+    var dl = deptByCode.DLV;
+    if (!dl || !dl.active || !steps.length || steps.some(function (s) { return str(s.dept) === 'DLV'; })) return steps;
+    var max = steps.reduce(function (a, s, i) { return Math.max(a, num(s.seq) || i + 1); }, 0);
+    return steps.concat([{ seq: max + 1, dept: 'DLV', unit: dl.unit || 'งาน', detail: 'ส่งงานให้ลูกค้า' }]);
+  }
+  /** งานที่ยังเปิดอยู่แต่ไม่มีขั้นจัดส่ง */
+  function jobsWithoutDelivery() {
+    var steps = stepsByJob();
+    return store.read('Jobs').filter(function (j) {
+      return ['planning', 'active', 'hold'].indexOf(str(j.status)) >= 0 && (steps[j.jobId] || []).length && !(steps[j.jobId] || []).some(function (s) { return s.dept === 'DLV'; });
+    });
+  }
   function refreshJobStatus(jobId) {
     var job = store.read('Jobs').filter(function (j) { return j.jobId === jobId; })[0];
     if (!job || job.status === 'cancelled' || job.status === 'hold' || job.status === 'planning') return;
@@ -879,6 +893,8 @@ function createCore(store) {
     function d0(code) { return deptByCode[code] || {}; }
     steps = (steps || []).filter(function (s) { return str(s.dept); });
     steps.forEach(function (s) { if (deptCodes.indexOf(str(s.dept)) < 0) fail('ไม่พบแผนก ' + s.dept); });
+    // งานใหม่ทุกงานจบที่แผนกจัดส่ง (ถ้ายังไม่มีในขั้นตอน) — แก้ไข/ลบออกได้ภายหลัง
+    if (!str(job.jobId) && !opts.noDelivery) steps = withDeliveryStep(steps, deptByCode);
 
     var jobs = store.read('Jobs');
     var dupe = str(job.jobNo) && jobs.filter(function (x) { return str(x.jobNo) === str(job.jobNo) && x.jobId !== job.jobId; })[0];
@@ -951,6 +967,21 @@ function createCore(store) {
     Object.keys(existing).forEach(function (id) { if (!keep[id]) store.remove('Steps', 'stepId', id); });
     refreshJobStatus(jobId);
     return api.getJob(token, jobId);
+  };
+
+  /** เพิ่มขั้น "จัดส่ง" ต่อท้ายให้งานที่ยังเปิดอยู่และยังไม่มีขั้นจัดส่ง -> จำนวนงานที่เพิ่ม */
+  api.addDeliverySteps = function (token) {
+    auth(token, { admin: true });
+    var dl = byKey(departments(), 'code').DLV;
+    if (!dl || !dl.active) fail('ไม่พบแผนกจัดส่ง (DLV) หรือปิดใช้งานอยู่');
+    var steps = stepsByJob(), n = 0;
+    jobsWithoutDelivery().forEach(function (j) {
+      var max = (steps[j.jobId] || []).reduce(function (a, s) { return Math.max(a, num(s.seq)); }, 0);
+      store.insert('Steps', { stepId: store.uuid(), jobId: j.jobId, seq: max + 1, dept: 'DLV', subtype: '', detail: 'ส่งงานให้ลูกค้า', unit: dl.unit || 'งาน',
+        targetQty: 0, targetSigs: 0, wasteAllow: 0, paperType: '', paperBrand: '', paperSize: '', reams: 0, items: '', status: 'pending', goodQty: 0, wasteQty: 0, doneSigs: 0, updatedAt: nowIso() });
+      n++;
+    });
+    return n;
   };
 
   api.setJobStatus = function (token, jobId, status) {

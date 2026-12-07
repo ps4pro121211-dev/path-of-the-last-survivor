@@ -443,8 +443,9 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 .ldc.sel{outline:3px solid var(--g-mid,#2f855a);outline-offset:-2px;font-weight:700}
 .pcdoc .q{background:#e0f2fe}.ldt th:first-child,.ldt td.l{position:sticky;left:0;z-index:1}.ldt td.l{white-space:nowrap}.ldwrap{overflow-x:auto}.ldt td.ldcell{cursor:pointer;min-width:58px;line-height:1.25}.ldt td.ldcell:hover{outline:2px solid #0e7490;outline-offset:-2px}
 .fpl,.spl{font-size:12px;color:#0e7490;font-weight:600;margin-top:2px}
-.tkc{width:46px;text-align:center}.tick span{white-space:nowrap;font-size:10.5px}.tick{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#64748b;cursor:pointer;user-select:none}
-.tick input{width:24px;height:24px;accent-color:#16a34a;cursor:pointer;margin:0}.tick.on{color:#16a34a;font-weight:700}.tick.ro{font-size:20px}
+.stepTbl td.act{width:96px;text-align:center;vertical-align:top}.stepTbl td.act .btn{width:100%}
+.tick span{white-space:nowrap}.tick{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:6px;padding:5px 6px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:12.5px;color:#475569;cursor:pointer;user-select:none}
+.tick input{width:20px;height:20px;accent-color:#16a34a;cursor:pointer;margin:0;flex:none}.tick.on{color:#15803d;font-weight:700;background:#f0fdf4;border-color:#86efac}.tick.ro{cursor:default}
 .plHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}.plFrame{display:block;width:100%;border:1px solid #d6e4c8;border-radius:12px;background:#fff;min-height:420px}
 #nav a.navsub{padding-left:34px;font-size:.92em;color:#0e7490;font-weight:600}
 .ppb{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:700;border:1px solid;white-space:nowrap}
@@ -514,7 +515,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-h';
+var APP_VERSION = '2026.12.07-i';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -2701,7 +2702,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.07-h';
+var UI_VERSION = '2026.12.07-i';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -3305,18 +3306,18 @@ function viewJob(id) {
     }).join('') + '</div>';
     var stepsHtml = j.steps.map(function (s) {
       var d = dept(s.dept), ph = flowPhase(s, j.steps), phRow = '';
-      if (!j.limited && ph !== lastPh) { lastPh = ph; phRow = '<tr class="phrow" style="--pc:' + PH[ph].c + ';--pb:' + PH[ph].bg + '"><td colspan="' + (isAdmin() ? 7 : 6) + '">' + PH[ph].n + '. ' + PH[ph].ic + PH[ph].t + ' <small>' + PH[ph].en + ' · ' + (phs[ph].d === phs[ph].n ? 'เสร็จครบ \ue06c' : 'เสร็จ ' + phs[ph].d + '/' + phs[ph].n + ' ขั้นตอน') + '</small></td></tr>'; }
+      if (!j.limited && ph !== lastPh) { lastPh = ph; phRow = '<tr class="phrow" style="--pc:' + PH[ph].c + ';--pb:' + PH[ph].bg + '"><td colspan="6">' + PH[ph].n + '. ' + PH[ph].ic + PH[ph].t + ' <small>' + PH[ph].en + ' · ' + (phs[ph].d === phs[ph].n ? 'เสร็จครบ \ue06c' : 'เสร็จ ' + phs[ph].d + '/' + phs[ph].n + ' ขั้นตอน') + '</small></td></tr>'; }
       var pct = s.targetQty ? Math.min(100, Math.round(s.goodQty * 100 / s.targetQty)) : (s.stage === 'done' ? 100 : 0);
       var canT = j.status !== 'planning' && s.stage !== 'skipped' && (isAdmin() || (s.dept === S.user.dept && s.stage !== 'upcoming'));
-      var tick = '<td class="tkc">' + (canT ? '<label class="tick' + (s.stage === 'done' ? ' on' : '') + '" title="' + (s.stage === 'done' ? 'เอาเครื่องหมายออก = เปิดขั้นตอนนี้ใหม่' : 'ติ๊ก = จบงานขั้นตอนนี้') + '"><input type="checkbox"' + (s.stage === 'done' ? ' checked' : '') + ' onchange="tickStep(this,\'' + s.stepId + '\',\'' + j.jobId + '\',\'' + esc(d.name) + '\')"><span>จบงาน</span></label>' : s.stage === 'done' ? '<span class="tick on ro">\ue06c</span>' : '') + '</td>';
-      return phRow + '<tr class="sg-' + s.stage + '">' + tick + '<td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + (planRangeTxt(s) ? '<div class="spl">\ue296 ' + esc(planRangeTxt(s)) + '</div>' : '') + '</td>' +
+      var tick = (canT ? '<label class="tick' + (s.stage === 'done' ? ' on' : '') + '" title="' + (s.stage === 'done' ? 'เอาเครื่องหมายออก = เปิดขั้นตอนนี้ใหม่' : 'ติ๊ก = จบงานขั้นตอนนี้') + '"><input type="checkbox"' + (s.stage === 'done' ? ' checked' : '') + ' onchange="tickStep(this,\'' + s.stepId + '\',\'' + j.jobId + '\',\'' + esc(d.name) + '\')"><span>จบงาน</span></label>' : s.stage === 'done' ? '<span class="tick on ro">\ue06c จบงานแล้ว</span>' : '');
+      return phRow + '<tr class="sg-' + s.stage + '"><td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + (planRangeTxt(s) ? '<div class="spl">\ue296 ' + esc(planRangeTxt(s)) + '</div>' : '') + '</td>' +
         '<td>' + (j.status === 'planning' ? pill('planning') : pill(s.stage)) + (s.stage === 'upcoming' && j.status !== 'planning' ? '<div class="muted">รอ: ' + esc(s.waitingFor.map(deptName).join(', ')) + '</div>' : '') + (s.assignee ? '<div class="muted">โดย ' + esc(s.assignee) + '</div>' : '') + '</td>' +
         '<td style="min-width:180px">' + stepSpecHtml(s, d) + '</td>' +
         '<td style="min-width:150px">ดี <b>' + fmtN(s.goodQty) + '</b>' + (s.targetQty ? ' / ' + fmtN(s.targetQty) : '') + ' ' + esc(s.unit || d.unit) +
         '<br>เสีย <b style="color:var(--bad)">' + fmtN(s.wasteQty) + '</b>' + (s.wasteAllow ? ' (เผื่อ ' + fmtN(s.wasteAllow) + ')' : '') +
         (d.sigLabel || s.targetSigs ? '<br>' + esc(d.sigLabel || 'ยก') + ' <b>' + fmtN(s.doneSigs) + '</b>' + (s.targetSigs ? ' / ' + fmtN(s.targetSigs) : '') : '') +
         '<div class="prog"><i style="width:' + pct + '%"></i></div></td>' +
-        (isAdmin() ? '<td>' + (s.stage !== 'done' ? '<button class="btn sm" onclick="skipStep(\'' + s.stepId + '\',' + (s.stage !== 'skipped') + ',\'' + j.jobId + '\')">' + (s.stage === 'skipped' ? 'ยกเลิกข้าม' : 'ข้าม') + '</button>' : '<button class="btn sm" onclick="reopenStep(\'' + s.stepId + '\',\'' + j.jobId + '\')">เปิดใหม่</button>') + '</td>' : '') + '</tr>';
+        '<td class="act">' + (isAdmin() ? (s.stage !== 'done' ? '<button class="btn sm" onclick="skipStep(\'' + s.stepId + '\',' + (s.stage !== 'skipped') + ',\'' + j.jobId + '\')">' + (s.stage === 'skipped' ? 'ยกเลิกข้าม' : 'ข้าม') + '</button>' : '<button class="btn sm" onclick="reopenStep(\'' + s.stepId + '\',\'' + j.jobId + '\')">เปิดใหม่</button>') : '') + tick + '</td></tr>';
     }).join('');
     var logs = j.logs.slice(0, 100).map(function (l) {
       var act = { start: 'รับงานเข้าผลิต', output: 'บันทึกยอด', done: 'ปิดขั้นตอน/ส่งต่อ', reopen: 'เปิดใหม่', skip: 'ข้ามขั้นตอน', unskip: 'ยกเลิกการข้าม' }[l.action] || l.action;
@@ -3334,7 +3335,7 @@ function viewJob(id) {
         '<a class="btn" href="#/job/' + j.jobId + '/edit">\ue4c6 วางแผน</a><button class="btn ok" onclick="releaseJobs([\'' + j.jobId + '\'])">\ue152 ลงแผนเลย</button></div>' : '') +
       (j.plannedAt && isAdmin() ? '<div class="muted" style="margin-top:6px">ลงแผนโดย ' + esc(j.plannedBy) + ' เมื่อ ' + fmtDT(j.plannedAt) + '</div>' : '') +
       (j.note ? '<div class="detail">' + esc(j.note) + '</div>' : '') + (j.limited ? '<a class="btn ghost sm" href="#/dept/' + S.user.dept + '">\ue048 กลับหน้างานแผนก</a>' : routeHtml(j.steps, j.status === 'planning', true) + phaseSum) + '</div>' +
-      '<div class="card"><h3>' + (j.limited ? 'งานของแผนก' + esc(deptName(S.user.dept)) : 'ขั้นตอนการผลิต') + '</h3><div class="tbl-wrap"><table class="stepTbl"><thead><tr><th class="tkc" title="ติ๊กเมื่อขั้นตอนนี้ผลิตเสร็จ">จบ</th><th>#</th><th>แผนก</th><th>สถานะ</th><th>รายละเอียดงาน</th><th>ยอดผลิต</th>' + (isAdmin() ? '<th></th>' : '') + '</tr></thead><tbody>' + stepsHtml + '</tbody></table></div></div>' +
+      '<div class="card"><h3>' + (j.limited ? 'งานของแผนก' + esc(deptName(S.user.dept)) : 'ขั้นตอนการผลิต') + '</h3><div class="tbl-wrap"><table class="stepTbl"><thead><tr><th>#</th><th>แผนก</th><th>สถานะ</th><th>รายละเอียดงาน</th><th>ยอดผลิต</th><th class="act"></th></tr></thead><tbody>' + stepsHtml + '</tbody></table></div></div>' +
       '<div class="card"><h3>ประวัติการบันทึก</h3>' + (logs ? '<div class="tbl-wrap"><table><thead><tr><th>เวลา</th><th>แผนก</th><th>ผู้บันทึก</th><th>รายการ</th><th>ยอด</th></tr></thead><tbody>' + logs + '</tbody></table></div>' : '<p class="muted">ยังไม่มี</p>') + '</div>';
   }).catch(function (e) { toast(e.message, true); });
 }

@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-k';
+var APP_VERSION = '2026.12.07-l';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -33,13 +33,15 @@ var SCHEMA = {
   /** เอกสารแก้ไขงาน (Rework): 1 แถว = 1 ขั้นที่ต้องซ่อม · docNo เดียวกัน = เอกสารเดียวกัน */
   Rework: ['rwId', 'docNo', 'jobId', 'part', 'shortQty', 'unit', 'cause', 'seq', 'dept', 'machine', 'qty', 'todo', 'planDate', 'hrs', 'status', 'by', 'createdAt', 'doneBy', 'doneAt', 'qcId'],
   /** แผนส่ง: 1 แถว = 1 รอบส่ง (แบ่งส่งได้หลายรอบ) */
-  Deliveries: ['dlId', 'jobId', 'round', 'planDate', 'planTime', 'qty', 'unit', 'place', 'zone', 'contact', 'pallets', 'kg', 'truck', 'tripSeq', 'status', 'sentQty', 'sentAt', 'note', 'by', 'createdAt'],
+  Deliveries: ['dlId', 'jobId', 'round', 'planDate', 'planTime', 'qty', 'unit', 'place', 'zone', 'contact', 'pallets', 'kg', 'truck', 'tripSeq', 'status', 'sentQty', 'sentAt', 'note', 'by', 'createdAt', 'slot', 'addr', 'hrs', 'fk', 'fkAt'],
   /** บันทึกหยุดซ่อมเครื่อง (หักออกจากกำลังผลิตของวันนั้น) */
   Downtime: ['dtId', 'dept', 'machine', 'date', 'start', 'end', 'hrs', 'cause', 'by', 'createdAt'],
   /** นัดส่งไฟล์งาน / อุปกรณ์จากลูกค้า */
   FileDue: ['fdId', 'date', 'customer', 'sales', 'jobNo', 'jobName', 'item', 'type', 'contact', 'note', 'status', 'arrivedAt', 'by', 'createdAt'],
   /** ประวัติก่อนจัดคิวอัตโนมัติ (ใช้ ↩ คืนแผนเดิม) */
-  PlanHist: ['histId', 'at', 'by', 'stepId', 'data']
+  PlanHist: ['histId', 'at', 'by', 'stepId', 'data'],
+  /** ผลจำลองงานที่บันทึกไว้ (เก็บ 200 รายการล่าสุด) */
+  SimSaved: ['simId', 'name', 'data', 'info', 'by', 'at']
 };
 
 /**
@@ -209,7 +211,8 @@ var DEFAULT_PARSER = {
 /** ค่าตั้งเพิ่มเติม (จัดคิวอัตโนมัติ / รถส่งของ / อีเมล / คลังงานเก่า) — แก้ได้ที่หน้า "ตั้งค่าระบบงาน" */
 var OPTION_DEFAULTS = {
   schedDayHrs: '8', schedDefHrs: '4', schedDryDays: '1', schedPaperDays: '3', schedSupDays: '3',
-  trucks: 'คัน 1,คัน 2,คัน 3', truckPallets: '12', truckKg: '5000',
+  trucks: 'คัน 1,คัน 2,คัน 3', truckPallets: '12', truckKg: '5000', truckHrs: '8',
+  dlSlots: 'เช้า (8:00–12:00),บ่าย (13:00–17:00),ทั้งวัน,ตามนัด', dlPlaces: 'ที่อยู่ลูกค้า,ลูกค้ารับเองที่โรงงาน,ส่งขนส่งเอกชน,อื่นๆ (ระบุที่อยู่)',
   mailOn: '', mailPpcTo: '', mailPpcHour: '9', mailAccTo: '', mailAccCc: '', mailAccHour: '10',
   archiveDays: '30'
 };
@@ -1249,7 +1252,7 @@ function createCore(store) {
     var data = {};
     ['jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'unit', 'size', 'pages', 'paper', 'colors', 'note', 'priority']
       .forEach(function (c) { data[c] = str(job[c]); });
-    if (job.storeLoc !== undefined) data.storeLoc = str(job.storeLoc).slice(0, 200);
+    if (job.storeLoc !== undefined) data.storeLoc = str(job.storeLoc).slice(0, 300);
     data.qty = num(job.qty);
     if (job.pdfUrl !== undefined) data.pdfUrl = str(job.pdfUrl);
     if (job.rawText !== undefined) data.rawText = str(job.rawText).slice(0, 45000);
@@ -2084,7 +2087,7 @@ function createCore(store) {
       if (/^mail(Ppc|Acc)(To|Cc)$/.test(k)) v = v.split(/[,;\s]+/).filter(function (x) { return /^[^@\s<>"'(),;:]+@[^@\s<>"'(),;:]+\.[a-z]{2,}$/i.test(x); }).slice(0, 10).join(',');
       else if (/Hour$/.test(k)) v = String(Math.max(0, Math.min(23, Math.round(num(v)))));
       else if (k === 'mailOn') v = /^(1|true|on)$/i.test(v) ? '1' : '';
-      else if (k === 'trucks') v = splitList(v).map(function (x) { return x.slice(0, 30); }).slice(0, 30).join(',');
+      else if (k === 'trucks' || k === 'dlSlots' || k === 'dlPlaces') v = splitList(v).map(function (x) { return x.slice(0, 30); }).slice(0, 30).join(',');
       else v = String(Math.max(0, Math.min(9999, num(v))));
       setSetting(k, v);
     });
@@ -2287,35 +2290,132 @@ function createCore(store) {
     });
   }
 
-  // ---------- 4) แผนส่ง · แบ่งส่ง · งานฝาก  /  5) จัดรถ ----------
+  // ---------- 4) แผนส่ง · แบ่งส่ง · งานฝาก  /  5) จัดรถ  (แบบหน้าต่าง "แผนส่ง-แบ่งส่ง-งานฝาก" ของระบบเดิม) ----------
+  //  1 แถว = 1 รอบส่ง · จำนวนว่าง = "ที่เหลือ" · วันส่งว่าง = รอเรียก · fk = งานฝาก (รอเรียก) · ติ๊กส่งแล้ว = ส่งครบรอบนั้น
   function normDl(r) {
-    return { dlId: str(r.dlId), jobId: str(r.jobId), round: num(r.round) || 1, planDate: ymd(r.planDate), planTime: hm(r.planTime), qty: num(r.qty), unit: str(r.unit),
-      place: str(r.place), zone: str(r.zone), contact: str(r.contact), pallets: num(r.pallets), kg: num(r.kg), truck: str(r.truck), tripSeq: num(r.tripSeq),
+    return { dlId: str(r.dlId), jobId: str(r.jobId), round: num(r.round) || 1, planDate: ymd(r.planDate), planTime: hm(r.planTime), slot: str(r.slot), qty: num(r.qty), unit: str(r.unit),
+      place: str(r.place), addr: str(r.addr), zone: str(r.zone), contact: str(r.contact), pallets: num(r.pallets), kg: num(r.kg), hrs: str(r.hrs) === '' ? 1 : num(r.hrs),
+      truck: str(r.truck), tripSeq: num(r.tripSeq), fk: str(r.fk) === '1' ? 1 : 0, fkAt: str(r.fkAt),
       status: str(r.status) || 'plan', sentQty: num(r.sentQty), sentAt: str(r.sentAt), note: str(r.note), by: str(r.by), createdAt: str(r.createdAt) };
   }
-  /** สรุปต่องาน: ยอดสั่ง · ลงแผนส่งแล้ว · ส่งแล้ว · เหลือ · ผลิตเสร็จแล้วหรือยัง */
+  /** จำนวนที่ใช้ของแต่ละรอบ (use): กรอกจำนวน = ตามนั้น · ว่าง = ยอดผลิตที่เหลือจากรอบที่กรอก (รอบว่างแรกของงาน) · ส่งแล้ว = จำนวนที่ส่งจริง */
+  function dlUse(jm, rows) {
+    var by = {};
+    rows.forEach(function (r) { (by[r.jobId] = by[r.jobId] || []).push(r); });
+    Object.keys(by).forEach(function (id) {
+      var L = by[id].sort(function (a, b) { return a.round - b.round; }), q = num((jm[id] || {}).qty), fix = 0, first = true;
+      var ex = function (r) { return r.status === 'sent' && r.sentQty > 0 ? r.sentQty : r.qty > 0 ? r.qty : null; };
+      L.forEach(function (r) { var e = ex(r); if (e !== null) fix += e; });
+      L.forEach(function (r) {
+        var e = ex(r);
+        if (e !== null) r.use = e;
+        else { r.use = first ? Math.max(0, q - fix) : 0; first = false; }
+      });
+    });
+    return rows;
+  }
+  /** สรุปต่องาน: ยอดผลิต · ลงแผนส่งแล้ว · ส่งแล้ว · ยังไม่ลงแผน · คงเหลือฝาก · ผลิตเสร็จแล้วหรือยัง */
   function dlSummary(jm, steps, rows) {
     var by = {}, out = {};
     rows.forEach(function (r) { (by[r.jobId] = by[r.jobId] || []).push(r); });
     Object.keys(jm).forEach(function (id) {
       var j = jm[id], L = by[id] || [], st = steps[id] || [];
-      var planned = L.reduce(function (a, r) { return a + (r.status === 'sent' ? r.sentQty : r.qty); }, 0);
-      var sent = L.filter(function (r) { return r.status === 'sent'; }).reduce(function (a, r) { return a + r.sentQty; }, 0);
+      var planned = L.reduce(function (a, r) { return a + num(r.use); }, 0);
+      var sent = L.filter(function (r) { return r.status === 'sent'; }).reduce(function (a, r) { return a + num(r.use); }, 0);
+      var dated = L.filter(function (r) { return r.status !== 'sent' && r.planDate; }).reduce(function (a, r) { return a + num(r.use); }, 0);
       var prod = st.filter(function (s) { return s.dept !== 'DLV'; }), dlv = st.filter(function (s) { return s.dept === 'DLV'; })[0];
-      out[id] = { qty: j.qty, planned: planned, sent: sent, left: Math.max(0, j.qty - sent), rounds: L.length,
+      out[id] = { qty: j.qty, planned: planned, sent: sent, dated: dated, left: Math.max(0, j.qty - sent), unplanned: j.qty - planned, rounds: L.length,
+        wait: L.some(function (r) { return r.status !== 'sent' && (r.fk || !r.planDate); }) ? 1 : 0,
+        last: L.filter(function (r) { return r.status === 'sent'; }).reduce(function (a, r) { return r.planDate > a ? r.planDate : a; }, ''),
         made: prod.length > 0 && prod.every(function (s) { return s.stage === 'done' || s.stage === 'skipped'; }), dlvDone: !!(dlv && dlv.stage === 'done') };
     });
     return out;
   }
+  function dlRead() { var jm = jobMap(); return { jm: jm, rows: dlUse(jm, store.read('Deliveries').map(normDl)) }; }
+  /** ส่งครบยอดผลิต → ปิดขั้นจัดส่ง + จบงาน · ส่งบางส่วน = ขั้นจัดส่งกำลังทำ (ยอดดีตามที่ส่ง) */
+  function dlSync(u, jobId) {
+    var D = dlRead(), j = D.jm[jobId], closed = false;
+    var sent = D.rows.filter(function (x) { return x.jobId === jobId && x.status === 'sent'; }).reduce(function (a, x) { return a + x.use; }, 0);
+    var dlv = store.read('Steps').map(normStep).filter(function (s) { return s.jobId === jobId && s.dept === 'DLV'; })[0];
+    if (dlv && j && j.status !== 'planning' && j.qty > 0 && sent >= j.qty && dlv.status !== 'done') {
+      store.update('Steps', 'stepId', dlv.stepId, { status: 'done', goodQty: sent, startedAt: dlv.startedAt || nowIso(), finishedAt: nowIso(), updatedAt: nowIso() });
+      addLog(u, dlv, 'done', 0, 0, 0, 'ส่งครบตามแผนส่ง');
+      refreshJobStatus(jobId); closed = true;
+    } else if (dlv && dlv.status !== 'done' && dlv.status !== 'skipped' && sent > 0 && num(dlv.goodQty) !== sent) {
+      store.update('Steps', 'stepId', dlv.stepId, { goodQty: sent, status: dlv.status === 'pending' ? 'in_progress' : dlv.status, startedAt: dlv.startedAt || nowIso(), updatedAt: nowIso() });
+    }
+    return { sent: sent, qty: j ? j.qty : 0, closed: closed };
+  }
+  function dlOpts() {
+    var st = settings();
+    return { slot: splitList(st.dlSlots), place: splitList(st.dlPlaces), car: splitList(st.trucks), capP: num(st.truckPallets), capK: num(st.truckKg), capH: num(st.truckHrs) || 8 };
+  }
+  /** ข้อมูลหน้าต่างแผนส่ง: รอบส่งทุกรอบ + งานที่เกี่ยวข้อง (ไม่รวมยกเลิก/คลังเก่า · งานที่ส่งครบแล้วแสดงเฉพาะที่มีรอบส่ง) */
+  api.dlData = function (token) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    var D = dlRead(), steps = stepsByJob(), sum = dlSummary(D.jm, steps, D.rows), has = {}, jobs = {};
+    D.rows.forEach(function (r) { has[r.jobId] = 1; });
+    Object.keys(D.jm).forEach(function (id) {
+      var j = D.jm[id], s = sum[id];
+      if (!has[id] && (j.archived || j.status === 'cancelled' || j.status === 'completed' || s.dlvDone)) return;
+      jobs[id] = { jobId: id, jobNo: j.jobNo, jobName: j.jobName, customer: j.customer, qty: j.qty, unit: j.unit, dueDate: j.dueDate, status: j.status,
+        storeLoc: j.storeLoc || '', made: s.made ? 1 : 0, dlvDone: s.dlvDone ? 1 : 0, archived: j.archived ? 1 : 0 };
+    });
+    return { t: nowIso(), today: todayIso(), rows: D.rows.filter(function (r) { return jobs[r.jobId]; }), jobs: jobs, opts: dlOpts() };
+  };
+  function dlFields(f, j, isNew) {
+    var d = {};
+    if (f.qty !== undefined) { var q = str(f.qty) === '' ? 0 : num(String(f.qty).replace(/,/g, '')); if (q < 0 || !isFinite(q)) fail('จำนวนส่ง "' + f.qty + '" ต้องมากกว่า 0 (หรือว่าง = ที่เหลือ)'); d.qty = q || ''; }
+    if (f.date !== undefined) { if (str(f.date) && !ymd(f.date)) fail('วันส่ง "' + f.date + '" ไม่ใช่วันที่'); d.planDate = ymd(f.date); }
+    if (f.time !== undefined) d.planTime = hm(f.time);
+    [['slot', 60], ['place', 200], ['addr', 300], ['zone', 60], ['contact', 200], ['truck', 40], ['note', 500]].forEach(function (x) {
+      if (f[x[0]] !== undefined && (!isNew || str(f[x[0]]) !== '')) d[x[0]] = str(f[x[0]]).slice(0, x[1]);
+    });
+    ['pallets', 'kg'].forEach(function (k) { if (f[k] !== undefined) d[k] = Math.max(0, num(f[k])) || ''; });
+    if (f.hrs !== undefined) d.hrs = str(f.hrs) === '' ? '' : Math.max(0, Math.min(24, num(f.hrs)));
+    if (isNew) d.unit = str(f.unit || j.unit).slice(0, 20);
+    return d;
+  }
+  /** บันทึกหลายรายการในครั้งเดียว: [{t:'upd', dlId, f:{…}, fk} | {t:'add', jobId, f:{…}, fk}] · f.sent = ติ๊กส่งแล้ว */
+  api.dlSaveBatch = function (token, ops) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    var jm = jobMap(), all = store.read('Deliveries').map(normDl), byId = byKey(all, 'dlId'), touched = {}, out = { upd: 0, add: 0, sent: 0 }, stamp = nowIso();
+    (ops || []).slice(0, 300).forEach(function (op) {
+      op = op || {}; var f = op.f || {};
+      if (op.t === 'upd') {
+        var r = byId[str(op.dlId)]; if (!r) fail('ไม่พบรอบส่ง (มีคนลบไปแล้ว) — กดโหลดใหม่');
+        var d = dlFields(f, jm[r.jobId] || {}, false);
+        if (op.fk !== undefined) { d.fk = op.fk ? '1' : ''; d.fkAt = op.fk ? stamp + ' ' + u.username : ''; }
+        if (f.sent !== undefined) {
+          if (f.sent && r.status !== 'sent') { d.status = 'sent'; d.sentAt = nowIso(); d.sentQty = ''; out.sent++; }
+          else if (!f.sent && r.status === 'sent') { d.status = 'plan'; d.sentAt = ''; d.sentQty = ''; }
+        }
+        store.update('Deliveries', 'dlId', r.dlId, d); out.upd++; touched[r.jobId] = 1;
+      } else if (op.t === 'add') {
+        var j = jm[str(op.jobId)]; if (!j) fail('ไม่พบงาน');
+        var n = store.read('Deliveries').filter(function (x) { return x.jobId === j.jobId; }).reduce(function (a, x) { return Math.max(a, num(x.round)); }, 0);
+        var a = dlFields(f, j, true);
+        a.dlId = store.uuid(); a.jobId = j.jobId; a.round = n + 1; a.status = 'plan'; a.sentQty = ''; a.sentAt = ''; a.tripSeq = ''; a.by = u.username; a.createdAt = nowIso();
+        a.fk = op.fk ? '1' : ''; a.fkAt = op.fk ? stamp + ' ' + u.username : '';
+        if (a.fk) a.planDate = '';
+        store.insert('Deliveries', a); out.add++; touched[j.jobId] = 1;
+      }
+    });
+    // ติ๊กส่งแล้ว → เก็บจำนวนที่ส่งจริง (= จำนวนที่ใช้ของรอบ ณ ตอนส่ง) แล้วอัปเดตขั้นจัดส่ง
+    var D = dlRead();
+    D.rows.forEach(function (r) { if (touched[r.jobId] && r.status === 'sent' && !r.sentQty) store.update('Deliveries', 'dlId', r.dlId, { sentQty: r.use }); });
+    out.closed = Object.keys(touched).filter(function (id) { return dlSync(u, id).closed; }).length;
+    var res = api.dlData(token); res.res = out; return res;
+  };
   api.dlList = function (token, f) {
     var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
     f = f || {};
-    var jm = jobMap(), steps = stepsByJob(), all = store.read('Deliveries').map(normDl), sum = dlSummary(jm, steps, all);
-    var rows = all.filter(function (r) {
+    var D = dlRead(), jm = D.jm, sum = dlSummary(jm, stepsByJob(), D.rows);
+    var rows = D.rows.filter(function (r) {
       return (!f.jobId || r.jobId === f.jobId) && (!f.from || (r.planDate && r.planDate >= f.from)) && (!f.to || (r.planDate && r.planDate <= f.to)) && (!f.open || r.status === 'plan');
     }).map(function (r) { r.job = jobBrief(jm[r.jobId]); r.sum = sum[r.jobId] || null; return r; })
       .sort(function (a, b) {
-        return (a.planDate || '9999').localeCompare(b.planDate || '9999') || a.truck.localeCompare(b.truck) || a.tripSeq - b.tripSeq || (a.planTime || '99').localeCompare(b.planTime || '99');
+        return (a.planDate || '9999').localeCompare(b.planDate || '9999') || a.truck.localeCompare(b.truck) || a.tripSeq - b.tripSeq || (a.planTime || '99').localeCompare(b.planTime || '99') || a.round - b.round;
       });
     var consign = [];
     if (!f.jobId) Object.keys(jm).forEach(function (id) {
@@ -2327,77 +2427,71 @@ function createCore(store) {
     consign.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
     return { rows: rows, consign: consign, sum: f.jobId ? sum[f.jobId] || null : null, trucks: splitList(settings().trucks) };
   };
+  /** เพิ่ม/แก้รอบเดียว (ใช้ในหน้ารายละเอียดงาน) */
   api.dlSave = function (token, r) {
     var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
     r = r || {};
     var j = jobMap()[str(r.jobId)]; if (!j) fail('ไม่พบงาน');
-    var data = { jobId: j.jobId, planDate: ymd(r.planDate), planTime: hm(r.planTime), qty: Math.max(0, num(r.qty)), unit: str(r.unit || j.unit).slice(0, 20),
-      place: str(r.place).slice(0, 200), zone: str(r.zone).slice(0, 60), contact: str(r.contact).slice(0, 200), pallets: Math.max(0, num(r.pallets)),
-      kg: Math.max(0, num(r.kg)), truck: str(r.truck).slice(0, 40), note: str(r.note).slice(0, 500) };
+    var f = { qty: r.qty, date: r.planDate, time: r.planTime, slot: r.slot, place: r.place, addr: r.addr, zone: r.zone, contact: r.contact, pallets: r.pallets, kg: r.kg, hrs: r.hrs, truck: r.truck, note: r.note };
     var id = str(r.dlId);
     if (id) {
       if (!store.read('Deliveries').some(function (x) { return x.dlId === id; })) fail('ไม่พบรอบส่ง');
-      store.update('Deliveries', 'dlId', id, data);
+      var d = dlFields(f, j, false); if (r.unit !== undefined) d.unit = str(r.unit).slice(0, 20);
+      if (r.fk !== undefined) { d.fk = r.fk ? '1' : ''; if (r.fk) d.planDate = ''; }
+      store.update('Deliveries', 'dlId', id, d);
     } else {
-      var n = store.read('Deliveries').filter(function (x) { return x.jobId === j.jobId; }).reduce(function (a, x) { return Math.max(a, num(x.round)); }, 0);
-      id = store.uuid();
-      data.dlId = id; data.round = n + 1; data.status = 'plan'; data.sentQty = 0; data.sentAt = ''; data.tripSeq = 0; data.by = u.username; data.createdAt = nowIso();
-      store.insert('Deliveries', data);
+      var res = api.dlSaveBatch(token, [{ t: 'add', jobId: j.jobId, f: f, fk: r.fk ? 1 : 0 }]);
+      id = res.rows.filter(function (x) { return x.jobId === j.jobId; }).reduce(function (a, x) { return x.round > a.round ? x : a; }, { round: 0 }).dlId;
     }
-    if (r.storeLoc !== undefined) store.update('Jobs', 'jobId', j.jobId, { storeLoc: str(r.storeLoc).slice(0, 200) });
-    return normDl(store.read('Deliveries').filter(function (x) { return x.dlId === id; })[0]);
+    if (r.storeLoc !== undefined) store.update('Jobs', 'jobId', j.jobId, { storeLoc: str(r.storeLoc).slice(0, 300) });
+    return dlRead().rows.filter(function (x) { return x.dlId === id; })[0];
   };
   /** ส่งแล้ว (sentQty = จำนวนที่ส่งจริง · null = ยกเลิกการส่ง) — ส่งครบยอดสั่ง → ปิดขั้นจัดส่งของงานให้ */
   api.dlSent = function (token, dlId, sentQty) {
     var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
-    var r = store.read('Deliveries').map(normDl).filter(function (x) { return x.dlId === dlId; })[0];
+    var r = dlRead().rows.filter(function (x) { return x.dlId === dlId; })[0];
     if (!r) fail('ไม่พบรอบส่ง');
-    if (sentQty === null || sentQty === false) store.update('Deliveries', 'dlId', dlId, { status: 'plan', sentQty: 0, sentAt: '' });
-    else store.update('Deliveries', 'dlId', dlId, { status: 'sent', sentQty: num(sentQty) > 0 ? num(sentQty) : r.qty, sentAt: nowIso() });
-    var j = jobMap()[r.jobId];
-    var sent = store.read('Deliveries').map(normDl).filter(function (x) { return x.jobId === r.jobId && x.status === 'sent'; }).reduce(function (a, x) { return a + x.sentQty; }, 0);
-    var dlv = store.read('Steps').map(normStep).filter(function (s) { return s.jobId === r.jobId && s.dept === 'DLV'; })[0], closed = false;
-    if (dlv && j && j.status !== 'planning' && j.qty > 0 && sent >= j.qty && dlv.status !== 'done') {
-      store.update('Steps', 'stepId', dlv.stepId, { status: 'done', goodQty: sent, startedAt: dlv.startedAt || nowIso(), finishedAt: nowIso(), updatedAt: nowIso() });
-      addLog(u, dlv, 'done', 0, 0, 0, 'ส่งครบตามแผนส่ง');
-      refreshJobStatus(r.jobId); closed = true;
-    } else if (dlv && dlv.status !== 'done' && dlv.status !== 'skipped' && sent > 0 && num(dlv.goodQty) !== sent) {
-      store.update('Steps', 'stepId', dlv.stepId, { goodQty: sent, status: dlv.status === 'pending' ? 'in_progress' : dlv.status, startedAt: dlv.startedAt || nowIso(), updatedAt: nowIso() });
-    }
-    return { sent: sent, qty: j ? j.qty : 0, closed: closed };
+    if (sentQty === null || sentQty === false) store.update('Deliveries', 'dlId', dlId, { status: 'plan', sentQty: '', sentAt: '' });
+    else store.update('Deliveries', 'dlId', dlId, { status: 'sent', sentQty: num(sentQty) > 0 ? num(sentQty) : r.use, sentAt: nowIso() });
+    return dlSync(u, r.jobId);
   };
   api.dlDelete = function (token, dlId) {
     var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    var r = store.read('Deliveries').filter(function (x) { return x.dlId === dlId; })[0];
     store.remove('Deliveries', 'dlId', dlId);
+    if (r) dlSync(u, str(r.jobId));
     return true;
   };
+  /** ตำแหน่งเก็บ (งานฝาก) ของงาน — บรรทัดแรก = ที่เก็บ · ล็อตที่ฝาก เขียนแบบ "01/12/26 = 500" */
   api.setStoreLoc = function (token, jobId, loc) {
     var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
     if (!jobMap()[jobId]) fail('ไม่พบงาน');
-    store.update('Jobs', 'jobId', jobId, { storeLoc: str(loc).slice(0, 200) });
+    store.update('Jobs', 'jobId', jobId, { storeLoc: str(loc).slice(0, 300) });
     return true;
   };
-  /** จัดรถอัตโนมัติของวันนั้น: โซนเดียวกัน = คันเดียวกัน · เรียงตามเวลาที่ต้องถึง · ไม่เกินพาเลท/น้ำหนักต่อคัน */
+  /** จัดรถอัตโนมัติของวันนั้น (รอบที่ยังไม่เลือกคัน): โซนเดียวกัน = คันเดียวกัน · เรียงตามช่วงเวลา · ไม่เกินพาเลท/น้ำหนัก/ชม.ขนของต่อคัน */
   api.dlAutoTruck = function (token, date) {
     var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
     date = ymd(date); if (!date) fail('กรุณาเลือกวันที่');
-    var st = settings(), names = splitList(st.trucks), capP = num(st.truckPallets) || 1e9, capK = num(st.truckKg) || 1e9;
-    var L = store.read('Deliveries').map(normDl).filter(function (r) { return r.planDate === date && r.status === 'plan'; });
-    L.sort(function (a, b) { return (a.planTime || '99').localeCompare(b.planTime || '99'); });
-    var zones = {}, order = [], loads = [];
+    var o = dlOpts(), names = o.car, capP = o.capP || 1e9, capK = o.capK || 1e9, capH = o.capH || 1e9;
+    var all = dlRead().rows.filter(function (r) { return r.planDate === date && r.status === 'plan'; }), L = all.filter(function (r) { return !r.truck || r.tripSeq; });
+    var kept = {}; all.forEach(function (r) { if (r.truck && !r.tripSeq) { var t = kept[r.truck] = kept[r.truck] || { p: 0, k: 0, h: 0 }; t.p += r.pallets; t.k += r.kg; t.h += r.hrs; } });
+    L.sort(function (a, b) { return (a.planTime || a.slot || '99').localeCompare(b.planTime || b.slot || '99'); });
+    var zones = {}, order = [], loads = [], used = {};
     L.forEach(function (r) { var z = r.zone || r.place || '-'; if (!zones[z]) { zones[z] = []; order.push(z); } zones[z].push(r); });
+    function nextName() { for (var i = 0; i < names.length; i++) if (!used[names[i]]) return names[i]; return 'คัน ' + (loads.length + 1); }
     order.forEach(function (z) {
       zones[z].forEach(function (r) {
-        var t = loads.filter(function (x) { return x.zone === z && x.p + r.pallets <= capP && x.k + r.kg <= capK; })[0];
-        if (!t) { t = { name: names[loads.length] || 'คัน ' + (loads.length + 1), zone: z, p: 0, k: 0, list: [] }; loads.push(t); }
-        t.p += r.pallets; t.k += r.kg; t.list.push(r);
+        var t = loads.filter(function (x) { return x.zone === z && x.p + r.pallets <= capP && x.k + r.kg <= capK && x.h + r.hrs <= capH; })[0];
+        if (!t) { var nm = nextName(), k0 = kept[nm] || { p: 0, k: 0, h: 0 }; used[nm] = 1; t = { name: nm, zone: z, p: k0.p, k: k0.k, h: k0.h, list: [] }; loads.push(t); }
+        t.p += r.pallets; t.k += r.kg; t.h += r.hrs; t.list.push(r);
       });
     });
     loads.forEach(function (t) { t.list.forEach(function (r, i) { store.update('Deliveries', 'dlId', r.dlId, { truck: t.name, tripSeq: i + 1 }); }); });
-    return loads.map(function (t) { return { truck: t.name, zone: t.zone, pallets: t.p, kg: t.k, n: t.list.length, over: t.p > capP || t.k > capK }; });
+    return loads.map(function (t) { return { truck: t.name, zone: t.zone, pallets: t.p, kg: t.k, hrs: t.h, n: t.list.length, over: t.p > capP || t.k > capK || t.h > capH }; });
   };
 
-  // ---------- 6) งานวันนี้ (ติ๊กหลายรายการ) · ขยับขั้นงานผลิต ----------
+  // ---------- 6) งานวันนี้ (ติ๊กหลายรายการ) ----------
   api.bulkComplete = function (token, ids) {
     var user = auth(token), ok = 0, errors = [];
     (ids || []).slice(0, 300).forEach(function (id) {
@@ -2411,27 +2505,6 @@ function createCore(store) {
       } catch (e) { errors.push(String(e && e.message || e)); }
     });
     return { ok: ok, errors: errors };
-  };
-  /** ขยับขั้นงานผลิต: ตอนนี้งานอยู่ขั้นไหน → ขั้นก่อนหน้า = เสร็จ · ตั้งแต่ขั้นนี้ = ยังไม่เสร็จ · stepId 'END' = จบทุกขั้น */
-  api.setJobProgress = function (token, list) {
-    var user = auth(token, { admin: true }), steps = stepsByJob(), n = 0;
-    (list || []).forEach(function (x) {
-      var all = steps[str(x && x.jobId)]; if (!all) return;
-      var target = str(x.stepId), seq = target === 'END' ? Infinity : null;
-      if (seq === null) { var t = all.filter(function (s) { return s.stepId === target; })[0]; if (!t) return; seq = t.seq; }
-      all.forEach(function (s) {
-        if (s.status === 'skipped') return;
-        if (s.seq < seq && s.status !== 'done') {
-          store.update('Steps', 'stepId', s.stepId, { status: 'done', startedAt: s.startedAt || nowIso(), finishedAt: nowIso(), updatedAt: nowIso() });
-          addLog(user, s, 'done', 0, 0, 0, 'ขยับขั้นงานผลิต'); n++;
-        } else if (s.seq >= seq && s.status === 'done') {
-          store.update('Steps', 'stepId', s.stepId, { status: s.goodQty || s.startedAt ? 'in_progress' : 'pending', finishedAt: '', updatedAt: nowIso() });
-          addLog(user, s, 'reopen', 0, 0, 0, 'ขยับขั้นงานผลิต'); n++;
-        }
-      });
-      refreshJobStatus(str(x.jobId));
-    });
-    return n;
   };
 
   // ---------- 10) จัดคิวอัตโนมัติ  /  11) จำลองงาน ----------
@@ -2508,6 +2581,8 @@ function createCore(store) {
     });
     // 2) จัดคิวทีละงาน
     jobs.sort(function (a, b) {
+      // งานจำลอง: ต่อท้ายคิว (ไม่กระทบงานจริง) · แทรกคิว (rush) = ได้กำลังเครื่องก่อนทุกงาน — เหมือนตัวจัดคิวของระบบเดิม
+      if (!!a.sim !== !!b.sim) return (a.sim ? 1 : -1) * (o.extra && o.extra.rush ? -1 : 1);
       return num(b.priority) - num(a.priority) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || str(a.plannedAt || a.createdAt).localeCompare(str(b.plannedAt || b.createdAt));
     });
     var out = [];
@@ -2525,12 +2600,16 @@ function createCore(store) {
         var wp = nw.__wp && nw.__wp[s.dept], depEnd = today - 1, prEnd = -1e9;
         all.forEach(function (p) {
           if (p.seq >= s.seq || endOf[p.stepId] === undefined || (nw[p.dept] && !wp)) return;
+          if (j.sim && p.part !== s.part) return; // งานจำลอง: แต่ละชิ้นส่วนเดินคู่ขนาน
           var e = endOf[p.stepId]; if (e > depEnd) depEnd = e;
           if (dm[p.dept] && dm[p.dept].kind === 'print' && e > prEnd) prEnd = e;
         });
         var start = nextWork(Math.max(today, depEnd + 1));
         if (prEnd > -1e9 && dry > 0) start = Math.max(start, nextWork(workDays(prEnd + 1, dry) + 1));
+        if (j.sim && j.start) start = Math.max(start, nextWork(dayN(j.start)));
+        if (j.sim && s.fix) start = nextWork(Math.max(today, dayN(s.fix))); // วันที่ทำที่กรอกเอง
         var kind = dm[s.dept] ? dm[s.dept].kind : '', hr = hoursOf(s), a = start, b = start, h = 0;
+        if (j.sim && hr.est) hr = { days: 1, est: true }; // ไม่มีชม. (ไม่มีจำนวน/ค่ามาตรฐาน) → สมมุติ 1 วัน
         if (kind === 'purchase') { a = nextWork(today); b = workDays(a, paperDays); }
         else if (s.dept === 'DLV') { a = b = start; }
         else if (s.dept === 'SUP') { b = workDays(a, supDays); }
@@ -2544,10 +2623,14 @@ function createCore(store) {
           }
           a = first === null ? start : first;
         }
+        var ex = j.sim ? Math.max(0, Math.min(30, Math.round(num(s.ex)))) : 0, x0 = '';
+        if (ex > 0) { x0 = isoN(b); b = workDays(b + 1, ex); } // เผื่อเวลา +N วันทำงาน → ขั้นถัดไปรอจนจบ
         endOf[s.stepId] = b;
         var ps = isoN(a), pe = isoN(b);
         if (ps !== r.a || pe !== (r.b || r.a)) jr.changed++;
-        jr.steps.push({ stepId: s.stepId, dept: s.dept, subtype: s.subtype, seq: s.seq, ps: ps, pe: pe, h: r2(h), est: hr.est ? 1 : 0, plan: 1, was: r.a ? r.a + (r.b && r.b !== r.a ? '~' + r.b : '') : '' });
+        var o2 = { stepId: s.stepId, dept: s.dept, subtype: s.subtype, seq: s.seq, ps: ps, pe: pe, h: r2(h), est: hr.est ? 1 : 0, plan: 1, was: r.a ? r.a + (r.b && r.b !== r.a ? '~' + r.b : '') : '' };
+        if (j.sim) { o2.part = s.part; o2.ex = ex; o2.x0 = x0; o2.fix = s.fix || ''; o2.days = hr.days || 0; }
+        jr.steps.push(o2);
       });
       jr.steps.forEach(function (x) { if (x.pe && x.pe > jr.finish) jr.finish = x.pe; });
       jr.late = !!(j.dueDate && jr.finish && jr.finish > j.dueDate);
@@ -2605,20 +2688,117 @@ function createCore(store) {
     var at = store.read('PlanHist').reduce(function (a, h) { return str(h.at) > a ? str(h.at) : a; }, '');
     return { lastAt: at };
   };
-  /** จำลองงาน: ใส่งานที่ยังไม่รับ แล้วดูว่าจะเสร็จวันไหน (ไม่บันทึกอะไร) */
-  api.simulateJob = function (token, job, steps) {
-    auth(token, { admin: true });
-    job = job || {};
-    var j = { jobId: '__sim', jobNo: str(job.jobNo) || 'งานจำลอง', jobName: str(job.jobName) || 'งานจำลอง', customer: str(job.customer), dueDate: ymd(job.dueDate),
-      priority: str(job.priority), status: 'active', qty: num(job.qty), sim: true, plannedAt: '9999' };
-    var dm = byKey(departments(), 'code');
-    var ss = (steps || []).filter(function (s) { return s && dm[str(s.dept)]; }).slice(0, 60).map(function (s, i) {
-      return normStep({ stepId: '__sim' + i, jobId: '__sim', seq: num(s.seq) || i + 1, dept: str(s.dept), subtype: str(s.subtype), targetQty: num(s.targetQty), planHrs: num(s.planHrs), unit: str(s.unit), status: 'pending' });
+  /**
+   * 🧪 จำลองงาน (แบบหน้าต่างจำลองของระบบเดิม) — ไม่บันทึกอะไรลงแผนจริง
+   *  o = { name, cust, qty, start, due, ship, sales, rush, parts:[{ part, steps:[{ dept, subtype, targetQty, unit, planHrs, date, ex }] }] }
+   *  - ชม.ของขั้น = ชม.ที่กรอก หรือคิดจากค่ามาตรฐานเครื่อง (เหมือนแผนจริง) · ไม่มีทั้งคู่ = สมมุติ 1 วัน
+   *  - ใส่งานจำลองต่อท้ายคิวงานจริงทั้งแผน แล้วให้ตัวจัดคิวคิดตามกำลังเครื่อง · แต่ละชิ้นส่วนเดินคู่ขนาน
+   *  - ⚡ แทรกคิว = งานจำลองได้กำลังเครื่องก่อนทุกงาน → เทียบวันของงานจริงที่โดนเลื่อน
+   *  - ⏳ เผื่อเวลา +N วันทำงานต่อขั้น · วันที่ทำ = ล็อกวันเริ่มของขั้นนั้น
+   */
+  function simInput(o) {
+    o = o || {};
+    var dm = byKey(departments(), 'code'), seq = 0, steps = [], parts = [];
+    (o.parts || []).slice(0, 10).forEach(function (p, pi) {
+      var L = ((p && p.steps) || []).filter(function (s) { return s && dm[str(s.dept)] && str(s.dept) !== 'DLV'; }).slice(0, 40);
+      if (!L.length) return;
+      parts.push({ part: str(p.part).slice(0, 60) || 'ชิ้นส่วน ' + (pi + 1), idx: pi });
+      L.forEach(function (s) {
+        seq++;
+        var x = normStep({ stepId: '__sim' + seq, jobId: '__sim', seq: seq, dept: str(s.dept), subtype: str(s.subtype), targetQty: num(s.targetQty), planHrs: num(s.planHrs), unit: str(s.unit), status: 'pending' });
+        x.part = pi; x.ex = Math.max(0, Math.min(30, Math.round(num(s.ex)))); x.fix = ymd(s.date);
+        steps.push(x);
+      });
     });
-    if (!ss.length) fail('ใส่ขั้นตอนอย่างน้อย 1 ขั้น');
-    var r = schedule({ mode: 'empty', extra: { job: j, steps: ss } });
-    var sim = r.jobs.filter(function (x) { return x.sim; })[0];
-    return { from: r.from, sim: sim, lateOthers: r.jobs.filter(function (x) { return !x.sim && x.late; }).length };
+    if (!steps.length) fail('ยังไม่มีขั้นตอน — เพิ่มขั้นในชิ้นส่วนก่อน');
+    var job = { jobId: '__sim', jobNo: 'จำลอง', jobName: str(o.name) || 'งานจำลอง', customer: str(o.cust), dueDate: ymd(o.due), qty: num(o.qty),
+      priority: '', status: 'active', sim: true, start: ymd(o.start), plannedAt: '9999' };
+    return { job: job, steps: steps, parts: parts };
+  }
+  function simCalc(o) {
+    var I = simInput(o), rush = !!(o && o.rush);
+    var run = function (r) { return schedule({ mode: 'auto', extra: { job: JSON.parse(JSON.stringify(I.job)), steps: I.steps.map(function (s) { var c = JSON.parse(JSON.stringify(s)); return c; }), rush: r } }); };
+    var M1 = run(rush), M0 = rush ? run(false) : null, hol = holidayMap();
+    var sim = M1.jobs.filter(function (x) { return x.sim; })[0], fin = sim ? sim.finish : '';
+    var parts = I.parts.map(function (p) {
+      var st = sim.steps.filter(function (x) { return x.part === p.idx; }).map(function (x) {
+        return { dept: x.dept, subtype: x.subtype, ps: x.ps, pe: x.pe, h: x.h, est: x.est, ex: x.ex, x0: x.x0, fix: x.fix, days: x.days };
+      });
+      return { part: p.part, steps: st, hrs: r2(st.reduce(function (t, x) { return t + num(x.h); }, 0)), est: st.filter(function (x) { return x.est; }).length };
+    });
+    var due = ymd(o.due), ship = ymd(o.ship);
+    if (!ship && fin) { var n = dayN(fin) + 1; for (var g = 0; g < 60 && !isWorkN(n, hol); g++) n++; ship = isoN(n); }
+    var res = { from: M1.from, start: ymd(o.start) && ymd(o.start) > M1.from ? ymd(o.start) : M1.from, finish: fin, due: due, ship: ship,
+      ok: due && fin ? fin <= due : null, late: due && fin ? dayN(fin) - dayN(due) : 0, rush: rush ? 1 : 0, parts: parts,
+      nEst: parts.reduce(function (t, p) { return t + p.est; }, 0), lateOthers: M1.jobs.filter(function (x) { return !x.sim && x.late; }).length };
+    if (M0) {
+      var base = {}, out = [], jobs = [], tot = 0;
+      M0.jobs.forEach(function (j) { if (!j.sim) base[j.jobId] = j; });
+      M1.jobs.forEach(function (j) {
+        var b = base[j.jobId]; if (j.sim || !b) return;
+        var bs = byKey(b.steps, 'stepId'), n = 0;
+        j.steps.forEach(function (s) {
+          var q = bs[s.stepId]; if (!q || (q.ps === s.ps && q.pe === s.pe)) return;
+          n++; tot++;
+          if (out.length < 80) out.push({ jobNo: j.jobNo, jobName: j.jobName, dept: s.dept, subtype: s.subtype, s0: q.ps, e0: q.pe, s1: s.ps, e1: s.pe });
+        });
+        if (n) jobs.push({ jobNo: j.jobNo, jobName: j.jobName, due: j.dueDate, f0: b.finish, f1: j.finish, n: n, newLate: !!(j.late && !b.late) });
+      });
+      res.impact = { steps: out, jobs: jobs, n: tot, more: tot > out.length ? 1 : 0, newLate: jobs.filter(function (x) { return x.newLate; }).length };
+    }
+    return res;
+  }
+  api.simulateJob = function (token, o) {
+    auth(token, { admin: true });
+    return simCalc(o || {});
+  };
+  /** 📥 ลงแผนจริง: สร้างงาน "รอลงแผน" ตามขั้นตอนในหน้าจำลอง + วันผลิตตามผลจำลอง (ระบบจัดให้ → จัดคิวอัตโนมัติขยับได้) */
+  api.simCommit = function (token, o, jobNo) {
+    auth(token, { admin: true });
+    o = o || {}; jobNo = str(jobNo).slice(0, 60);
+    if (!jobNo) fail('ใส่เลขที่งานจริงก่อนลงแผน');
+    var r = simCalc(o), I = simInput(o), steps = [];
+    I.steps.forEach(function (s) {
+      var p = I.parts.filter(function (x) { return x.idx === s.part; })[0], q = r.parts.filter(function (x) { return x.part === p.part; })[0];
+      var k = I.steps.filter(function (x) { return x.part === s.part; }).indexOf(s), d = q && q.steps[k];
+      steps.push({ seq: steps.length + 1, dept: s.dept, subtype: s.subtype, detail: I.parts.length > 1 ? p.part : '', targetQty: s.targetQty, unit: s.unit,
+        planStart: d ? d.ps : '', planEnd: d ? d.pe : '', planHrs: s.planHrs || (d && !d.est ? d.h : ''), planAuto: d && d.ps ? '1' : '' });
+    });
+    var j = api.saveJob(token, { jobNo: jobNo, jobName: I.job.jobName, customer: I.job.customer, qty: I.job.qty, dueDate: I.job.dueDate, note: 'จากหน้าจำลองงาน' }, steps, { draft: true });
+    return { jobId: j.jobId, jobNo: jobNo, steps: steps.length, finish: r.finish };
+  };
+  /** 💾 ผลจำลองที่บันทึก (ทุกคนในทีม PPC เห็น · เก็บ 200 รายการล่าสุด) */
+  function simInfo(o, res) { return JSON.stringify({ cust: str(o.cust).slice(0, 80), qty: num(o.qty), finish: str(res && res.finish), due: str(o.due), ok: res ? res.ok : null, parts: (o.parts || []).length }); }
+  api.simList = function (token) {
+    auth(token, { admin: true });
+    return store.read('SimSaved').map(function (r) {
+      var i = {}; try { i = JSON.parse(str(r.info) || '{}'); } catch (e) {}
+      return { simId: str(r.simId), name: str(r.name), by: str(r.by), at: str(r.at), info: i };
+    }).sort(function (a, b) { return b.at.localeCompare(a.at); });
+  };
+  api.simSave = function (token, name, o, res) {
+    var u = auth(token, { admin: true });
+    name = str(name).slice(0, 100) || str(o && o.name) || 'งานจำลอง';
+    var data = JSON.stringify({ o: o || {}, res: res || null });
+    if (data.length > 45000) data = JSON.stringify({ o: o || {}, res: null });
+    if (data.length > 45000) fail('ข้อมูลจำลองยาวเกินไป — ลดจำนวนชิ้นส่วน/ขั้นตอน');
+    var id = store.uuid();
+    store.insert('SimSaved', { simId: id, name: name, data: data, info: simInfo(o || {}, res), by: u.username, at: nowIso() });
+    var L = store.read('SimSaved').sort(function (a, b) { return str(b.at).localeCompare(str(a.at)); });
+    L.slice(200).forEach(function (r) { store.remove('SimSaved', 'simId', r.simId); });
+    return { simId: id, name: name };
+  };
+  api.simGet = function (token, id) {
+    auth(token, { admin: true });
+    var r = store.read('SimSaved').filter(function (x) { return x.simId === id; })[0];
+    if (!r) fail('ไม่พบผลจำลองนี้ (อาจถูกลบแล้ว)');
+    var d = {}; try { d = JSON.parse(str(r.data) || '{}'); } catch (e) {}
+    return { simId: id, name: str(r.name), by: str(r.by), at: str(r.at), o: d.o || {}, res: d.res || null };
+  };
+  api.simDelete = function (token, id) {
+    auth(token, { admin: true });
+    store.remove('SimSaved', 'simId', str(id));
+    return true;
   };
 
   // ---------- 15) นัดส่งไฟล์งาน / อุปกรณ์จากลูกค้า ----------

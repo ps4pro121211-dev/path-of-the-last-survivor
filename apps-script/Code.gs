@@ -14,7 +14,7 @@ var WRITE_METHODS = {
   saveSettings: 1, saveJob: 1, setJobStatus: 1, deleteJob: 1, startStep: 1, logProduction: 1,
   completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1, releaseJobs: 1, importPlanJobs: 1, addDeliverySteps: 1, setDeptLangs: 1, setPlateUrl: 1,
   saveOptions: 1, saveHolidays: 1, dtSave: 1, dtDelete: 1, qcSave: 1, qcResult: 1, qcDelete: 1, rwSave: 1, rwDone: 1, rwDelete: 1,
-  dlSave: 1, dlSent: 1, dlDelete: 1, setStoreLoc: 1, dlAutoTruck: 1, bulkComplete: 1, setJobProgress: 1, autoPlan: 1, autoPlanUndo: 1,
+  dlSave: 1, dlSaveBatch: 1, simSave: 1, simDelete: 1, simCommit: 1, dlSent: 1, dlDelete: 1, setStoreLoc: 1, dlAutoTruck: 1, bulkComplete: 1, autoPlan: 1, autoPlanUndo: 1,
   archiveJobs: 1, unarchiveJob: 1, fdSave: 1, fdStatus: 1, fdDelete: 1, mailSendNow: 1,
   bootstrap: 1 // ครั้งแรกหลังอัปเดตโค้ด จะอัปเกรดแผนก/เครื่องจักรตามโรงงานให้อัตโนมัติ
 };

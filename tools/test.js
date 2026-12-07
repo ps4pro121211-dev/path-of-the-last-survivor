@@ -857,8 +857,30 @@ t('ฟีเจอร์ระบบแผนเดิม: วันหยุด
   assert.strictEqual(core.autoPlan(tk, { mode: 'empty' }).jobs.find(x => x.jobId === j.jobId).steps.filter(x => x.plan).length, 0);
   assert.strictEqual(core.autoPlan(tk, { mode: 'auto' }).jobs.find(x => x.jobId === j.jobId).steps.filter(x => x.plan).length, 3);
   // จำลองงาน: งานใหม่ต่อคิวหลังงานเดิมที่จองเครื่องไว้
-  const sim = core.simulateJob(tk, { jobName: 'ลองรับงาน', dueDate: iso(today + 30) }, [{ dept: 'PRN', subtype: 'พิมพ์ CD', targetQty: 80000 }]);
-  same([sim.sim.steps[0].ps, sim.sim.steps[0].h, sim.sim.late], [iso(w1), 10.5, false]); // แผนเดิมกระจาย 45.5/3 ≈ 15.2 ชม./วัน → w1 ยังว่าง ~7.3 ชม.
+  // จำลองงาน (แบบระบบเดิม): ต่อท้ายคิวงานจริง · ชิ้นส่วนเดินคู่ขนาน · ไม่มีชม. = สมมุติ 1 วัน · เผื่อเวลา +N วัน
+  const so = { name: 'ลองรับงาน', cust: 'ลูกค้า ข', qty: 1000, due: iso(today + 30), parts: [
+    { part: 'ปก', steps: [{ dept: 'PRN', subtype: 'พิมพ์ CD', targetQty: 200000, ex: 2 }, { dept: 'FLD', subtype: 'เครื่องพับ 1' }] },
+    { part: 'เนื้อใน', steps: [{ dept: 'CUT' }] }, { part: 'ว่าง', steps: [] }] };
+  const sim = core.simulateJob(tk, so), w5 = next(w4 + 1), w6 = next(w5 + 1), w7 = next(w6 + 1);
+  const sp = sim.parts[0].steps;
+  same([sim.parts.length, sp[0].ps, sp[0].x0, sp[0].pe, sp[0].h], [2, iso(w4), iso(w5), iso(w7), 25.5]); // พิมพ์คิวหลังงานจริง (w1,w3 เต็ม · w4 ว่าง 22 ชม.) · +2 วันทำงาน
+  same([sp[1].est, sp[1].days, sp[1].ps > sp[0].pe], [1, 1, true]);
+  same([sim.parts[1].part, sim.parts[1].steps[0].ps, sim.ok, sim.nEst], ['เนื้อใน', iso(w1), true, 2]);
+  assert.ok(sim.finish === sp[1].pe && sim.ship > sim.finish && !sim.impact);
+  // แทรกคิว: งานจำลองได้กำลังเครื่องก่อน → เห็นงานจริงที่โดนเลื่อน
+  const rush = core.simulateJob(tk, Object.assign({}, so, { rush: 1 }));
+  same([rush.parts[0].steps[0].ps, rush.impact.jobs.map(x => x.jobNo)], [iso(w1), ['SC-1']]);
+  assert.ok(rush.impact.steps.some(x => x.dept === 'PRN' && x.e1 > x.e0));
+  assert.throws(() => core.simulateJob(tk, { parts: [{ steps: [] }] }), /ยังไม่มีขั้นตอน/);
+  // บันทึก / เปิด / ลบ ผลจำลอง
+  const sv = core.simSave(tk, 'ลองรับงาน A', so, sim);
+  same(core.simList(tk).map(x => [x.name, x.info.finish]), [['ลองรับงาน A', sim.finish]]);
+  same(core.simGet(tk, sv.simId).o.parts[0].part, 'ปก');
+  core.simDelete(tk, sv.simId); same(core.simList(tk), []);
+  // ลงแผนจริง → งานรอลงแผน + วันผลิตตามผลจำลอง (ชิ้นส่วนอยู่ในรายละเอียดขั้น)
+  const cm = core.simCommit(tk, so, 'SIM-1'), cj = core.getJob(tk, cm.jobId);
+  same([cj.status, cj.customer, cj.steps.map(x => x.dept), cj.steps[0].detail, cj.steps[0].planStart, cj.steps[0].planAuto], ['planning', 'ลูกค้า ข', ['PRN', 'FLD', 'CUT', 'DLV'], 'ปก', iso(w4), '1']);
+  assert.throws(() => core.simCommit(tk, so, 'SIM-1'), /มีอยู่แล้ว/);
   assert.strictEqual(core.getJob(tk, j.jobId).steps.length, 3, 'จำลองไม่บันทึก');
   const und = core.autoPlanUndo(tk);
   assert.ok(und.restored >= 3);
@@ -868,7 +890,7 @@ t('ฟีเจอร์ระบบแผนเดิม: วันหยุด
   const op = core.saveOptions(tk, { mailPpcTo: 'ppc@example.com, bad, x@y', mailPpcHour: 30, schedDryDays: -2, hack: 1 });
   same([op.mailPpcTo, op.mailPpcHour, op.schedDryDays, op.hack], ['ppc@example.com', '23', '0', null]);
 });
-t('ฟีเจอร์ระบบแผนเดิม: QC · งานซ่อม · แผนส่ง/งานฝาก · จัดรถ · งานวันนี้ · ขยับขั้น · นัดดูสี · นัดส่งไฟล์ · KPI · คลังงาน · อีเมล', () => {
+t('ฟีเจอร์ระบบแผนเดิม: QC · งานซ่อม · แผนส่ง/งานฝาก · จัดรถ · งานวันนี้ · นัดดูสี · นัดส่งไฟล์ · KPI · คลังงาน · อีเมล', () => {
   const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
   const st = new ctx.LocalStore('glph_');
   const core = ctx.createCore(st);
@@ -904,10 +926,7 @@ t('ฟีเจอร์ระบบแผนเดิม: QC · งานซ่
   const bk = core.bulkComplete(cut, [sid('CUT'), 'rw:' + rw.find(r => r.dept === 'CUT').rwId, sid('QC')]);
   same([bk.ok, bk.errors.length], [2, 1]);
   assert.strictEqual(core.rwList(qc, { open: 1 }).length, 1);
-  // ขยับขั้นงานผลิต: กลับไปอยู่ขั้นตัด แล้วจบทั้งงาน (ยกเว้นจัดส่ง)
-  core.setJobProgress(tk, [{ jobId: j.jobId, stepId: sid('CUT') }]);
-  same(core.getJob(tk, j.jobId).steps.map(s => s.dept + ':' + s.stage), ['PRN:done', 'CUT:in_progress', 'QC:upcoming', 'DLV:upcoming']);
-  core.setJobProgress(tk, [{ jobId: j.jobId, stepId: sid('DLV') }]);
+  core.completeStep(tk, sid('QC'));
   same(core.getJob(tk, j.jobId).steps.map(s => s.stage), ['done', 'done', 'done', 'ready']);
   // แผนส่ง: แบ่งส่ง 2 รอบ → งานฝาก → ส่งครบ = ปิดขั้นจัดส่ง + งานเสร็จ
   assert.throws(() => core.dlSave(cut, { jobId: j.jobId }), /จัดส่ง/);
@@ -925,6 +944,20 @@ t('ฟีเจอร์ระบบแผนเดิม: QC · งานซ่
   assert.strictEqual(core.getJob(tk, j.jobId).steps.find(s => s.dept === 'DLV').stage, 'in_progress');
   same(core.dlSent(dlvU, d2.dlId).closed, true);
   same([core.getJob(tk, j.jobId).status, core.dlList(dlvU, {}).consign.some(x => x.jobId === j.jobId)], ['completed', false]);
+  // แผนส่งแบบหน้าต่างเดิม: จำนวนว่าง = ที่เหลือ · แบ่งส่ง + ที่เหลือเป็นงานฝาก (รอเรียก) · บันทึกหลายรอบครั้งเดียว
+  const j3 = core.saveJob(tk, { jobNo: 'G-3', jobName: 'โบรชัวร์', qty: 1000, unit: 'ชิ้น' }, [{ seq: 1, dept: 'CUT' }]);
+  core.completeStep(tk, core.getJob(tk, j3.jobId).steps.find(s => s.dept === 'CUT').stepId);
+  let D = core.dlSaveBatch(dlvU, [{ t: 'add', jobId: j3.jobId, f: { qty: 300, date: '2026-12-16', slot: 'เช้า', place: 'ที่อยู่ลูกค้า', truck: 'คัน 1' } }, { t: 'add', jobId: j3.jobId, f: { qty: '', date: '2026-12-17' }, fk: 1 }]);
+  let R3 = D.rows.filter(r => r.jobId === j3.jobId);
+  same(R3.map(r => [r.round, r.use, r.fk, r.planDate, r.hrs]), [[1, 300, 0, '2026-12-16', 1], [2, 700, 1, '', 1]]);
+  same([D.res.add, D.jobs[j3.jobId].made, D.opts.slot.length > 0], [2, 1, true]);
+  assert.throws(() => core.dlSaveBatch(dlvU, [{ t: 'upd', dlId: R3[0].dlId, f: { qty: -5 } }]), /มากกว่า 0/);
+  assert.throws(() => core.dlSaveBatch(cut, []), /จัดส่ง/);
+  D = core.dlSaveBatch(dlvU, [{ t: 'add', jobId: j3.jobId, f: { qty: 200, date: '2026-12-18' } }, { t: 'upd', dlId: R3[0].dlId, f: { sent: 1 } }]);
+  R3 = D.rows.filter(r => r.jobId === j3.jobId);
+  same([R3.map(r => r.use), R3[0].sentQty, D.res.closed], [[300, 500, 200], 300, 0]);
+  D = core.dlSaveBatch(dlvU, [{ t: 'upd', dlId: R3[2].dlId, f: { sent: 1 } }, { t: 'upd', dlId: R3[1].dlId, f: { date: '2026-12-20', sent: 1 }, fk: 0 }]);
+  same([D.res.sent, D.res.closed, core.getJob(tk, j3.jobId).status], [2, 1, 'completed']);
   // นัดส่งไฟล์งาน
   assert.throws(() => core.fdSave(cut, { date: '2026-12-09', customer: 'ก' }), /กราฟฟิก/);
   assert.throws(() => core.fdSave(tk, { date: '2026-12-09' }), /ลูกค้า/);
@@ -936,7 +969,7 @@ t('ฟีเจอร์ระบบแผนเดิม: QC · งานซ่
   const k = core.kpi(tk, new Date().toISOString().slice(0, 7));
   assert.ok(k.jobs.done >= 1 && k.qc.fail === 1 && k.depts.some(d => d.code === 'CUT' && d.rework === 1));
   // คลังงานเก่า: ย้ายงานเสร็จออกจากรายการปกติ → ค้นได้ในคลัง → ดึงกลับได้
-  assert.strictEqual(core.archiveJobs(tk, 0), 1);
+  assert.strictEqual(core.archiveJobs(tk, 0), 2); // G-1 + G-3
   assert.ok(!core.listJobs(tk, { status: 'all' }).some(x => x.jobNo === 'G-1'));
   assert.ok(core.listJobs(tk, { status: 'archived' }).some(x => x.jobNo === 'G-1'));
   core.unarchiveJob(tk, j.jobId);

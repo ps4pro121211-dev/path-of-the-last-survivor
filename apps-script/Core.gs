@@ -8,12 +8,12 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-c';
+var APP_VERSION = '2026.12.07-d';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
   Sessions: ['token', 'username', 'expiresAt'],
-  Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount', 'phase', 'langs'],
+  Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount', 'phase', 'langs', 'waitPaper'],
   Jobs: ['jobId', 'jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'qty', 'unit', 'size', 'pages', 'paper',
     'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt', 'plannedBy', 'plannedAt'],
   Steps: ['stepId', 'jobId', 'seq', 'dept', 'subtype', 'detail', 'unit', 'targetQty', 'targetSigs', 'wasteAllow',
@@ -226,7 +226,8 @@ function createCore(store) {
         code: str(d.code), name: str(d.name), order: num(d.order), kind: str(d.kind) || 'general',
         subtypes: str(d.subtypes), unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords),
         color: str(d.color) || '#64748b', active: str(d.active) !== 'FALSE' && d.active !== false,
-        division: str(d.division), headcount: num(d.headcount) || '', phase: deptPhaseKey(d), langs: normLangs(d.langs)
+        division: str(d.division), headcount: num(d.headcount) || '', phase: deptPhaseKey(d), langs: normLangs(d.langs),
+        waitPaper: str(d.waitPaper) === '' ? str(d.code) === 'CUT' : /^(true|1|yes)$/i.test(str(d.waitPaper))
       };
     });
     list.sort(function (a, b) { return a.order - b.order; });
@@ -404,23 +405,43 @@ function createCore(store) {
     return o;
   }
 
-  /** แผนกที่ไม่ต้องรอ: ขั้นตอนถัดไปเริ่มได้เลยโดยไม่ต้องรอแผนกนี้เสร็จ (จัดซื้อ / สั่งกระดาษ) */
+  /**
+   * แผนกที่ไม่ต้องรอ: ขั้นตอนถัดไปเริ่มได้เลยโดยไม่ต้องรอแผนกนี้เสร็จ (จัดซื้อ / สั่งกระดาษ) — แสดงสถานะกระดาษแทน
+   * ยกเว้นแผนกที่ตั้ง "รอกระดาษ" (ค่าเริ่มต้น = ตัด) ต้องรอจัดซื้อเสร็จก่อน → อยู่ใน งานที่จะเข้ามา
+   */
   function noWaitDepts() {
-    var m = {};
-    departments().forEach(function (d) { if (d.kind === 'purchase') m[d.code] = true; });
+    var m = { __wp: {} };
+    departments().forEach(function (d) { if (d.kind === 'purchase') m[d.code] = true; if (d.waitPaper) m.__wp[d.code] = true; });
     return m;
+  }
+  /** สถานะกระดาษของงาน (จากขั้นจัดซื้อ): none = ยังไม่เข้า · part = เข้าแล้วไม่ครบ · ok = ครบ */
+  function paperState(steps, nw) {
+    var P = steps.filter(function (o) { return nw[o.dept] && o.status !== 'skipped'; });
+    if (!P.length) return null;
+    var need = 0, got = 0, done = true;
+    P.forEach(function (o) { need += num(o.targetQty); got += num(o.goodQty); if (o.status !== 'done') done = false; });
+    return { need: need, got: got, unit: P[0].unit || 'รีม', done: done, st: done || (need > 0 && got >= need) ? 'ok' : got > 0 ? 'part' : 'none' };
   }
   /** คำนวณสถานะของแต่ละขั้นตอน: upcoming (รอขั้นก่อนหน้า) / ready / in_progress / done / skipped */
   function annotate(steps, nw) {
     nw = nw || noWaitDepts();
     steps.sort(function (a, b) { return a.seq - b.seq; });
     steps.forEach(function (s) {
+      var wp = nw.__wp && nw.__wp[s.dept];
       var blockers = steps.filter(function (o) {
-        return o.seq < s.seq && o.status !== 'done' && o.status !== 'skipped' && !nw[o.dept];
+        return o.seq < s.seq && o.status !== 'done' && o.status !== 'skipped' && (!nw[o.dept] || wp);
       });
       s.waitingFor = blockers.map(function (o) { return o.dept; });
       if (s.status === 'done' || s.status === 'skipped' || s.status === 'in_progress') s.stage = s.status;
       else s.stage = blockers.length ? 'upcoming' : 'ready';
+    });
+    var pp = paperState(steps, nw);
+    steps.forEach(function (s) { s.paper = pp && !nw[s.dept] ? pp : null; });
+    // งานเดียวกันมีหลายขั้นในแผนกเดียว: ขั้นหลังที่ยังรอ นับเป็นงานเดียวกับขั้นแรก (ไม่ขึ้นซ้ำใน งานที่จะเข้ามา)
+    steps.forEach(function (s, i) {
+      s.dupWait = s.stage === 'upcoming' && steps.some(function (o, k) {
+        return o !== s && o.dept === s.dept && o.status !== 'done' && o.status !== 'skipped' && (o.seq < s.seq || (o.seq === s.seq && k < i));
+      });
     });
     return steps;
   }
@@ -608,6 +629,7 @@ function createCore(store) {
         phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
       };
       if (d.langs !== undefined) row.langs = normLangs(d.langs);
+      if (d.waitPaper !== undefined) row.waitPaper = d.waitPaper === true || /^(true|1)$/i.test(str(d.waitPaper)) ? 'TRUE' : 'FALSE';
       if (existing[d.code]) store.update('Departments', 'code', d.code, row); else store.insert('Departments', row);
     });
     // แผนกที่ถูกลบออกจากรายการ -> ปิดการใช้งาน (ไม่ลบเพื่อเก็บประวัติ)
@@ -1080,6 +1102,7 @@ function createCore(store) {
         phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
     };
     if (d.langs !== undefined) row.langs = normLangs(d.langs);
+    if (d.waitPaper !== undefined) row.waitPaper = d.waitPaper === true || /^(true|1)$/i.test(str(d.waitPaper)) ? 'TRUE' : 'FALSE';
     if (exists) store.update('Departments', 'code', code, row); else store.insert('Departments', row);
     return departments();
   };
@@ -1296,7 +1319,7 @@ function createCore(store) {
       var all = steps[jobId];
       all.forEach(function (s) {
         if (s.dept !== dept) return;
-        if (s.stage === 'skipped') return;
+        if (s.stage === 'skipped' || s.dupWait) return;
         if (s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() < cutoff) return;
         var prev = all.filter(function (o) { return o.seq < s.seq; });
         var next = all.filter(function (o) { return o.seq > s.seq; });
@@ -1465,7 +1488,7 @@ function createCore(store) {
       var j = jobs[jobId];
       if (!j || j.status === 'cancelled' || j.status === 'planning') return;
       steps[jobId].forEach(function (s) {
-        var c = counts[s.dept]; if (!c) return;
+        var c = counts[s.dept]; if (!c || s.dupWait) return;
         if (s.stage === 'done') { if (j.status !== 'completed') c.done++; } else if (c[s.stage] !== undefined) c[s.stage]++;
       });
     });
@@ -1509,7 +1532,7 @@ function createCore(store) {
         onHold: j.status === 'hold', subtype: s.subtype, assignee: s.assignee, startedAt: s.startedAt, unit: s.unit,
         goodQty: s.goodQty, wasteQty: s.wasteQty, targetQty: s.targetQty, wasteAllow: s.wasteAllow,
         itemsDone: items.filter(function (it) { return it.done; }).length, itemsTotal: items.length, currentItem: cur ? cur.name : '',
-        waitingFor: s.waitingFor || [], last: last[s.stepId] || null,
+        waitingFor: s.waitingFor || [], last: last[s.stepId] || null, paper: s.paper || null,
         nextDepts: next.length ? next.filter(function (o) { return o.seq === next[0].seq; }).map(function (o) { return o.dept; }) : []
       };
     }
@@ -1520,7 +1543,7 @@ function createCore(store) {
         var r = res[s.dept]; if (!r) return;
         if (s.stage === 'in_progress') r.working.push(brief(s, j, steps[jobId]));
         else if (s.stage === 'ready') r.ready.push(brief(s, j, steps[jobId]));
-        else if (s.stage === 'upcoming') r.upcoming.push(brief(s, j, steps[jobId]));
+        else if (s.stage === 'upcoming' && !s.dupWait) r.upcoming.push(brief(s, j, steps[jobId]));
         else if (s.stage === 'done' && s.finishedAt && new Date(s.finishedAt).getTime() >= t0) r.doneToday++;
       });
     });
@@ -1886,7 +1909,7 @@ function createCore(store) {
       var d0 = named[0][0];
       if (!admin && d0.code !== user.dept) return 'คุณดูได้เฉพาะงานของแผนก ' + dn(user.dept);
       var g = { in_progress: [], ready: [], upcoming: [] };
-      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { if (s.dept === d0.code && g[s.stage]) g[s.stage].push(j); }); });
+      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { if (s.dept === d0.code && !s.dupWait && g[s.stage]) g[s.stage].push(j); }); });
       Object.keys(g).forEach(function (k) { g[k].sort(byDue); });
       return '🏭 **แผนก' + d0.name + '**\n' +
         '🔵 กำลังผลิต ' + g.in_progress.length + ' งาน' + (g.in_progress.length ? '\n' + list(g.in_progress, 10) : '') + '\n\n' +
@@ -1910,7 +1933,7 @@ function createCore(store) {
     // 8) ภาพรวมงานค้างแต่ละแผนก
     if (has(/แผนก|ค้าง|คิว|ภาพรวม|สรุป|ทั้งหมด|สถานะ|กี่งาน|เท่าไร|เท่าไหร่/)) {
       var cnt = {};
-      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { var c = cnt[s.dept] = cnt[s.dept] || { in_progress: 0, ready: 0, upcoming: 0 }; if (s.stage in c) c[s.stage]++; }); });
+      live.forEach(function (j) { (steps[j.jobId] || []).forEach(function (s) { if (s.dupWait) return; var c = cnt[s.dept] = cnt[s.dept] || { in_progress: 0, ready: 0, upcoming: 0 }; if (s.stage in c) c[s.stage]++; }); });
       var rows = depts.filter(function (d) { return d.active && d.kind !== 'plan' && cnt[d.code] && (admin || d.code === user.dept); }).map(function (d) {
         var c = cnt[d.code]; return '• **' + d.name + '**: กำลังผลิต ' + c.in_progress + ' · พร้อมผลิต ' + c.ready + ' · จะเข้ามา ' + c.upcoming;
       });
@@ -1983,7 +2006,7 @@ function createCore(store) {
     var samples = [
       { job: { jobNo: 'DEMO-6912-001', jobName: 'หนังสือเรียนคณิตศาสตร์ ป.4', customer: 'สำนักพิมพ์ตัวอย่าง', openDate: d(-3), dueDate: d(7), qty: 3000, unit: 'เล่ม', size: 'A4', pages: '160', paper: 'ปอนด์ 70 แกรม / ปก อาร์ตการ์ด 260 แกรม', colors: '4/4', priority: '1' },
         steps: [
-          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'กระดาษปอนด์ 70g 31x43" / อาร์ตการ์ด 260g 25x36"', paperType: 'ปอนด์ 70 แกรม', paperBrand: 'Double A', paperSize: '31x43', reams: 120, unit: 'รีม', _status: 'done' },
+          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'กระดาษปอนด์ 70g 31x43" / อาร์ตการ์ด 260g 25x36"', paperType: 'ปอนด์ 70 แกรม', paperBrand: 'Double A', paperSize: '31x43', reams: 120, targetQty: 120, unit: 'รีม', _status: 'done' },
           { seq: 2, dept: 'GRA', detail: 'จัดหน้า 160 หน้า + ปก', _status: 'done' },
           { seq: 3, dept: 'ODM', detail: 'ปรู๊ฟดิจิตอลให้ลูกค้าเซ็น', targetQty: 2, _status: 'in_progress' },
           { seq: 3, dept: 'PLT', detail: 'เพลทเนื้อใน + ปก', unit: 'กรอบ', _status: 'ready', items: [
@@ -2002,7 +2025,7 @@ function createCore(store) {
         ] },
       { planShift: -1, job: { jobNo: 'DEMO-6912-002', jobName: 'กล่องสบู่สมุนไพร', customer: 'บริษัท ตัวอย่าง จำกัด', openDate: d(-6), dueDate: d(2), qty: 10000, unit: 'ใบ', size: '8x5x3 ซม.', paper: 'กล่องแป้งหลังเทา 350 แกรม', colors: '4/0', priority: '2' },
         steps: [
-          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'กล่องแป้ง 350g', paperType: 'กล่องแป้งหลังเทา 350g', paperBrand: 'SCG', paperSize: '25x36', reams: 12, unit: 'รีม', _status: 'done' },
+          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'กล่องแป้ง 350g', paperType: 'กล่องแป้งหลังเทา 350g', paperBrand: 'SCG', paperSize: '25x36', reams: 12, targetQty: 12, unit: 'รีม', _status: 'done' },
           { seq: 2, dept: 'GRA', _status: 'done' },
           { seq: 3, dept: 'PLT', unit: 'กรอบ', _status: 'done', items: [{ name: 'ตัวกล่อง (4/0)', target: 1, unit: 'กรอบ', info: '4 แผ่น/กรอบ' }] },
           { seq: 4, dept: 'PRN', subtype: 'พิมพ์ CD', detail: '4 สี 1 ยก', wasteAllow: 150, _status: 'in_progress', _good: 1200, _waste: 40, _sigs: 0, items: [
@@ -2015,7 +2038,7 @@ function createCore(store) {
         ] },
       { planShift: 3, job: { jobNo: 'DEMO-6912-003', jobName: 'สมุดโน้ตปกแข็ง ห่วง', customer: 'ร้านเครื่องเขียนตัวอย่าง', openDate: d(-1), dueDate: d(14), qty: 500, unit: 'เล่ม', size: 'A5', pages: '100', paper: 'ถนอมสายตา 80 แกรม', colors: '1/1', priority: '' },
         steps: [
-          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'ถนอมสายตา 80g', paperType: 'ถนอมสายตา 80 แกรม', paperBrand: 'Green Read', paperSize: '31x43', reams: 8, unit: 'รีม' },
+          { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'ถนอมสายตา 80g', paperType: 'ถนอมสายตา 80 แกรม', paperBrand: 'Green Read', paperSize: '31x43', reams: 8, targetQty: 8, unit: 'รีม', _status: 'in_progress', _good: 3, _waste: 0, _sigs: 0 },
           { seq: 2, dept: 'GRA' },
           { seq: 3, dept: 'PLT', unit: 'กรอบ', items: [{ name: 'เนื้อใน (1/1)', target: 3, unit: 'กรอบ', info: '2 แผ่น/กรอบ' }] },
           { seq: 4, dept: 'PRN', subtype: 'พิมพ์ Komori', items: [
@@ -2031,7 +2054,7 @@ function createCore(store) {
     // งานที่อัปโหลดเข้าระบบแล้ว แต่ PPC ยังไม่ลงแผนผลิต
     samples.push(
       { draft: true, job: { jobNo: 'DEMO-6912-004', jobName: 'โบรชัวร์พับ 3 ตอน', customer: 'บริษัท ตัวอย่างการตลาด จำกัด', openDate: d(0), dueDate: d(4), qty: 5000, unit: 'แผ่น', size: 'A4 พับ 3', paper: 'อาร์ตมัน 128 แกรม', colors: '4/4', priority: '1' },
-        steps: [{ seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', paperType: 'อาร์ตมัน 128 แกรม', reams: 6, unit: 'รีม' }, { seq: 1, dept: 'GRA' }, { seq: 2, dept: 'PLT', unit: 'กรอบ', items: [{ name: 'ยก 1 (4/4)', target: 2, unit: 'กรอบ' }] },
+        steps: [{ seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', paperType: 'อาร์ตมัน 128 แกรม', reams: 6, targetQty: 6, unit: 'รีม' }, { seq: 1, dept: 'GRA' }, { seq: 2, dept: 'PLT', unit: 'กรอบ', items: [{ name: 'ยก 1 (4/4)', target: 2, unit: 'กรอบ' }] },
           { seq: 3, dept: 'PRN', items: [{ name: 'ยก 1 · ตัวโบรชัวร์', sheets: 2500, after: 100, allow: 120, target: 2600, unit: 'แผ่น' }] }, { seq: 4, dept: 'FLD', targetQty: 5000 }, { seq: 5, dept: 'PCK' }] },
       { draft: true, job: { jobNo: 'DEMO-6912-005', jobName: 'สติ๊กเกอร์ฉลากขวด', customer: 'ร้านกาแฟตัวอย่าง', openDate: d(0), dueDate: d(12), qty: 3000, unit: 'ดวง', size: '6×4 ซม.', paper: 'สติ๊กเกอร์ PP', colors: '4/0', priority: '' },
         steps: [] }

@@ -392,6 +392,39 @@ t('ขั้นตอนหลังจัดซื้อ/สั่งกระ�
   api('deleteJob', tok, j.jobId);
 });
 
+t('แผนกตัดรอกระดาษจากจัดซื้อ + เพลท (นับเป็นงานเดียว) · แผนกอื่นเห็นสถานะกระดาษ แดง/ส้ม/เขียว', () => {
+  const j = api('saveJob', tok, { jobNo: 'J-PAPER', jobName: 'ทดสอบกระดาษ' }, [{ seq: 1, dept: 'PUR', targetQty: 10 }, { seq: 1, dept: 'PLT' },
+    { seq: 2, dept: 'CUT', subtype: 'ตัดกระดาษเข้าเครื่อง' }, { seq: 2, dept: 'PRN', targetQty: 100 }, { seq: 5, dept: 'CUT', subtype: 'ตัดปลิวงานสำเร็จ' }], { noDelivery: true });
+  const get = () => api('getJob', tok, j.jobId).steps;
+  const cut = st => st.filter(s => s.dept === 'CUT'), prn = st => st.find(s => s.dept === 'PRN');
+  let st = get();
+  assert.deepStrictEqual(Array.from(cut(st)[0].waitingFor).sort(), ['PLT', 'PUR'], 'ตัดรอทั้งจัดซื้อและเพลท');
+  assert.strictEqual(prn(st).paper.st, 'none');
+  assert.strictEqual(st.find(s => s.dept === 'PUR').paper, null);
+  // งานที่จะเข้ามาของแผนกตัด: งานเดียวกัน = 1 รายการ
+  assert.strictEqual(api('deptQueue', tok, 'CUT').filter(x => x.job.jobId === j.jobId).length, 1);
+  assert.strictEqual(api('overview', tok).CUT.upcoming, api('deptQueue', tok, 'CUT').filter(x => x.step.stage === 'upcoming').length);
+  api('logProduction', tok, st.find(s => s.dept === 'PLT').stepId, { complete: true });
+  st = get();
+  assert.strictEqual(prn(st).stage, 'ready', 'พิมพ์เริ่มได้เลยไม่ต้องรอกระดาษ');
+  assert.strictEqual(cut(st)[0].stage, 'upcoming'); assert.deepStrictEqual(Array.from(cut(st)[0].waitingFor), ['PUR']);
+  api('logProduction', tok, st.find(s => s.dept === 'PUR').stepId, { good: 4 });
+  st = get();
+  assert.deepStrictEqual([prn(st).paper.st, prn(st).paper.got, prn(st).paper.need, cut(st)[0].stage], ['part', 4, 10, 'upcoming']);
+  api('logProduction', tok, st.find(s => s.dept === 'PUR').stepId, { good: 6, complete: true });
+  st = get();
+  assert.deepStrictEqual([prn(st).paper.st, cut(st)[0].stage, cut(st)[0].paper.st], ['ok', 'ready', 'ok']);
+  // ตั้งค่าแผนก: ปิด "รอกระดาษ" ของแผนกตัด → งานใหม่ตัดไม่ต้องรอจัดซื้อ
+  const d = api('deptInfo', tok, 'CUT').dept;
+  assert.strictEqual(d.waitPaper, true);
+  api('saveDepartment', tok, Object.assign({}, d, { waitPaper: false }), false);
+  const j2 = api('saveJob', tok, { jobNo: 'J-PAPER2', jobName: 'ทดสอบกระดาษ 2' }, [{ seq: 1, dept: 'PUR', targetQty: 5 }, { seq: 2, dept: 'CUT' }], { noDelivery: true });
+  assert.strictEqual(api('getJob', tok, j2.jobId).steps.find(s => s.dept === 'CUT').stage, 'ready');
+  api('saveDepartment', tok, Object.assign({}, d, { waitPaper: true }), false);
+  assert.strictEqual(api('getJob', tok, j2.jobId).steps.find(s => s.dept === 'CUT').stage, 'upcoming');
+  api('deleteJob', tok, j.jobId); api('deleteJob', tok, j2.jobId);
+});
+
 t('มอนิเตอร์แผนก: พนักงานเห็นเฉพาะแผนกตัวเอง + ยอดรายชั่วโมง/รายเครื่อง/รายคน/ความเคลื่อนไหว', () => {
   const u = api('login', 'somchai', 'pass1').token;
   const r = api('monitor', u, 'FLD'); // ขอแผนกอื่น -> ได้แผนกตัวเอง

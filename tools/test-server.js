@@ -54,9 +54,11 @@ let n = 0;
 async function t(name, fn) { await fn(); n++; console.log('✓', name); }
 let PORT, base, proc;
 const DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'printtrack-'));
+const PLATE = fs.mkdtempSync(path.join(os.tmpdir(), 'plate-'));
+fs.writeFileSync(path.join(PLATE, 'index.html'), '<!DOCTYPE html><title>PLATE-TEST</title>');
 function startServer() {
   return new Promise((resolve, reject) => {
-    proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(root, 'server/server.js')], { env: Object.assign({}, process.env, { DATA_DIR: DATA, PORT: String(PORT) }), stdio: ['ignore', 'pipe', 'pipe'] });
+    proc = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(root, 'server/server.js')], { env: Object.assign({}, process.env, { DATA_DIR: DATA, PORT: String(PORT), PLATE_DIR: PLATE }), stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     proc.stdout.on('data', d => { out += d; if (/เปิดแล้ว/.test(out)) resolve(); });
     proc.stderr.on('data', d => { out += d; });
@@ -77,6 +79,7 @@ async function api(method, ...args) {
   const bridgeUrl = 'http://127.0.0.1:' + bridgeSrv.address().port + '/exec';
   PORT = 20000 + Math.floor(Math.random() * 20000);
   base = 'http://127.0.0.1:' + PORT;
+  fs.writeFileSync(path.join(DATA, 'config.json'), JSON.stringify({ platePort: PORT + 1 }));
   try {
     await startServer();
     let tok;
@@ -96,6 +99,22 @@ async function api(method, ...args) {
       assert.ok(tok);
       const b = await api('bootstrap', tok);
       assert.strictEqual(b.appVersion, gas.APP_VERSION);
+    });
+    await t('ระบบเพลทรันในเซิร์ฟเวอร์เดียวกัน: /plate/ + พอร์ตเดิม + API เดิมของ PlateServer + เมนูเฉพาะแผนกเพลท', async () => {
+      assert.match(await (await fetch(base + '/plate/')).text(), /PLATE-TEST/);
+      const pb = 'http://127.0.0.1:' + (PORT + 1);
+      await new Promise(r => setTimeout(r, 200));
+      assert.match(await (await fetch(pb + '/')).text(), /PLATE-TEST/);
+      const ping = await (await fetch(base + '/api/ping')).json();
+      assert.deepStrictEqual([ping.server, ping.tokenRequired], ['plate-local', false]);
+      assert.deepStrictEqual(await (await fetch(pb + '/api/data?key=controlSheets', { method: 'POST', body: JSON.stringify([{ id: 1 }]) })).json(), { ok: true });
+      assert.deepStrictEqual(await (await fetch(base + '/api/data?key=controlSheets')).json(), [{ id: 1 }]);
+      assert.strictEqual(await (await fetch(base + '/api/data?key=nothing')).text(), 'null');
+      assert.strictEqual((await fetch(base + '/api/data?key=..%2Fconfig')).status, 400);
+      assert.strictEqual((await fetch(base + '/api/data?key=x', { headers: { 'cf-connecting-ip': '1.2.3.4' } })).status, 403, 'ผ่านลิงก์ภายนอกต้องมีรหัส');
+      assert.ok(fs.existsSync(path.join(DATA, 'plate', 'data', 'controlSheets.json')));
+      const html = await (await fetch(base + '/')).text();
+      assert.ok(html.includes('window.PLATE_URL = "plate/"') && html.includes('window.PLATE_DEPT = "PLT"'));
     });
     let jobId;
     await t('เปิดงานพร้อม PDF -> เก็บไฟล์ในเครื่อง + เปิดดูได้', async () => {
@@ -174,6 +193,7 @@ async function api(method, ...args) {
     bridgeSrv.close();
     if (process.exitCode || process.env.KEEP) console.log(fs.readFileSync(path.join(DATA, 'server.log'), 'utf8').split('\n').slice(-15).join('\n'));
     fs.rmSync(DATA, { recursive: true, force: true });
+    fs.rmSync(PLATE, { recursive: true, force: true });
   }
   console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ (เซิร์ฟเวอร์)`);
 })().catch(e => { console.error('✗', e); process.exit(1); });

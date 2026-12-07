@@ -53,7 +53,10 @@ const DEFAULT_CONFIG = {
   bridgeKey: '',          // รหัสที่ได้จากการรันฟังก์ชัน setupServerBridge ใน Apps Script
   backupTime: '02:00',    // เวลาสำรองข้อมูลอัตโนมัติทุกวัน
   sheetsEveryMin: 60,     // ส่งข้อมูลขึ้น Google Sheets ทุกกี่นาที (เฉพาะเมื่อมีการบันทึกใหม่) · 0 = วันละครั้งตามเวลาสำรอง
-  keepBackups: 30         // เก็บไฟล์สำรองย้อนหลังกี่วัน
+  keepBackups: 30,        // เก็บไฟล์สำรองย้อนหลังกี่วัน
+  platePort: 8080,        // ระบบเพลท (โฟลเดอร์ plate) เปิดที่พอร์ตเดิมของ PlateServer ด้วย — ลิงก์/บุ๊กมาร์กเดิมใช้ได้ต่อ · 0 = ไม่เปิดพอร์ตแยก
+  plateToken: '',         // รหัสของระบบเพลท (เหมือน config.json ของ PlateServer) · ใช้จากนอกโรงงานผ่านลิงก์ https ต้องตั้งรหัสนี้
+  plateDept: 'PLT'        // แผนกที่มีเมนู "บันทึก / อัปเดตเพลท"
 };
 function loadConfig() {
   let c = {};
@@ -347,12 +350,13 @@ function loginFailed(ip) {
 }
 
 /* ===================== หน้าเว็บ ===================== */
-let page = null, pageMtime = 0;
+let page = null, pageMtime = 0, pagePlate = false;
 function indexHtml() {
   const f = path.join(APPS, 'Index.html');
   const m = fs.statSync(f).mtimeMs;
-  if (!page || m !== pageMtime) {
-    const html = fs.readFileSync(f, 'utf8').replace('<!--DEMO_BACKEND-->', () => '<script>window.SERVER_API = "api";</script>');
+  if (!page || m !== pageMtime || pagePlate !== plateOn()) {
+    const html = fs.readFileSync(f, 'utf8').replace('<!--DEMO_BACKEND-->', () => '<script>window.SERVER_API = "api";' + (plateOn() ? 'window.PLATE_URL = "plate/";window.PLATE_DEPT = ' + JSON.stringify(String(config.plateDept || 'PLT')) + ';' : '') + '</script>');
+    pagePlate = plateOn();
     page = { raw: Buffer.from(html), gz: zlib.gzipSync(html), etag: '"' + crypto.createHash('md5').update(html).digest('hex') + '"' };
     pageMtime = m;
   }
@@ -375,10 +379,88 @@ function readBody(req, limit) {
   });
 }
 
+/* ===================== ระบบเพลท (PlateServer) — รันในเซิร์ฟเวอร์เดียวกัน =====================
+ *  วางหน้าเว็บระบบเพลทไว้ที่โฟลเดอร์ plate/index.html (ข้างโฟลเดอร์ server) แล้วเปิดเซิร์ฟเวอร์ใหม่
+ *  - หน้าเว็บ: http://เครื่อง:พอร์ต/plate/  และพอร์ตเดิมของ PlateServer (platePort, ค่าเริ่มต้น 8080) ที่ /
+ *  - API เดิมของ PlateServer: GET /api/ping · GET/POST /api/data?key=  (ข้อมูล 1 ไฟล์ JSON ต่อ 1 key)
+ *  - ข้อมูลอยู่ที่ data/plate/data · สำรองรายวันที่ data/plate/backup/YYYY-MM-DD (เก็บ 60 วัน)
+ */
+const PLATE_WEB = path.resolve(process.env.PLATE_DIR || path.join(ROOT, 'plate'));
+const PLATE_DATA = path.join(DATA, 'plate', 'data');
+const PLATE_BACKUP = path.join(DATA, 'plate', 'backup');
+const PLATE_KEY = /^[A-Za-z0-9_\-]{1,64}$/;
+function plateOn() { return fs.existsSync(path.join(PLATE_WEB, 'index.html')); }
+function plateDay() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function plateCleanup() {
+  try {
+    fs.readdirSync(PLATE_BACKUP).forEach(n => { const f = path.join(PLATE_BACKUP, n); if (/^\d{4}-\d\d-\d\d$/.test(n) && Date.now() - fs.statSync(f).mtimeMs > 60 * 864e5) fs.rmSync(f, { recursive: true, force: true }); });
+  } catch (e) { /* ยังไม่มีโฟลเดอร์สำรอง */ }
+}
+function plateWrite(key, text) {
+  fs.mkdirSync(PLATE_DATA, { recursive: true });
+  const f = path.join(PLATE_DATA, key + '.json');
+  if (fs.existsSync(f)) {
+    const bdir = path.join(PLATE_BACKUP, plateDay()), bf = path.join(bdir, key + '.json');
+    if (!fs.existsSync(bf)) { fs.mkdirSync(bdir, { recursive: true }); fs.copyFileSync(f, bf); }
+  }
+  const tmp = f + '.tmp';
+  fs.writeFileSync(tmp, text, 'utf8');
+  fs.renameSync(tmp, f);
+}
+function isLanIp(ip) {
+  ip = String(ip || '').replace(/^::ffff:/, '');
+  return ip === '::1' || /^127\./.test(ip) || /^10\./.test(ip) || /^192\.168\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || /^169\.254\./.test(ip) || /^f[cd]|^fe80/i.test(ip);
+}
+function plateCors(extra) { return Object.assign({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' }, extra || {}); }
+let platePage = null, platePageMtime = 0;
+function plateIndex() {
+  const f = path.join(PLATE_WEB, 'index.html'), m = fs.statSync(f).mtimeMs;
+  if (!platePage || m !== platePageMtime) { platePage = fs.readFileSync(f); platePageMtime = m; }
+  return platePage;
+}
+/** คืน true ถ้าเป็นคำขอของระบบเพลท (atRoot = พอร์ตเดิมของ PlateServer → หน้าแรกคือระบบเพลท) */
+async function plateHandle(req, res, url, atRoot) {
+  const p = url.pathname.replace(/\/+$/, '') || '/';
+  if (!plateOn()) return false;
+  if ((req.method === 'GET' || req.method === 'HEAD') && ((atRoot && (p === '/' || p === '/index.html')) || p === '/plate' || p === '/plate/index.html')) {
+    if (p === '/plate' && !/\/$/.test(url.pathname)) { res.writeHead(302, { Location: '/plate/' }); res.end(); return true; }
+    send(req, res, 200, plateIndex(), 'text/html; charset=utf-8', { 'Cache-Control': 'no-cache' });
+    return true;
+  }
+  if (p !== '/api/ping' && p !== '/api/data') return false;
+  if (req.method === 'OPTIONS') { res.writeHead(204, plateCors()); res.end(); return true; }
+  const token = String(config.plateToken || '');
+  if (p === '/api/ping') {
+    send(req, res, 200, JSON.stringify({ ok: true, server: 'plate-local', version: 1, computer: os.hostname(), tokenRequired: !!token }), 'application/json; charset=utf-8', plateCors());
+    return true;
+  }
+  // ผ่านลิงก์ภายนอก (Cloudflare Tunnel) หรือมาจากนอกวง LAN → ต้องมีรหัส
+  const external = !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']) || !isLanIp(req.socket.remoteAddress);
+  const bad = msg => send(req, res, 403, JSON.stringify({ error: msg }), 'application/json; charset=utf-8', plateCors());
+  if (external && !token) { bad('ระบบเพลทใช้ได้เฉพาะในโรงงาน — ถ้าจะใช้จากภายนอก ให้ตั้ง plateToken ใน data/config.json'); return true; }
+  if (token && url.searchParams.get('token') !== token) { bad('Token ไม่ถูกต้อง'); return true; }
+  const key = String(url.searchParams.get('key') || '');
+  if (!PLATE_KEY.test(key)) { send(req, res, 400, '{"error":"invalid key"}', 'application/json', plateCors()); return true; }
+  if (req.method === 'GET') {
+    const f = path.join(PLATE_DATA, key + '.json');
+    send(req, res, 200, fs.existsSync(f) ? fs.readFileSync(f) : 'null', 'application/json; charset=utf-8', plateCors());
+    return true;
+  }
+  if (req.method === 'POST') {
+    const body = await readBody(req, 60e6), t = body.trimStart();
+    if (!(t[0] === '[' || t[0] === '{' || t === 'null')) { send(req, res, 400, '{"error":"body must be JSON"}', 'application/json', plateCors()); return true; }
+    plateWrite(key, body);
+    send(req, res, 200, '{"ok":true}', 'application/json', plateCors());
+    return true;
+  }
+  return false;
+}
+
 const startedAt = new Date().toISOString();
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    if (await plateHandle(req, res, url, false)) return;
     if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/' || url.pathname === '/index.html')) {
       const p = indexHtml();
       if (req.headers['if-none-match'] === p.etag) { res.writeHead(304, { ETag: p.etag }); return res.end(); }
@@ -445,6 +527,24 @@ server.on('error', e => {
   else log('server error: ' + e.message);
   process.exit(1);
 });
+// ระบบเพลท: เปิดพอร์ตเดิมของ PlateServer ด้วย (หน้าแรก = ระบบเพลท) ลิงก์ http://เครื่อง:8080/ ที่แผนกเพลทใช้อยู่ใช้ได้ต่อ
+const PLATE_PORT = Number(config.platePort) || 0;
+if (plateOn()) {
+  plateCleanup(); setInterval(plateCleanup, 864e5).unref();
+  log('ระบบเพลท: เปิดที่ /plate/ ของพอร์ต ' + PORT + ' · ข้อมูลอยู่ที่ ' + PLATE_DATA);
+  if (PLATE_PORT && PLATE_PORT !== PORT) {
+    const ps = http.createServer(async (req, res) => {
+      const url = new URL(req.url, 'http://x');
+      try {
+        if (await plateHandle(req, res, url, true)) return;
+        if (req.method === 'GET' && url.pathname === '/health') return send(req, res, 200, JSON.stringify({ ok: true, plate: true, version: APP_VERSION }), 'application/json');
+        send(req, res, 404, 'not found', 'text/plain');
+      } catch (e) { log('plate HTTP error: ' + ((e && e.stack) || e)); if (!res.headersSent) send(req, res, 500, 'server error', 'text/plain'); else res.end(); }
+    });
+    ps.on('error', e => log('ระบบเพลท: เปิดพอร์ต ' + PLATE_PORT + ' ไม่ได้ (' + e.code + ') — PlateServer ตัวเดิมอาจยังเปิดอยู่ · ใช้ที่ /plate/ ของพอร์ต ' + PORT + ' แทนได้'));
+    ps.listen(PLATE_PORT, '0.0.0.0', () => log('ระบบเพลท: เปิดที่พอร์ตเดิม ' + PLATE_PORT + ' ด้วย (http://localhost:' + PLATE_PORT + ')'));
+  }
+}
 setInterval(backupTick, 5 * 60e3).unref();
 setTimeout(backupTick, 30e3).unref();
 function shutdown() { try { db.close(); } catch (e) { } process.exit(0); }

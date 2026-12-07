@@ -500,7 +500,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-d';
+var APP_VERSION = '2026.12.07-e';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -2661,7 +2661,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.07-d';
+var UI_VERSION = '2026.12.07-e';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -2821,6 +2821,9 @@ function paperBadge(p, big) {
   return '<div class="ppbig pp-' + p.st + '"><div class="row"><b class="grow">' + t + '</b><span class="ppn">' + (n || (p.st === 'ok' ? 'ครบ' : 'รอจัดซื้อ')) + '</span></div>' +
     '<div class="ppbar"><i style="width:' + pct + '%"></i></div></div>';
 }
+/** ระบบเพลท (รันในเซิร์ฟเวอร์เดียวกัน) — มีเฉพาะแผนกเพลท */
+function plateFor(code) { return !!window.PLATE_URL && code === (window.PLATE_DEPT || 'PLT'); }
+function openPlate() { window.open(window.PLATE_URL, '_blank', 'noopener'); }
 function pill(stage, txt) { return '<span class="pill st-' + stage + '">' + esc(txt || STAGE[stage] || JOBST[stage] || stage) + '</span>'; }
 function routeHtml(steps, planning, phases) {
   if (!steps || !steps.length) return '<span class="muted">ยังไม่กำหนดขั้นตอน</span>';
@@ -2923,7 +2926,7 @@ function navGroups() {
     var code = S.user.dept, d = dept(code), c = S.myCounts || {}, h = curRoute || '#/';
     var onDept = h === '#/' || h === '#' || h.indexOf('#/dept/') === 0, sub = deptSub(code);
     var cnt = function (n) { return n ? '<span class="nc">' + n + '</span>' : ''; };
-    g.push(['\ue086', 'งานของแผนก', '#dbeafe', [['#/dmon', '\ue11d มอนิเตอร์แผนก', h.indexOf('#/dmon') === 0], ['#/plancheck', '\ue141 ตรวจแผน / พิมพ์', h.indexOf('#/plancheck') === 0], ['#/dailysheet', '\ue0cc ใบงานรายวัน', h.indexOf('#/dailysheet') === 0]].concat(Object.keys(DEPT_TABS).map(function (k) {
+    g.push(['\ue086', 'งานของแผนก', '#dbeafe', [['#/dmon', '\ue11d มอนิเตอร์แผนก', h.indexOf('#/dmon') === 0], ['#/plancheck', '\ue141 ตรวจแผน / พิมพ์', h.indexOf('#/plancheck') === 0], ['#/dailysheet', '\ue0cc ใบงานรายวัน', h.indexOf('#/dailysheet') === 0]].concat(plateFor(code) ? [['js:openPlate()', '\ue172 บันทึก / อัปเดตเพลท']] : []).concat(Object.keys(DEPT_TABS).map(function (k) {
       return ['#/dept/' + code + '/' + k, DEPT_TABS[k][1] + ' ' + DEPT_TABS[k][0] + (k !== 'done' ? cnt(c[k]) : ''), onDept && deptTab === k];
     }))]);
     var subs = subsOf(d);
@@ -4414,7 +4417,7 @@ function renderDept() {
   $('view').innerHTML =
     '<div class="deptHero" style="--dc:' + esc(d.color) + '"><div class="row"><div class="grow"><div class="dh-sub">หน้าทำงานแผนก · ' + phaseName(phaseOf(d), true) + '</div><h2>' + esc(d.name) + '</h2>' +
     '<div class="dh-sub">' + (isAdmin() && S.user.dept !== code ? 'ดูในฐานะ PPC' : esc(S.user.displayName)) + deptCrewTxt(d) + '</div></div>' +
-    '<a class="btn sm" href="#/dmon' + (isAdmin() ? '/' + code : '') + '">\ue11d มอนิเตอร์</a><a class="btn sm" href="#/plancheck' + (isAdmin() ? '/' + code : '') + '">\ue141 ตรวจแผน / พิมพ์</a><a class="btn sm" href="#/dailysheet' + (isAdmin() ? '/' + code : '') + '">\ue0cc ใบงานรายวัน</a><a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">\ue0ee ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">\ue145 รีเฟรช</button></div>' +
+    '<a class="btn sm" href="#/dmon' + (isAdmin() ? '/' + code : '') + '">\ue11d มอนิเตอร์</a><a class="btn sm" href="#/plancheck' + (isAdmin() ? '/' + code : '') + '">\ue141 ตรวจแผน / พิมพ์</a><a class="btn sm" href="#/dailysheet' + (isAdmin() ? '/' + code : '') + '">\ue0cc ใบงานรายวัน</a>' + (plateFor(code) ? '<a class="btn sm pri" href="' + esc(window.PLATE_URL) + '" target="_blank" rel="noopener">\ue172 บันทึก / อัปเดตเพลท</a>' : '') + '<a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">\ue0ee ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">\ue145 รีเฟรช</button></div>' +
     '<div class="dh-stats">' + tabs.map(function (t) { return '<button class="k-' + t[0] + (deptTab === t[0] ? ' on' : '') + '" onclick="deptTab=\'' + t[0] + '\';deptTabPinned=true;renderDept()"><b>' + groups[t[0]].length + '</b><span>' + t[2] + ' ' + t[1] + '</span></button>'; }).join('') + '</div>' +
     (late ? '<div class="dh-warn">\ue193 มี ' + late + ' งานที่ใกล้ถึง/เลยกำหนดส่งลูกค้า (ภายใน 2 วัน)</div>' : '') + paperSum(d, shown) + '</div>' +
     '<div class="row" style="margin-bottom:10px">' +

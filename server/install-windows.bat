@@ -38,6 +38,12 @@ if not exist "%~dp0..\apps-script\Core.gs" (
 )
 if not exist "%~dp0data" mkdir "%~dp0data"
 
+rem ---- ระบบเพลท: ถ้ามีโฟลเดอร์ plate ข้างโฟลเดอร์ server ให้รันในเซิร์ฟเวอร์นี้ด้วย ----
+if not exist "%~dp0..\plate\index.html" goto noplate
+echo  - ระบบเพลท: ย้าย PlateServer ตัวเดิมมารันในเซิร์ฟเวอร์นี้ - ข้อมูลเดิมคัดลอกมาให้ ไฟล์เดิมไม่ถูกลบ
+node plate-setup.js
+:noplate
+
 rem ---- เลือกพอร์ต: ถ้ามีระบบอื่นในเครื่องใช้พอร์ตนี้อยู่แล้ว จะเปลี่ยนไปใช้พอร์ตว่างให้อัตโนมัติ ----
 for /f %%p in ('node port.js get') do set "PORT=%%p"
 node port.js check
@@ -81,6 +87,7 @@ echo  - มือถือ/คอมใน Wi-Fi โรงงาน ใช้ท
 for /f "tokens=2 delims=:" %%a in ('ipconfig ^| findstr /c:"IPv4"') do echo        http://%%a:%PORT%
 echo    (ตัดช่องว่างหน้าเลข IP ออก เช่น http://192.168.1.20:%PORT%)
 echo    ถ้าเครื่องอื่นเปิดไม่ได้: คลิกขวา fix-network.bat แล้วเลือก Run as administrator
+if exist "%~dp0..\plate\index.html" for /f %%p in ('node port.js plate') do echo  - ระบบเพลท: http://localhost:%%p  หรือ  http://localhost:%PORT%/plate/  - ลิงก์เดิมของแผนกเพลทใช้ได้ต่อ
 echo  - ผู้ดูแลระบบเริ่มต้น: เลือกแผนก PPC แล้วใช้ admin / admin1234 (เปลี่ยนรหัสผ่านทันที)
 echo.
 start "" http://localhost:%PORT%

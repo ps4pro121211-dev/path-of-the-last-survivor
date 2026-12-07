@@ -19,6 +19,9 @@ const { execFileSync } = require('child_process');
 const CONFIG_FILE = path.join(__dirname, 'data', 'config.json');
 function readConfig() { try { return JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8')); } catch (e) { return {}; } }
 const PORT = Number(process.env.PORT) || Number(readConfig().port) || 8080;
+// ระบบเพลทรันในเซิร์ฟเวอร์เดียวกัน → เปิดพอร์ตเดิมของ PlateServer ในไฟร์วอลล์ด้วย
+const PLATE_PORT = fs.existsSync(path.join(__dirname, '..', 'plate', 'index.html')) ? Number(readConfig().platePort ?? 8080) || 0 : 0;
+const PORTS = PLATE_PORT && PLATE_PORT !== PORT ? PORT + ',' + PLATE_PORT : String(PORT);
 const onlyFirewall = process.argv[2] === 'firewall';
 const isWin = process.platform === 'win32';
 
@@ -54,8 +57,8 @@ function firewall() {
   // 3) เปิดพอร์ตทุกประเภทเครือข่าย
   try {
     try { sh('netsh', ['advfirewall', 'firewall', 'delete', 'rule', 'name=PrintTracker']); } catch (e) { }
-    sh('netsh', ['advfirewall', 'firewall', 'add', 'rule', 'name=PrintTracker', 'dir=in', 'action=allow', 'protocol=TCP', 'localport=' + PORT, 'profile=any']);
-    console.log('  ✔ เปิดพอร์ต ' + PORT + ' ในไฟร์วอลล์ (ทุกประเภทเครือข่าย Private/Public/Domain)');
+    sh('netsh', ['advfirewall', 'firewall', 'add', 'rule', 'name=PrintTracker', 'dir=in', 'action=allow', 'protocol=TCP', 'localport=' + PORTS, 'profile=any']);
+    console.log('  ✔ เปิดพอร์ต ' + PORTS + ' ในไฟร์วอลล์ (ทุกประเภทเครือข่าย Private/Public/Domain)');
   } catch (e) { console.log('  [!] เปิดพอร์ตในไฟร์วอลล์ไม่สำเร็จ — ต้องคลิกขวาแล้วเลือก Run as administrator'); }
 }
 

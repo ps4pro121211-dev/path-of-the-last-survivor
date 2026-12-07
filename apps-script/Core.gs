@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-e';
+var APP_VERSION = '2026.12.07-f';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -1120,6 +1120,16 @@ function createCore(store) {
       if (existing[k]) store.update('Settings', 'key', k, { value: str(obj[k]) });
       else store.insert('Settings', { key: k, value: str(obj[k]) });
     });
+    return settings();
+  };
+
+  /** ลิงก์ระบบเพลท (เมนู "บันทึก / อัปเดตเพลท" ของแผนกเพลท) — ใช้เมื่อระบบเพลทอยู่คนละที่ เช่น http://PC-PLATE:8080/ */
+  api.setPlateUrl = function (token, url) {
+    auth(token, { admin: true });
+    url = str(url);
+    if (url && !/^https?:\/\/[^\s"'<>]+$/i.test(url)) fail('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://');
+    if (byKey(store.read('Settings'), 'key').plateUrl) store.update('Settings', 'key', 'plateUrl', { value: url });
+    else store.insert('Settings', { key: 'plateUrl', value: url });
     return settings();
   };
 

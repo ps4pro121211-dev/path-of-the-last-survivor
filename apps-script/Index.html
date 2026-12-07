@@ -433,6 +433,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 .pcDay{background:#fff;border:1px solid var(--line);color:var(--ink)}.pcDay.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .pcN{display:flex;align-items:center;gap:6px;font-size:14px}.pcN input{width:64px}.pcChk{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.pcChk input{width:18px;height:18px}
 .pcWrap{overflow-x:auto;padding:10px}#printRoot{display:none}
+.navsub{padding-left:18px;font-size:.92em;color:#0e7490;font-weight:600}
 .ppb{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;font-weight:700;border:1px solid;white-space:nowrap}
 .pp-none{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}.pp-part{background:#ffedd5;color:#c2410c;border-color:#fdba74}.pp-ok{background:#dcfce7;color:#15803d;border-color:#86efac}
 .ppbig{border:2px solid;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:17px}.ppbig .ppn{font-size:20px;font-weight:800}.ppbar{height:8px;border-radius:6px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:6px}.ppbar i{display:block;height:100%;background:currentColor}
@@ -492,7 +493,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.07-e';
+var UI_VERSION = '2026.12.07-f';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -653,8 +654,21 @@ function paperBadge(p, big) {
     '<div class="ppbar"><i style="width:' + pct + '%"></i></div></div>';
 }
 /** ระบบเพลท (รันในเซิร์ฟเวอร์เดียวกัน) — มีเฉพาะแผนกเพลท */
-function plateFor(code) { return !!window.PLATE_URL && code === (window.PLATE_DEPT || 'PLT'); }
-function openPlate() { window.open(window.PLATE_URL, '_blank', 'noopener'); }
+function plateFor(code) { return code === (window.PLATE_DEPT || 'PLT'); }
+function plateLink() { return window.PLATE_URL || (S.settings && S.settings.plateUrl) || ''; }
+function openPlate() { var u = plateLink(); if (!u) return plateSetup(); window.open(u, '_blank', 'noopener'); }
+/** ตั้งลิงก์ระบบเพลท (ผู้ดูแล) — บนเซิร์ฟเวอร์ที่มีโฟลเดอร์ plate ไม่ต้องตั้ง */
+function plateSetup() {
+  if (!isAdmin()) return openModal('<h3 style="margin-top:0">\ue172 บันทึก / อัปเดตเพลท</h3><p>ยังไม่ได้ตั้งลิงก์ระบบเพลท — แจ้ง PPC (ผู้ดูแลระบบ) ให้ตั้งที่หน้าแผนกเพลท</p><div class="row" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">ปิด</button></div>');
+  openModal('<h3 style="margin-top:0">\ue172 ลิงก์ระบบเพลท</h3>' +
+    (window.PLATE_URL ? '<p class="muted">เซิร์ฟเวอร์นี้มีระบบเพลทอยู่แล้ว (โฟลเดอร์ plate) — ปุ่มจะเปิดระบบเพลทในเซิร์ฟเวอร์นี้เสมอ</p>' :
+    '<p class="muted">ใส่ลิงก์หน้าระบบเพลทที่แผนกเพลทใช้อยู่ เช่น <b>http://PC-PLATE:8080/</b> — ถ้าติดตั้งเซิร์ฟเวอร์ Windows พร้อมโฟลเดอร์ plate ไม่ต้องตั้ง ระบบเปิดให้เอง</p>') +
+    '<label class="f">ลิงก์<input id="plUrl" value="' + esc((S.settings && S.settings.plateUrl) || '') + '" placeholder="http://ชื่อเครื่อง:8080/"></label>' +
+    '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="closeModal()">ยกเลิก</button><button class="btn ok" id="plOk">บันทึก</button></div>');
+  $('plOk').onclick = function () {
+    call('setPlateUrl', S.token, $('plUrl').value.trim()).then(function (st) { S.settings = st; closeModal(); toast('บันทึกลิงก์ระบบเพลทแล้ว'); renderChrome(); if (S.queueDept && /^#\/dept\//.test(curRoute)) renderDept(); }).catch(function (e) { toast(e.message, true); });
+  };
+}
 function pill(stage, txt) { return '<span class="pill st-' + stage + '">' + esc(txt || STAGE[stage] || JOBST[stage] || stage) + '</span>'; }
 function routeHtml(steps, planning, phases) {
   if (!steps || !steps.length) return '<span class="muted">ยังไม่กำหนดขั้นตอน</span>';
@@ -746,6 +760,7 @@ function navGroups() {
       g[1].forEach(function (d) {
         var c = (S.counts || {})[d.code] || {}, n = (c.ready || 0) + (c.in_progress || 0);
         items.push(['#/dept/' + d.code, '<span class="dot" style="background:' + (n ? d.color : '#cbd5e1') + '"></span> ' + esc(d.name) + (n ? '<span class="nc" title="พร้อมผลิต + กำลังผลิต">' + n + '</span>' : '')]);
+        if (plateFor(d.code)) items.push(['js:openPlate()', '<span class="navsub">\ue172 บันทึก / อัปเดตเพลท</span>']);
       });
     });
     g.push(['\ue29f', 'แผนกผลิต', '#dcfce7', items]);
@@ -2248,7 +2263,7 @@ function renderDept() {
   $('view').innerHTML =
     '<div class="deptHero" style="--dc:' + esc(d.color) + '"><div class="row"><div class="grow"><div class="dh-sub">หน้าทำงานแผนก · ' + phaseName(phaseOf(d), true) + '</div><h2>' + esc(d.name) + '</h2>' +
     '<div class="dh-sub">' + (isAdmin() && S.user.dept !== code ? 'ดูในฐานะ PPC' : esc(S.user.displayName)) + deptCrewTxt(d) + '</div></div>' +
-    '<a class="btn sm" href="#/dmon' + (isAdmin() ? '/' + code : '') + '">\ue11d มอนิเตอร์</a><a class="btn sm" href="#/plancheck' + (isAdmin() ? '/' + code : '') + '">\ue141 ตรวจแผน / พิมพ์</a><a class="btn sm" href="#/dailysheet' + (isAdmin() ? '/' + code : '') + '">\ue0cc ใบงานรายวัน</a>' + (plateFor(code) ? '<a class="btn sm pri" href="' + esc(window.PLATE_URL) + '" target="_blank" rel="noopener">\ue172 บันทึก / อัปเดตเพลท</a>' : '') + '<a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">\ue0ee ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">\ue145 รีเฟรช</button></div>' +
+    '<a class="btn sm" href="#/dmon' + (isAdmin() ? '/' + code : '') + '">\ue11d มอนิเตอร์</a><a class="btn sm" href="#/plancheck' + (isAdmin() ? '/' + code : '') + '">\ue141 ตรวจแผน / พิมพ์</a><a class="btn sm" href="#/dailysheet' + (isAdmin() ? '/' + code : '') + '">\ue0cc ใบงานรายวัน</a>' + (plateFor(code) ? '<button class="btn sm pri" style="background:#0e7490;color:#fff;border-color:#0e7490;font-weight:700" onclick="openPlate()">\ue172 บันทึก / อัปเดตเพลท</button>' + (isAdmin() ? '<button class="btn sm" onclick="plateSetup()" title="ตั้งลิงก์ระบบเพลท">ลิงก์ระบบเพลท</button>' : '') : '') + '<a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">\ue0ee ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">\ue145 รีเฟรช</button></div>' +
     '<div class="dh-stats">' + tabs.map(function (t) { return '<button class="k-' + t[0] + (deptTab === t[0] ? ' on' : '') + '" onclick="deptTab=\'' + t[0] + '\';deptTabPinned=true;renderDept()"><b>' + groups[t[0]].length + '</b><span>' + t[2] + ' ' + t[1] + '</span></button>'; }).join('') + '</div>' +
     (late ? '<div class="dh-warn">\ue193 มี ' + late + ' งานที่ใกล้ถึง/เลยกำหนดส่งลูกค้า (ภายใน 2 วัน)</div>' : '') + paperSum(d, shown) + '</div>' +
     '<div class="row" style="margin-bottom:10px">' +

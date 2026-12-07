@@ -737,6 +737,10 @@ t('นำเข้างาน + ขั้นตอนจากชีตแผ�
   same([pc.rows[0].c, pc.rows[0].pt], ['ลูกค้า ก', 'เนื้อใน']); // ใบงานรายวัน: ลูกค้า + ชิ้นส่วน
   core.setDeptLangs(tk, 'PRN', 'my,th,xx');
   same(core.planCheck(tk, 'PRN').depts.find(d => d.code === 'PRN').langs, 'th,my');
+  // ลิงก์ระบบเพลท (ปุ่ม "บันทึก / อัปเดตเพลท" ของแผนกเพลท)
+  same(core.setPlateUrl(tk, 'http://PC-PLATE:8080/').plateUrl, 'http://PC-PLATE:8080/');
+  same(core.setPlateUrl(tk, 'http://pc2:8080/').plateUrl, 'http://pc2:8080/');
+  assert.throws(() => core.setPlateUrl(tk, 'javascript:alert(1)'), /http/);
   const pur = s1.find(s => s.dept === 'PUR');
   same([pur.unit, pur.reams, pur.items[0].target], ['รีม', 12, 12]);
   same(s1.filter(s => s.stage === 'ready').map(s => s.dept), ['GRA', 'PUR']);

@@ -449,7 +449,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.04-h';
+var UI_VERSION = '2026.12.04-i';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -685,7 +685,7 @@ function navGroups() {
       items.push(['', g[0]]);
       g[1].forEach(function (d) {
         var c = (S.counts || {})[d.code] || {}, n = (c.ready || 0) + (c.in_progress || 0);
-        items.push(['#/dept/' + d.code, '<span class="dot" style="background:' + d.color + '"></span> ' + esc(d.name) + (n ? '<span class="nc" title="พร้อมผลิต + กำลังผลิต">' + n + '</span>' : '')]);
+        items.push(['#/dept/' + d.code, '<span class="dot" style="background:' + (n ? d.color : '#cbd5e1') + '"></span> ' + esc(d.name) + (n ? '<span class="nc" title="พร้อมผลิต + กำลังผลิต">' + n + '</span>' : '')]);
       });
     });
     g.push(['🏭', 'แผนกผลิต', '#dcfce7', items]);

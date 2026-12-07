@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-b';
+var APP_VERSION = '2026.12.07-c';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -1351,7 +1351,8 @@ function createCore(store) {
           }
           rows.push({ d: s.dept, m: s.subtype || '', j: j.jobNo || '-', n: j.jobName, nm: it.name, h: num(it.hrs), t: num(it.target), u: it.unit || s.unit,
             g: num(it.good), q: j.qty, qu: j.unit, si: it.ps || it.pe || '', ei: it.pe || it.ps || '', due: j.dueDate, pv: pv, pd: pd ? 1 : 0, pe: pe,
-            urg: num(j.priority) > 0 ? 1 : 0, fb: it.fb || '', st: it.style || '', run: s.stage === 'in_progress' ? 1 : 0, sid: s.stepId });
+            urg: num(j.priority) > 0 ? 1 : 0, fb: it.fb || '', st: it.style || '', run: s.stage === 'in_progress' ? 1 : 0, sid: s.stepId,
+            c: j.customer || '', pt: it.part || '' });
         });
       });
     });

@@ -433,6 +433,15 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 .pcDay{background:#fff;border:1px solid var(--line);color:var(--ink)}.pcDay.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .pcN{display:flex;align-items:center;gap:6px;font-size:14px}.pcN input{width:64px}.pcChk{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.pcChk input{width:18px;height:18px}
 .pcWrap{overflow-x:auto;padding:10px}#printRoot{display:none}
+.pcTabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.pcTabs .btn.on{background:#1F3864;color:#fff}
+.pcdoc .ds{color:#111}.pcdoc .dsp{padding-bottom:14px;margin-bottom:16px;border-bottom:2px dashed #cbd5e1}.pcdoc .dsp:last-child{border-bottom:0;margin-bottom:0}
+.pcdoc .ds h1{font-size:18px;text-align:center;margin:0 0 4px;color:#1F3864}.pcdoc .dshd td{border:1px solid #777;padding:2px 6px;font-size:12px;vertical-align:middle}.pcdoc .dshd .v{font-weight:700;font-size:14px}
+.pcdoc .dsjt{table-layout:fixed;margin-top:4px}.pcdoc .dsjt th,.pcdoc .dsjt td{border:1px solid #777;padding:3px 5px;vertical-align:middle;font-size:11px}.pcdoc .dsjt th{background:#D9E1F2;text-align:center;vertical-align:bottom}
+.pcdoc .ds .big{background:#FFF8DC}.pcdoc .ds .c{text-align:center}.pcdoc .ds .sm{font-size:10.5px}.pcdoc .dstm{font-weight:700;text-align:center;font-size:13px;white-space:nowrap}
+.pcdoc .dscont{font-size:10.5px;color:#C55A11;white-space:normal}.pcdoc .dsdt{font-size:14px;line-height:1.3}.pcdoc .dsv{font-size:12.5px;color:#333}.pcdoc .dsl{margin-top:2px}.pcdoc .dsl3{font-size:12px}
+.pcdoc .dslb{display:inline-block;min-width:24mm;text-align:center;font-size:9.5px;font-weight:700;line-height:1.5;border:1px solid #555;border-radius:3px;margin-right:6px;background:#eee;color:#333;vertical-align:.15em}.pcdoc .dslb.p{background:#1F4E78;color:#fff;border-color:#1F4E78}.pcdoc .dslb .pcl{display:inline;margin-left:4px;color:inherit}
+.pcdoc .dsmu{text-align:center}.pcdoc .dsmu b{display:block;font-size:20px;line-height:1.1}.pcdoc .dsmu span{display:block;font-size:10px;color:#333}.pcdoc .ds .nw{white-space:nowrap}
+.pcdoc tr.dsu .big{background:#FFF0F0}.pcdoc .dssign{font-size:12px;margin-top:8px}
 .pcdoc{font-family:Sarabun,Tahoma,sans-serif;color:#222;font-size:12px;min-width:980px}
 .pcdoc .pctitle{font-size:16px;font-weight:700;color:#1F3864;margin:2px 0 6px}
 .pcdoc table{border-collapse:collapse;width:100%}.pcdoc th,.pcdoc td{border:1px solid #dadce0;padding:2px 4px;text-align:left;vertical-align:top}
@@ -453,7 +462,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 @media print{
  body.printing{background:#fff!important}body.printing>*:not(#printRoot){display:none!important}body.printing #printRoot{display:block!important}
  #printRoot .pcdoc{min-width:0;font-size:10px}#printRoot .pcdet thead{display:table-header-group}
- #printRoot tr{break-inside:avoid;page-break-inside:avoid}#printRoot tr.day,#printRoot tr.ovd{break-after:avoid;page-break-after:avoid}
+ #printRoot tr{break-inside:avoid;page-break-inside:avoid}#printRoot .dsp{border:0;margin:0;padding:0}#printRoot .dsp+.dsp{break-before:page;page-break-before:always}#printRoot .ds thead{display:table-header-group}#printRoot tr.day,#printRoot tr.ovd{break-after:avoid;page-break-after:avoid}
  #printRoot .day td{font-size:13pt}#printRoot .day td b{font-size:16pt}#printRoot *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
@@ -487,7 +496,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-b';
+var APP_VERSION = '2026.12.07-c';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -1830,7 +1839,8 @@ function createCore(store) {
           }
           rows.push({ d: s.dept, m: s.subtype || '', j: j.jobNo || '-', n: j.jobName, nm: it.name, h: num(it.hrs), t: num(it.target), u: it.unit || s.unit,
             g: num(it.good), q: j.qty, qu: j.unit, si: it.ps || it.pe || '', ei: it.pe || it.ps || '', due: j.dueDate, pv: pv, pd: pd ? 1 : 0, pe: pe,
-            urg: num(j.priority) > 0 ? 1 : 0, fb: it.fb || '', st: it.style || '', run: s.stage === 'in_progress' ? 1 : 0, sid: s.stepId });
+            urg: num(j.priority) > 0 ? 1 : 0, fb: it.fb || '', st: it.style || '', run: s.stage === 'in_progress' ? 1 : 0, sid: s.stepId,
+            c: j.customer || '', pt: it.part || '' });
         });
       });
     });
@@ -2624,7 +2634,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.07-b';
+var UI_VERSION = '2026.12.07-c';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -2837,6 +2847,7 @@ function route() {
   if (p === 'jobs' && isAdmin()) return viewDashboard();
   if (p === 'monitor' && isAdmin()) return viewMonitor();
   if (p === 'plancheck') return viewPlanCheck(isAdmin() ? parts[1] || '' : S.user.dept);
+  if (p === 'dailysheet') return viewPlanCheck(isAdmin() ? parts[1] || '' : S.user.dept, 'daily');
   if (p === 'dmon') return viewDeptMonitor(isAdmin() ? parts[1] || S.user.dept : S.user.dept);
   if (p === 'inbox' && isAdmin()) return viewInbox();
   if (p === 'factory' && isAdmin()) return viewFactory();
@@ -2856,6 +2867,7 @@ function navGroups() {
       ['#/jobs', '\ue086 รายการงานทั้งหมด'],
       ['#/monitor', '\ue11d มอนิเตอร์การผลิต'],
       ['#/plancheck', '\ue141 ตรวจแผนรายแผนก'],
+      ['#/dailysheet', '\ue0cc ใบงานรายวัน'],
       ['js:openChat()', '\ue1bb ถาม AI เรื่องงาน']]]);
     var items = [];
     byPhase(S.depts.filter(workDept)).forEach(function (g) {
@@ -2874,7 +2886,7 @@ function navGroups() {
     var code = S.user.dept, d = dept(code), c = S.myCounts || {}, h = curRoute || '#/';
     var onDept = h === '#/' || h === '#' || h.indexOf('#/dept/') === 0, sub = deptSub(code);
     var cnt = function (n) { return n ? '<span class="nc">' + n + '</span>' : ''; };
-    g.push(['\ue086', 'งานของแผนก', '#dbeafe', [['#/dmon', '\ue11d มอนิเตอร์แผนก', h.indexOf('#/dmon') === 0], ['#/plancheck', '\ue141 ตรวจแผน / พิมพ์', h.indexOf('#/plancheck') === 0]].concat(Object.keys(DEPT_TABS).map(function (k) {
+    g.push(['\ue086', 'งานของแผนก', '#dbeafe', [['#/dmon', '\ue11d มอนิเตอร์แผนก', h.indexOf('#/dmon') === 0], ['#/plancheck', '\ue141 ตรวจแผน / พิมพ์', h.indexOf('#/plancheck') === 0], ['#/dailysheet', '\ue0cc ใบงานรายวัน', h.indexOf('#/dailysheet') === 0]].concat(Object.keys(DEPT_TABS).map(function (k) {
       return ['#/dept/' + code + '/' + k, DEPT_TABS[k][1] + ' ' + DEPT_TABS[k][0] + (k !== 'done' ? cnt(c[k]) : ''), onDept && deptTab === k];
     }))]);
     var subs = subsOf(d);
@@ -4365,7 +4377,7 @@ function renderDept() {
   $('view').innerHTML =
     '<div class="deptHero" style="--dc:' + esc(d.color) + '"><div class="row"><div class="grow"><div class="dh-sub">หน้าทำงานแผนก · ' + phaseName(phaseOf(d), true) + '</div><h2>' + esc(d.name) + '</h2>' +
     '<div class="dh-sub">' + (isAdmin() && S.user.dept !== code ? 'ดูในฐานะ PPC' : esc(S.user.displayName)) + deptCrewTxt(d) + '</div></div>' +
-    '<a class="btn sm" href="#/dmon' + (isAdmin() ? '/' + code : '') + '">\ue11d มอนิเตอร์</a><a class="btn sm" href="#/plancheck' + (isAdmin() ? '/' + code : '') + '">\ue141 ตรวจแผน / พิมพ์</a><a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">\ue0ee ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">\ue145 รีเฟรช</button></div>' +
+    '<a class="btn sm" href="#/dmon' + (isAdmin() ? '/' + code : '') + '">\ue11d มอนิเตอร์</a><a class="btn sm" href="#/plancheck' + (isAdmin() ? '/' + code : '') + '">\ue141 ตรวจแผน / พิมพ์</a><a class="btn sm" href="#/dailysheet' + (isAdmin() ? '/' + code : '') + '">\ue0cc ใบงานรายวัน</a><a class="btn sm" href="#/team' + (isAdmin() ? '/' + code : '') + '">\ue0ee ทีม & เครื่อง</a><button class="btn sm" onclick="viewDept(\'' + code + '\')">\ue145 รีเฟรช</button></div>' +
     '<div class="dh-stats">' + tabs.map(function (t) { return '<button class="k-' + t[0] + (deptTab === t[0] ? ' on' : '') + '" onclick="deptTab=\'' + t[0] + '\';deptTabPinned=true;renderDept()"><b>' + groups[t[0]].length + '</b><span>' + t[2] + ' ' + t[1] + '</span></button>'; }).join('') + '</div>' +
     (late ? '<div class="dh-warn">\ue193 มี ' + late + ' งานที่ใกล้ถึง/เลยกำหนดส่งลูกค้า (ภายใน 2 วัน)</div>' : '') + '</div>' +
     '<div class="row" style="margin-bottom:10px">' +
@@ -5248,7 +5260,16 @@ var PC_T = {
   today: ['ทำวันนี้', 'Today', 'ယနေ့'], queue: ['รอคิว', 'Queued', 'တန်းစီစောင့်'], first: ['ขั้นแรก', 'First step', 'ပထမအဆင့်'],
   total: ['ยอด', 'Qty', 'အရေအတွက်'], finish: ['คาดจบ', 'Finish', 'ပြီးမည့်ရက်'], urgent: ['ด่วน', 'Urgent', 'အရေးပေါ်'],
   none: ['ไม่มีงานของแผนกนี้ในช่วงวันที่เลือก', 'No work for this department in the selected dates', 'ရွေးထားသောရက်တွင် ဤဌာနအတွက် အလုပ်မရှိပါ'],
-  sheet: ['ใบ', 'sheets', 'စာရွက်']
+  sheet: ['ใบ', 'sheets', 'စာရွက်'],
+  dsTitle: ['ใบงานประจำวัน', 'Daily Job Sheet', 'နေ့စဉ် အလုပ်စာရွက်'], dept: ['แผนก', 'Department', 'ဌာန'], date: ['วันที่', 'Date', 'ရက်စွဲ'],
+  dow: ['วัน', 'Day', 'နေ့'], no: ['ลำดับ', 'No.', 'စဉ်'], time: ['เวลาตามแผน', 'Planned time', 'အစီအစဉ် အချိန်'], shift: ['กะ', 'Shift', 'အဆိုင်း'],
+  detail: ['รายละเอียด', 'Details', 'အသေးစိတ်'], must: ['ต้องทำ', 'To do', 'လုပ်ရန်'], cust: ['ลูกค้า', 'Customer', 'ဖောက်သည်'],
+  aStart: ['เริ่มจริง', 'Actual start', 'အမှန် စချိန်'], aEnd: ['เสร็จจริง', 'Actual finish', 'အမှန် ပြီးချိန်'], good: ['ยอดดี / ยก', 'Good qty', 'အကောင်း'],
+  waste: ['ยอดเสีย', 'Waste', 'အပျက်'], note: ['หมายเหตุ / ผู้ทำ', 'Remarks / Operator', 'မှတ်ချက် / လုပ်သူ'],
+  jobDet: ['รายละเอียดงาน', 'Job', 'အလုပ်'], prodDet: ['รายละเอียดการผลิต', 'Production', 'ထုတ်လုပ်မှု'], order: ['ยอดสั่ง', 'Order', 'မှာယူမှု'],
+  doneSoFar: ['ทำแล้ว', 'Done', 'ပြီးပြီ'], of: ['จาก', 'of', 'မှ'], mor: ['เช้า', 'Day', 'နေ့ဆိုင်း'], ot: ['OT', 'OT', 'အချိန်ပို'], night: ['ดึก', 'Night', 'ညဆိုင်း'],
+  over: ['เกินเวลา', 'Over time', 'အချိန်ကျော်'], carry: ['ค้าง', 'Overdue', 'နောက်ကျ'], cont: ['ต่อเนื่อง', 'Continued', 'ဆက်လုပ်'],
+  sign: ['ลงชื่อ', 'Sign', 'လက်မှတ်'], signPlan: ['ผู้วางแผน', 'Planner', 'စီမံသူ'], signLead: ['หัวหน้างาน', 'Supervisor', 'ကြီးကြပ်သူ'], signQc: ['ผู้ตรวจสอบ', 'Inspector', 'စစ်ဆေးသူ']
 };
 var PC_WD = [['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ['တနင်္ဂနွေ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ']];
 /** ชื่อแผนก [อังกฤษ, พม่า] */
@@ -5259,7 +5280,7 @@ var PC_DEPT = { PPC: ['PPC planning', 'PPC စီမံကိန်း'], PUR: [
   STO: ['Store', 'ဂိုဒေါင်'], OTH: ['Others', 'အခြား'] };
 /** ชื่อเครื่อง/ขั้นตอน [อังกฤษ, พม่า] (คำแปลชุดเดียวกับชีตแผนผลิต) */
 var PC_MACH = {"Proof + Mockup": ["Proof & mockup", "Proof နှင့် နမူနာပုံစံ"], "สั่งกระดาษ": ["Paper ordering", "စက္ကူ မှာယူခြင်း"], "ตรวจเพลท": ["Plate checking", "ပလိတ် စစ်ဆေးခြင်း"], "ออกเพลท": ["Plate making (CTP)", "ပလိတ် ထုတ်ခြင်း (CTP)"], "ทำ Block ไดคัท": ["Die-cut block making", "ဒိုင်ကတ် ဘလော့ ပြုလုပ်ခြင်း"], "ทำ Block K": ["Hot-foil block making", "ဖွိုင်းရိုက် ဘလော့ ပြုလုပ်ခြင်း"], "ทำ Block นูน": ["Embossing block making", "ဖောင်းကြွရိုက် ဘလော့ ပြုလုပ်ခြင်း"], "ตัดกระดาษเข้าเครื่อง": ["Sheet cutting (pre-press)", "ပုံနှိပ်ရန် စက္ကူဖြတ်ခြင်း"], "พิมพ์ CD": ["Offset printing CD", "အော့ဖ်ဆက် ပုံနှိပ်စက် CD"], "พิมพ์ SM": ["Offset printing SM", "အော့ဖ်ဆက် ပုံနှိပ်စက် SM"], "พิมพ์ ZP1": ["Offset printing ZP1", "အော့ဖ်ဆက် ပုံနှိပ်စက် ZP1"], "พิมพ์ ZP2": ["Offset printing ZP2", "အော့ဖ်ဆက် ပုံနှိပ်စက် ZP2"], "พิมพ์ Komori": ["Offset printing Komori", "အော့ဖ်ဆက် ပုံနှိပ်စက် Komori"], "ออนดีมานด์ Indigo 7500": ["Digital printing Indigo 7500", "ဒစ်ဂျစ်တယ် ပုံနှိပ်စက် Indigo 7500"], "ออนดีมานด์ Konica C6085": ["Digital printing Konica C6085", "ဒစ်ဂျစ်တယ် ပုံနှိပ်စက် Konica C6085"], "ออนดีมานด์ Konica C7120 (ขาวดำ)": ["Digital printing Konica C7120 (B/W)", "ဒစ်ဂျစ်တယ် ပုံနှိပ်စက် Konica C7120 (အဖြူအမည်း)"], "พิมพ์ Ondemand size ใหญ่": ["Large-format digital printing", "အရွယ်ကြီး ဒစ်ဂျစ်တယ် ပုံနှိပ်ခြင်း"], "เคลือบ PVC": ["PVC lamination", "PVC ဖလင် ကပ်ခြင်း"], "เคลือบ Waterbase": ["Water-based coating", "ရေအခြေခံ အရောင်တင်ခြင်း"], "UV/SPOT UV": ["UV / Spot UV coating", "UV / Spot UV အရောင်တင်ခြင်း"], "ปั๊มฟอยล์": ["Foil stamping", "ဖွိုင်း ရိုက်ခြင်း"], "ตัดก่อนพับ": ["Cutting before folding", "မခေါက်မီ ဖြတ်ခြင်း"], "นับงานก่อนตัด": ["Counting before cutting", "မဖြတ်မီ ရေတွက်ခြင်း"], "ตัดปลิวงานสำเร็จ": ["Final trimming (flat sheets)", "ပြီးချောစာရွက် ဖြတ်ခြင်း"], "เครื่องพับ 1": ["Folding machine 1", "ခေါက်စက် 1"], "เครื่องพับ 2": ["Folding machine 2", "ခေါက်စက် 2"], "เครื่องพับ 3": ["Folding machine 3", "ခေါက်စက် 3"], "เครื่องพับฉลากยา": ["Leaflet folding machine", "ဆေးညွှန်းစာရွက် ခေါက်စက်"], "ทำมือ (ก่อนเข้าเล่ม)": ["Hand work (before binding)", "လက်ဖြင့် လုပ်ငန်း (စာအုပ်မချုပ်မီ)"], "เก็บเล่มเครื่อง": ["Machine collating", "စက်ဖြင့် စာမျက်နှာစုခြင်း"], "เก็บเล่มมือ": ["Hand collating", "လက်ဖြင့် စာမျက်နှာစုခြင်း"], "เย็บกี่": ["Section sewing", "ချည်ဖြင့် ချုပ်ခြင်း"], "ไสกาวใหญ่": ["Perfect binder (large)", "ကော်ချုပ်စက် (အကြီး)"], "ไสกาว 4 หัว": ["Perfect binder (4-clamp)", "ကော်ချုပ်စက် (4 ခေါင်း)"], "ตัด 3 ด้าน": ["Three-side trimming", "3 ဘက် ဖြတ်ခြင်း"], "ปกแข็ง": ["Hardcover making", "အဖုံးမာ ပြုလုပ်ခြင်း"], "เข้าปกแข็ง+งานจั่วปัง": ["Hardcover casing-in (outsourced)", "အဖုံးမာ တပ်ခြင်း (ပြင်ပ)"], "เย็บมุงหลังคาเครื่อง": ["Saddle stitching (machine)", "အလယ်ချိတ် ချုပ်ခြင်း (စက်)"], "เย็บมุงหลังคา manual": ["Saddle stitching (manual)", "အလယ်ချိတ် ချုပ်ခြင်း (လက်)"], "ทำมือ (ปกติ)": ["Hand work", "လက်ဖြင့် လုပ်ငန်း"], "หุ้มฐานปฏิทิน": ["Calendar base wrapping", "ပြက္ခဒိန် အောက်ခံ အုပ်ခြင်း"], "เจาะรูเข้าห่วง": ["Hole punching & wire binding", "အပေါက်ဖောက်၍ ဝိုင်ယာကွင်း တပ်ခြင်း"], "ปั๊มนูน manual 1": ["Embossing (manual) 1", "ဖောင်းကြွ ရိုက်ခြင်း (လက်) 1"], "Auto ไดคัท+ปั๊มนูน": ["Automatic die-cutting & embossing", "အလိုအလျောက် ဒိုင်ကတ် + ဖောင်းကြွ ရိုက်ခြင်း"], "ไดคัท manual 1": ["Die-cutting (manual) 1", "ဒိုင်ကတ် (လက်) 1"], "ไดคัท manual 2": ["Die-cutting (manual) 2", "ဒိုင်ကတ် (လက်) 2"], "ไดคัท manual 3": ["Die-cutting (manual) 3", "ဒိုင်ကတ် (လက်) 3"], "แกะชิ้นงาน": ["Stripping (by hand)", "အပိုစက္ကူ ခွာခြင်း (လက်)"], "เครื่องแกะไดคัท": ["Stripping machine", "အပိုစက္ကူ ခွာစက်"], "ปะกาว": ["Folder gluing", "ကော် ကပ်ခြင်း"], "ทำมือ": ["Hand work", "လက်ဖြင့် လုပ်ငန်း"], "QC": ["Quality control (QC)", "အရည်အသွေး စစ်ဆေးခြင်း (QC)"], "ชริ้งค์ฟิล์ม": ["Shrink wrapping", "ချင်းဖီး"], "แพ็คกิ้ง": ["Packing", "ထုပ်ပိုးခြင်း"]};
-var pc = { data: null, dept: '', start: '', days: 7, mc: '', ovd: true, langs: null };
+var pc = { data: null, dept: '', start: '', days: 7, mc: '', ovd: true, langs: null, doc: 'check' };
 function pcIdx(l) { return l === 'en' ? 1 : l === 'my' ? 2 : 0; }
 function pcLangsOf(code) { var d = dept(code) || {}; return String(d.langs || 'th').split(',').filter(function (x) { return /^(th|en|my)$/.test(x); }); }
 /** ข้อความหลายภาษา: ภาษาแรก = ตัวหลัก · ภาษาอื่น = บรรทัดเล็ก (block) หรือต่อท้าย (inline) */
@@ -5283,7 +5304,8 @@ function pcWd(d) { return ((d + 4) % 7 + 7) % 7; }
 function pcToday() { var t = new Date(); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
 function pcCap(m, d) { return pcWd(d) === 0 ? 0 : ((pc.data.cap || {})[m] || 0); }
 
-function viewPlanCheck(code) {
+function viewPlanCheck(code, doc) {
+  pc.doc = doc === 'daily' ? 'daily' : 'check'; if (doc === 'daily' && !pc.dsInit) { pc.dsInit = 1; pc.days = 1; }
   pc.dept = code || (isAdmin() ? pc.dept || 'PRN' : S.user.dept); pc.start = pc.start || pcToday(); pc.langs = null;
   $('view').innerHTML = '<div class="card"><p class="muted">กำลังโหลดแผน…</p></div>';
   var seq = routeSeq;
@@ -5297,19 +5319,21 @@ function renderPlanCheck() {
   if (ms.indexOf(pc.mc) < 0) pc.mc = '';
   var def = pcLangsOf(pc.dept), same = def.join() === pc.langs.join();
   var dayBtn = function (n) { return '<button class="btn sm pcDay' + (pc.days === n ? ' on' : '') + '" onclick="pcSet(\'days\',' + n + ')">' + n + ' วัน</button>'; };
-  $('view').innerHTML = '<div class="card pcCtl">' + secHead('', 'ตรวจแผนรายแผนก', 'เลือกแผนก ช่วงวัน และภาษา แล้วกดพิมพ์ (A4 แนวนอน)', '#e0f2fe') +
+  var ds = pc.doc === 'daily', sfx = isAdmin() ? '/' + pc.dept : '';
+  $('view').innerHTML = '<div class="card pcCtl">' + secHead(ds ? '' : '', ds ? 'ใบงานรายวัน' : 'ตรวจแผนรายแผนก', ds ? 'ใบงานประจำวัน เครื่องละหน้า วันละหน้า มีช่องกรอกเวลา/ยอดจริง (A4 แนวนอน)' : 'เลือกแผนก ช่วงวัน และภาษา แล้วกดพิมพ์ (A4 แนวนอน)', '#e0f2fe') +
+    '<div class="pcTabs"><a class="btn sm' + (ds ? '' : ' on') + '" href="#/plancheck' + sfx + '">ตรวจแผนรายแผนก</a><a class="btn sm' + (ds ? ' on' : '') + '" href="#/dailysheet' + sfx + '">ใบงานรายวัน</a></div>' +
     '<div class="pcRow">' +
     (isAdmin() ? '<label class="f">แผนก<select onchange="pcSet(\'dept\',this.value)">' + depts.map(function (d) { return '<option value="' + d.code + '"' + (d.code === pc.dept ? ' selected' : '') + '>' + esc(d.name) + ' (' + r.rows.filter(function (x) { return x.d === d.code; }).length + ')</option>'; }).join('') + '</select></label>' : '') +
     '<label class="f">วันเริ่ม<input type="date" value="' + pc.start + '" onchange="pcSet(\'start\',this.value)"></label>' +
     '<label class="f">เครื่อง<select onchange="pcSet(\'mc\',this.value)"><option value="">ทุกเครื่อง</option>' + ms.map(function (m) { return '<option' + (m === pc.mc ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label></div>' +
     '<div class="pcRow"><span class="pcLab">จำนวนวันที่พิมพ์</span>' + dayBtn(1) + dayBtn(3) + dayBtn(7) +
     '<label class="pcN">กำหนดเอง <input type="number" min="1" max="31" value="' + pc.days + '" onchange="pcSet(\'days\',this.value)"> วัน</label>' +
-    '<label class="pcChk"><input type="checkbox"' + (pc.ovd ? ' checked' : '') + ' onchange="pcSet(\'ovd\',this.checked)"> รวมงานค้างก่อนวันเริ่ม</label></div>' +
+    '<label class="pcChk"><input type="checkbox"' + (pc.ovd ? ' checked' : '') + ' onchange="pcSet(\'ovd\',this.checked)"> ' + (ds ? 'ใส่งานค้างไว้ในใบวันแรก' : 'รวมงานค้างก่อนวันเริ่ม') + '</label></div>' +
     '<div class="pcRow"><span class="pcLab">ภาษาในเอกสาร</span>' + PC_LANGS.map(function (l) { return '<label class="pcChk"><input type="checkbox"' + (pc.langs.indexOf(l[0]) >= 0 ? ' checked' : '') + ' onchange="pcLang(\'' + l[0] + '\',this.checked)"> ' + l[1] + '</label>'; }).join('') +
     '<span class="muted">ภาษาแรกเป็นตัวหลัก ภาษาอื่นแทรกเป็นบรรทัดเล็กด้านล่าง' + (same ? ' · ตรงกับค่าของแผนก' : ' · ค่าของแผนก: ' + def.map(function (x) { return PC_LANGS[pcIdx(x)][1]; }).join(' + ') + ' <a href="javascript:pcSaveLangs()">บันทึกเป็นค่าของแผนก</a>') + '</span></div>' +
     '<div class="row pcBtns" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn pri" onclick="pcPrint()"> พิมพ์แผนกนี้</button>' +
-    (isAdmin() ? '<button class="btn" onclick="pcPrint(true)"> พิมพ์ทุกแผนก (แผนกละหน้า · ใช้ภาษาที่ตั้งไว้ของแต่ละแผนก)</button>' : '') + '</div></div>' +
-    '<div class="card pcWrap"><div class="pcdoc keepIco" id="pcDoc">' + pcDoc(pc.dept, pc.langs) + '</div></div>';
+    (isAdmin() ? '<button class="btn" onclick="pcPrint(true)"> พิมพ์ทุกแผนก (' + (ds ? 'เครื่องละหน้า' : 'แผนกละหน้า') + ' · ใช้ภาษาที่ตั้งไว้ของแต่ละแผนก)</button>' : '') + '</div></div>' +
+    '<div class="card pcWrap"><div class="pcdoc keepIco" id="pcDoc">' + pcBody(pc.dept, pc.langs) + '</div></div>';
 }
 function pcSet(k, v) {
   if (k === 'days') v = Math.max(1, Math.min(31, Math.round(Number(v) || 7)));
@@ -5381,6 +5405,79 @@ function pcDoc(code, L) {
   if (!R.length) g += '<tr><td colspan="12" class="mut">' + pcT('none', L, true) + '</td></tr>';
   return '<div class="pctitle">' + title + '</div>' + h + g + '</tbody></table>';
 }
+function pcBody(code, L) { return pc.doc === 'daily' ? dsDoc(code, L) : pcDoc(code, L); }
+/** ชม.ของรายการในวัน d: ชม.ทั้งหมดเฉลี่ยตามวันทำงาน (จ–ส) ในช่วงแผน · งานค้าง = ชม.ของยอดที่เหลือ */
+function dsHrs(x, d, carry) {
+  if (!(x.h > 0)) return 0;
+  if (carry) return x.h * (x.t > 0 ? Math.max(0, x.t - x.g) / x.t : 1);
+  var s = pcDn(x.si), e = pcDn(x.ei), n = 0; for (var k = s; k <= e; k++) if (pcWd(k) !== 0) n++;
+  if (!n) return x.h / (e - s + 1);
+  return pcWd(d) === 0 ? 0 : x.h / n;
+}
+/** จัดเวลาตามกะ: เช้า 08:30–12:00 · 13:00–17:30 · OT 17:30–20:00 · ดึก 20:00–04:00 (เครื่องที่ทำงาน > 16 ชม./วัน) */
+function dsSlots(list, two) {
+  var S = [[8.5, 12, 'mor'], [13, 17.5, 'mor'], [17.5, 20, 'ot']]; if (two) S.push([20, 28, 'night']);
+  var si = 0, cur = S[0][0];
+  return list.map(function (r) {
+    var need = r.h, seg = [];
+    while (need > 1e-6) {
+      if (si >= S.length) { seg.push({ a: cur, b: cur + need, s: 'over' }); cur += need; break; }
+      var z = S[si]; if (cur < z[0]) cur = z[0];
+      var room = z[1] - cur; if (room <= 1e-6) { si++; continue; }
+      var t = Math.min(room, need); seg.push({ a: cur, b: cur + t, s: z[2] }); cur += t; need -= t; if (cur >= z[1] - 1e-6) si++;
+    }
+    r.seg = seg; return r;
+  });
+}
+function dsHm(x) { var m = Math.round(x * 60), h = Math.floor(m / 60) % 24; return ('0' + h).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+function dsHh(x) { var m = Math.round(x * 60); return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
+/** ใบงานรายวัน: 1 หน้า = 1 เครื่อง × 1 วัน (แบบฟอร์มเดิม Daily Job Sheet) */
+function dsDoc(code, L) {
+  var r = pc.data, a = pcDn(pc.start || pcToday()), b = a + pc.days - 1, mc = code === pc.dept ? pc.mc : '';
+  var all = r.rows.filter(function (x) { return x.d === code && x.si && (!mc || (x.m || '') === mc); });
+  var dN = pcName(PC_DEPT, deptName(code), code), mName = function (x) { return x.m || deptName(code); };
+  var ms = all.map(mName).filter(function (x, i, A) { return A.indexOf(x) === i; }).sort();
+  var be = function (d) { var s = pcIso(d); return pcD2(s) + '/' + (L[0] === 'th' ? +s.slice(0, 4) + 543 : s.slice(0, 4)); };
+  var M = function (k) { return pcMulti(PC_T[k], L); }, Mi = function (k) { return pcT(k, L, true); }, Mb = function (k) { return pcT(k, [L[0]], true); };
+  var th = function (k, w) { return '<th' + (w ? ' style="width:' + w + 'mm"' : '') + '>' + M(k) + '</th>'; };
+  var TH = '<thead><tr>' + th('no', 9) + th('time', 22) + th('shift', 14) + th('detail') + th('must', 22) + th('cust', 24) + th('hrs', 12) + th('due', 15) +
+    th('aStart', 15) + th('aEnd', 15) + th('good', 17) + th('waste', 14) + th('note', 24) + '</tr></thead>';
+  var sign = '<div class="dssign">' + ['signPlan', 'signLead', 'signQc'].map(function (k) { return Mi('sign') + ' ....................... (' + Mi(k) + ')'; }).join(' &nbsp; &nbsp; ') + '</div>';
+  var out = [];
+  for (var d = a; d <= b; d++) ms.forEach(function (m) {
+    var cap = (r.cap || {})[m] || 0, R = [];
+    all.filter(function (x) { return mName(x) === m; }).forEach(function (x) {
+      var s = pcDn(x.si), e = pcDn(x.ei), carry = e < a && d === a && pc.ovd;
+      if (!carry && (d < s || d > e)) return;
+      var h = dsHrs(x, d, carry); if (x.h > 0 && h <= 0.001) return;
+      R.push({ x: x, h: Math.round(h * 100) / 100, carry: carry, cont: !carry && s < d });
+    });
+    if (!R.length) return;
+    R.sort(function (p, q) { return q.x.urg - p.x.urg || (q.carry ? 1 : 0) - (p.carry ? 1 : 0) || (q.cont ? 1 : 0) - (p.cont ? 1 : 0) || String(p.x.due || '9999').localeCompare(String(q.x.due || '9999')) || (p.x.j < q.x.j ? -1 : 1); });
+    dsSlots(R.filter(function (z) { return z.h > 0; }), cap > 16);
+    var tot = R.reduce(function (t, z) { return t + z.h; }, 0);
+    var body = R.map(function (z, i) {
+      var x = z.x, seg = z.seg || [], pr = /พิมพ์|ออนดีมานด์/.test(x.m) || x.d === 'PRN' || x.d === 'ODM', u = pr ? PC_T.sheet[pcIdx(L[0])] : x.u;
+      var over = seg.some(function (g) { return g.s === 'over'; }), sh = seg.map(function (g) { return g.s; }).filter(function (v, k, A) { return A.indexOf(v) === k; });
+      var tm = !seg.length ? '–' : (over ? '<span class="bad">' + Mb('over') + '</span><br>' : '') + dsHm(seg[0].a) + '–' + dsHm(seg[seg.length - 1].b);
+      var tag = z.carry ? '<div class="dscont">' + Mb('carry') + ' (' + pcD2(x.ei) + ')</div>' : z.cont ? '<div class="dscont">' + Mb('cont') + ' ' + pcD2(x.si) + '–' + pcD2(x.ei) + '</div>' : '';
+      var rem = Math.max(0, x.t - x.g), l3 = [];
+      if (x.fb) l3.push(esc(x.fb) + (x.st ? ' · ' + esc(x.st) : ''));
+      if (x.q) l3.push('<span class="nw">' + Mb('order') + ' ' + fmtN(x.q) + ' ' + esc(x.qu || '') + '</span>');
+      if (x.g > 0) l3.push('<span class="nw">' + Mb('doneSoFar') + ' ' + fmtN(x.g) + ' / ' + fmtN(x.t) + ' ' + esc(u) + '</span>');
+      return '<tr' + (x.urg ? ' class="dsu"' : '') + '><td class="c">' + (i + 1) + '</td><td class="dstm big">' + tm + tag + '</td><td class="c">' + sh.map(function (k) { return Mb(k); }).join('<br>→ ') + '</td>' +
+        '<td class="dsdt big"><div><b>' + esc(x.j) + '</b> <span class="dsv">' + esc(x.nm) + '</span>' + (x.urg ? ' <span class="urg">' + Mb('urgent') + '</span>' : '') + '</div>' +
+        '<div class="dsl"><span class="dslb">' + Mb('jobDet') + '</span>' + esc(String(x.n || '').slice(0, 90)) + '</div>' +
+        (l3.length ? '<div class="dsl dsl3"><span class="dslb p">' + Mb('prodDet') + '</span>' + l3.join(' · ') + '</div>' : '') + '</td>' +
+        '<td class="dsmu">' + (x.t ? '<b>' + fmtN(x.g > 0 ? rem : x.t) + '</b><span>' + esc(u) + (x.g > 0 ? ' (' + Mb('of') + ' ' + fmtN(x.t) + ')' : '') + '</span>' : '') + '</td>' +
+        '<td class="sm">' + esc(x.c || '') + '</td><td class="c">' + (z.h ? dsHh(z.h) : '–') + '</td><td class="c">' + pcD2(x.due) + '</td><td></td><td></td><td></td><td></td><td></td></tr>';
+    }).join('');
+    var head = '<h1>' + pcMulti(PC_T.dsTitle, L, true) + '</h1><table class="dshd"><tr><td>' + M('machine') + '</td><td class="v">' + pcMulti(pcName(PC_MACH, m, m), L) + '</td><td>' + M('dept') + '</td><td class="v">' + pcMulti(dN, L) +
+      '</td><td>' + M('date') + '</td><td class="v">' + be(d) + '</td><td>' + M('dow') + '</td><td class="v">' + pcMulti(PC_WD.map(function (w) { return w[pcWd(d)]; }), L) + '</td><td>' + M('totHrs') + '</td><td class="v">' + dsHh(tot) + '</td></tr></table>';
+    out.push('<div class="dsp">' + head + '<table class="dsjt">' + TH + '<tbody>' + body + '</tbody></table>' + sign + '</div>');
+  });
+  return out.length ? '<div class="ds">' + out.join('') + '</div>' : '<p class="mut">' + pcT('none', L, true) + '</p>';
+}
 /** พิมพ์: คัดลอกเอกสารไปไว้ที่ #printRoot แล้วซ่อนส่วนอื่นของหน้า (A4 แนวนอน) */
 function pcPrint(all) {
   var html = '';
@@ -5389,11 +5486,13 @@ function pcPrint(all) {
     pc.data.depts.forEach(function (d) {
       if (!pc.data.rows.some(function (x) { return x.d === d.code; })) return;
       var keep = pc.mc; pc.mc = '';
-      html += '<section class="pcdoc keepIco"' + (n++ ? ' style="break-before:page;page-break-before:always"' : '') + '>' + pcDoc(d.code, pcLangsOf(d.code)) + '</section>';
+      var body = pcBody(d.code, pcLangsOf(d.code));
+      if (pc.doc === 'daily' && body.indexOf('class="dsp') < 0) { pc.mc = keep; return; }
+      html += '<section class="pcdoc keepIco"' + (n++ ? ' style="break-before:page;page-break-before:always"' : '') + '>' + body + '</section>';
       pc.mc = keep;
     });
     if (!n) return toast('ไม่มีงานในช่วงวันที่นี้', true);
-  } else html = '<section class="pcdoc keepIco">' + pcDoc(pc.dept, pc.langs) + '</section>';
+  } else html = '<section class="pcdoc keepIco">' + pcBody(pc.dept, pc.langs) + '</section>';
   var root = $('printRoot'); if (!root) { root = document.createElement('div'); root.id = 'printRoot'; document.body.appendChild(root); }
   root.innerHTML = html;
   var pg = document.createElement('style'); pg.id = 'pcPage'; pg.textContent = '@page{size:A4 landscape;margin:8mm}'; document.head.appendChild(pg);

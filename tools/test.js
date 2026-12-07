@@ -701,6 +701,7 @@ t('นำเข้างาน + ขั้นตอนจากชีตแผ�
   const pc = core.planCheck(tk, 'PRN');
   same(pc.rows.map(r => [r.j, r.nm, r.si, r.ei, r.h]), [['P-1', 'ยก 1-2 · เนื้อใน', '2026-12-05', '2026-12-06', 3.5]]);
   assert.ok(pc.depts.some(d => d.code === 'PRN' && d.langs === 'th'));
+  same([pc.rows[0].c, pc.rows[0].pt], ['ลูกค้า ก', 'เนื้อใน']); // ใบงานรายวัน: ลูกค้า + ชิ้นส่วน
   core.setDeptLangs(tk, 'PRN', 'my,th,xx');
   same(core.planCheck(tk, 'PRN').depts.find(d => d.code === 'PRN').langs, 'th,my');
   const pur = s1.find(s => s.dept === 'PUR');

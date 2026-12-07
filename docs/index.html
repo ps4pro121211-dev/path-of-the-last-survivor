@@ -478,6 +478,37 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 .pcdoc .bar{height:6px;background:#e6e6e6;border-radius:4px;overflow:hidden;margin:2px 0}.pcdoc .bar i{display:block;height:100%;background:#548235}
 .pcdoc td.ck{text-align:center}.pcdoc .box{display:inline-block;width:15px;height:15px;border:1.5px solid #333;border-radius:3px}
 .pcdoc .pcdet th:nth-child(1){width:21mm}.pcdoc .pcdet th:nth-child(2){width:19mm}.pcdoc .pcdet th:nth-child(4){width:10mm}.pcdoc .pcdet th:nth-child(5){width:21mm}.pcdoc .pcdet th:nth-child(6){width:17mm}.pcdoc .pcdet th:nth-child(7){width:26mm}.pcdoc .pcdet th:nth-child(8){width:13mm}.pcdoc .pcdet th:nth-child(9){width:17mm}.pcdoc .pcdet th:nth-child(10){width:23mm}.pcdoc .pcdet th:nth-child(11){width:28mm}.pcdoc .pcdet th:nth-child(12){width:11mm}
+.xdoc{min-width:0!important}.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;background:#f1f5f9;color:#475569;white-space:nowrap;margin:1px 2px}.tag.ok{background:#dcfce7;color:#166534}.tag.bad{background:#fee2e2;color:#991b1b}.tag.wa{background:#fef3c7;color:#92400e}.tag.in{background:#dbeafe;color:#1e40af}
+.bad{color:var(--bad)}.ok{color:var(--ok)}.wa{color:var(--warn)}
+.ckrow{display:flex;gap:10px;align-items:flex-start;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer}.ckrow input[type=checkbox],.ckrow input[type=radio]{width:22px;height:22px;flex:none;margin-top:2px}.ckrow.urgrow{background:#fff7ed}
+.pcChk input[type=checkbox]{width:auto}
+.bulkbar{position:sticky;bottom:0;z-index:5;display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-top:3px solid var(--pri2);padding:10px;margin-top:10px;border-radius:12px;box-shadow:0 -2px 10px rgba(0,0,0,.08)}
+.tlwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}.tlrow{display:flex;border-bottom:1px solid var(--line);min-height:36px}.tlrow:last-child{border-bottom:0}
+.tll{position:sticky;left:0;z-index:3;background:#fff;flex:none;width:170px;padding:4px 8px;font-size:12.5px;border-right:1px solid var(--line);line-height:1.25;color:var(--ink);text-decoration:none}
+.tlr{position:relative;flex:none;min-height:36px}.tlday{position:absolute;top:0;bottom:0;border-left:1px solid #f1f5f9}.tlday.off{background:#f1f5f9}.tlday.now{background:#dbeafe}
+.tlhd .tlday{text-align:center;font-size:11px;line-height:1.1;padding-top:3px}.tlhd .tlday b{display:block;font-size:12px}.tlhd .tlday small{color:var(--mute)}
+.tlbar{position:absolute;top:7px;height:22px;border-radius:6px;color:#fff;font-size:11px;line-height:22px;padding:0 4px;overflow:hidden;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.25);z-index:1}.tlbar.done{opacity:.4}
+.kbars{justify-content:flex-start}@media(max-width:700px){.bulkbar{padding-right:86px}}
+.tldue{position:absolute;top:0;bottom:0;width:3px;background:var(--bad);z-index:2}
+@media(max-width:600px){.tll{width:104px;font-size:11.5px}}
+.calh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-weight:700;text-align:center;font-size:12px;color:var(--mute);margin-bottom:3px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.calc{min-height:84px;border:1px solid #dadce0;border-radius:6px;padding:3px 4px;font-size:11.5px;background:#fff;overflow:hidden;min-width:0}
+.calg.wk .calc{min-height:180px}.calc.off{background:#f3f4f6}.calc.now{outline:2px solid var(--pri2)}.calc.out{opacity:.35}.calc .dn{font-weight:700;font-size:12px}.calc .hn{color:var(--bad);font-size:10px;font-weight:400}
+.cchip{display:block;border-radius:5px;padding:1px 4px;margin-top:2px;background:#e0f2fe;color:#0c4a6e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:none;font-size:11px}
+.cchip.late{background:#fee2e2;color:#991b1b}.cchip.ok{background:#dcfce7;color:#166534}.cchip.wa{background:#fef3c7;color:#92400e}.cchip.gr{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}.cchip.gr2{background:#f1f5f9;color:#475569}
+.cwh{font-size:10.5px;border-radius:4px;padding:0 3px;margin:1px 0}.cwh.g{background:#E2EFDA}.cwh.y{background:#FFF2CC}.cwh.r{background:#F8CBAD;color:#9C0006;font-weight:700}.cwh.q{background:#e0f2fe}.cwh.e{color:#9ca3af}
+.pcdoc .calwk td{min-width:110px;font-size:11px}.pcdoc .calwk th small{font-weight:400;color:#9C0006}.cwj{border-bottom:1px dotted #ccc;padding:1px 0}.cwj.u{color:#9C0006}.pcdoc .calwk td.l{font-weight:700;background:#F2F2F2;min-width:90px}
+@media(max-width:600px){.calc{min-height:58px;font-size:10px;padding:2px}.cchip{padding:0 2px;font-size:9.5px}.calc .hn{display:none}}
+.apst{font-size:13px;padding:1px 0;color:var(--mute)}.apst.on{color:var(--ink)}.apst.on b{color:var(--pri2)}
+.simres{margin-top:10px;border-radius:10px;padding:10px;border:1px solid var(--line)}.simres.ok{background:#f0fdf4;border-color:#bbf7d0}.simres.late{background:#fef2f2;border-color:#fecaca}
+.rwl{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px}
+.kbars{display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding-top:6px}.kbar{flex:1 0 34px;max-width:70px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:10.5px;height:100%;gap:1px}
+.kbar i{display:block;width:60%;background:var(--pri2);border-radius:4px 4px 0 0}.kbar i.w{background:var(--bad);border-radius:0}.kbar span{color:var(--mute)}.kpt{display:none}
+.fdoc{font-size:12.5px;color:#111}.fdoc h1{text-align:center;font-size:20px;margin:0 0 8px;color:#1F3864}.fdoc table{border-collapse:collapse;width:100%;margin-bottom:8px}.fdoc td,.fdoc th{border:1px solid #777;padding:4px 6px;vertical-align:top}
+.fdoc .fkv td:nth-child(odd){background:#F2F2F2;font-weight:700;white-space:nowrap;width:1%}.fdoc .ftbl th{background:#D9E1F2}.fdoc .ftbl td{height:9mm}.fsign{display:flex;justify-content:space-between;gap:10px;margin-top:14mm;flex-wrap:wrap}
+.lbls{display:grid;grid-template-columns:1fr 1fr;gap:4mm}.lbl{border:2px solid #000;padding:4mm;min-height:60mm;break-inside:avoid;page-break-inside:avoid;font-size:13px;line-height:1.45}.lbl .big{font-size:20px}.lh{font-size:11px;color:#444;border-bottom:1px solid #999;margin-bottom:2mm}.lrow{margin-top:3mm;border-top:1px dashed #999;padding-top:2mm}
+.pal{border:3px solid #000;padding:7mm;min-height:125mm;break-inside:avoid;page-break-inside:avoid;margin-bottom:6mm;font-size:16px;line-height:1.5}.pal .big{font-size:40px;font-weight:800;line-height:1.1}.pal:nth-child(2n){break-after:page;page-break-after:always}
+@media print{#printRoot .kpt{display:block}#printRoot .card{border:0;box-shadow:none;padding:0;margin:0 0 8px}#printRoot .calc{min-height:22mm}#printRoot .tbl-wrap{overflow:visible}}
 @media print{
  body.printing{background:#fff!important}body.printing>*:not(#printRoot){display:none!important}body.printing #printRoot{display:block!important}
  #printRoot .pcdoc{min-width:0;font-size:10px}#printRoot .pcdet thead{display:table-header-group}
@@ -515,24 +546,38 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-j';
+var APP_VERSION = '2026.12.07-k';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
   Sessions: ['token', 'username', 'expiresAt'],
   Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount', 'phase', 'langs', 'waitPaper'],
   Jobs: ['jobId', 'jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'qty', 'unit', 'size', 'pages', 'paper',
-    'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt', 'plannedBy', 'plannedAt'],
+    'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt', 'plannedBy', 'plannedAt', 'archived', 'storeLoc'],
   Steps: ['stepId', 'jobId', 'seq', 'dept', 'subtype', 'detail', 'unit', 'targetQty', 'targetSigs', 'wasteAllow',
     'paperType', 'paperBrand', 'paperSize', 'reams', 'status', 'goodQty', 'wasteQty', 'doneSigs', 'assignee',
-    'startedAt', 'finishedAt', 'updatedAt', 'items', 'planStart', 'planEnd', 'planHrs'],
+    'startedAt', 'finishedAt', 'updatedAt', 'items', 'planStart', 'planEnd', 'planHrs', 'planAuto', 'colorAppt', 'colorNote'],
   Logs: ['logId', 'stepId', 'jobId', 'dept', 'username', 'at', 'action', 'good', 'waste', 'sigs', 'note', 'item'],
   Settings: ['key', 'value'],
   /** เครื่องจักร / ขั้นตอนผลิต (นำเข้าจากชีตแผนผลิต: ตั้งค่าเครื่อง + กระบวนการผลิต) */
   Machines: ['machine', 'dept', 'pcode', 'unit', 'method', 'rate', 'setupHrs', 'minDays', 'minPeople', 'hrsPerDay', 'pmHrs',
     'substitutes', 'note', 'active'],
   /** พนักงานฝ่ายผลิต (นำเข้าจากชีตแผนผลิต: เช็คชื่อรายวัน) */
-  Staff: ['empId', 'name', 'dept', 'group', 'division', 'shift', 'active', 'updatedAt']
+  Staff: ['empId', 'name', 'dept', 'group', 'division', 'shift', 'active', 'updatedAt'],
+  /** วันหยุดประจำปีของบริษัท (ไม่นับเป็นวันทำงาน ในภาระงาน/ใบงาน/จัดคิว) */
+  Holidays: ['date', 'name'],
+  /** รอบตรวจ QC: 1 แถว = 1 รอบ ของงาน/ชิ้นส่วน */
+  QcRounds: ['qcId', 'jobId', 'stepId', 'part', 'round', 'planDate', 'result', 'qty', 'defect', 'note', 'by', 'at', 'createdAt'],
+  /** เอกสารแก้ไขงาน (Rework): 1 แถว = 1 ขั้นที่ต้องซ่อม · docNo เดียวกัน = เอกสารเดียวกัน */
+  Rework: ['rwId', 'docNo', 'jobId', 'part', 'shortQty', 'unit', 'cause', 'seq', 'dept', 'machine', 'qty', 'todo', 'planDate', 'hrs', 'status', 'by', 'createdAt', 'doneBy', 'doneAt', 'qcId'],
+  /** แผนส่ง: 1 แถว = 1 รอบส่ง (แบ่งส่งได้หลายรอบ) */
+  Deliveries: ['dlId', 'jobId', 'round', 'planDate', 'planTime', 'qty', 'unit', 'place', 'zone', 'contact', 'pallets', 'kg', 'truck', 'tripSeq', 'status', 'sentQty', 'sentAt', 'note', 'by', 'createdAt'],
+  /** บันทึกหยุดซ่อมเครื่อง (หักออกจากกำลังผลิตของวันนั้น) */
+  Downtime: ['dtId', 'dept', 'machine', 'date', 'start', 'end', 'hrs', 'cause', 'by', 'createdAt'],
+  /** นัดส่งไฟล์งาน / อุปกรณ์จากลูกค้า */
+  FileDue: ['fdId', 'date', 'customer', 'sales', 'jobNo', 'jobName', 'item', 'type', 'contact', 'note', 'status', 'arrivedAt', 'by', 'createdAt'],
+  /** ประวัติก่อนจัดคิวอัตโนมัติ (ใช้ ↩ คืนแผนเดิม) */
+  PlanHist: ['histId', 'at', 'by', 'stepId', 'data']
 };
 
 /**
@@ -699,6 +744,14 @@ var DEFAULT_PARSER = {
   paperBrands: 'Double A,SCG,IK,Idea,APP,Sun Paper,Hansol,Chenming,Green Read,Advance,Nippon,Oji'
 };
 
+/** ค่าตั้งเพิ่มเติม (จัดคิวอัตโนมัติ / รถส่งของ / อีเมล / คลังงานเก่า) — แก้ได้ที่หน้า "ตั้งค่าระบบงาน" */
+var OPTION_DEFAULTS = {
+  schedDayHrs: '8', schedDefHrs: '4', schedDryDays: '1', schedPaperDays: '3', schedSupDays: '3',
+  trucks: 'คัน 1,คัน 2,คัน 3', truckPallets: '12', truckKg: '5000',
+  mailOn: '', mailPpcTo: '', mailPpcHour: '9', mailAccTo: '', mailAccCc: '', mailAccHour: '10',
+  archiveDays: '30'
+};
+
 /** รุ่นโมเดล Gemini เริ่มต้น (เปลี่ยนได้ในหน้าตั้งค่า AI) */
 var DEFAULT_AI_MODEL = 'gemini-2.5-flash';
 
@@ -744,6 +797,7 @@ function createCore(store) {
   function settings() {
     var s = {};
     Object.keys(DEFAULT_PARSER).forEach(function (k) { s[k] = DEFAULT_PARSER[k]; });
+    Object.keys(OPTION_DEFAULTS).forEach(function (k) { s[k] = OPTION_DEFAULTS[k]; });
     store.read('Settings').forEach(function (r) { if (r.key) s[r.key] = str(r.value); });
     return s;
   }
@@ -902,9 +956,12 @@ function createCore(store) {
       paperSize: str(s.paperSize), reams: num(s.reams), status: str(s.status) || 'pending',
       goodQty: num(s.goodQty), wasteQty: num(s.wasteQty), doneSigs: num(s.doneSigs), assignee: str(s.assignee),
       startedAt: str(s.startedAt), finishedAt: str(s.finishedAt), updatedAt: str(s.updatedAt),
-      planStart: ymd(s.planStart), planEnd: ymd(s.planEnd), planHrs: num(s.planHrs)
+      planStart: ymd(s.planStart), planEnd: ymd(s.planEnd), planHrs: num(s.planHrs), planAuto: str(s.planAuto) === '1' ? '1' : '',
+      colorAppt: ymdhm(s.colorAppt), colorNote: str(s.colorNote).slice(0, 200)
     };
   }
+  /** วันเวลานัด yyyy-mm-ddTHH:MM (หรือเฉพาะวันที่) */
+  function ymdhm(v) { v = str(v).replace(' ', 'T'); var m = v.match(/^(\d{4}-\d\d-\d\d)(T\d\d:\d\d)?/); return m ? m[1] + (m[2] || '') : ''; }
   /** วันที่ผลิตตามแผน (yyyy-mm-dd) — ค่าอื่นถือว่าไม่ระบุ */
   function ymd(v) { v = str(v); return /^\d{4}-\d\d-\d\d$/.test(v) ? v : ''; }
   /** วันผลิตของขั้นตอน: ใส่วันเดียว = ทำวันนั้น · วันจบก่อนวันเริ่ม = สลับให้ */
@@ -918,6 +975,7 @@ function createCore(store) {
     var o = {};
     SCHEMA.Jobs.forEach(function (c) { o[c] = str(j[c]); });
     o.qty = num(j.qty);
+    o.archived = o.archived === '1' ? '1' : '';
     if (!withRaw) delete o.rawText;
     return o;
   }
@@ -1073,12 +1131,12 @@ function createCore(store) {
     var ai = aiConfig();
     var planning = u.role === 'admin' ? store.read('Jobs').filter(function (j) { return j.status === 'planning'; }).length : 0;
     var st = settings();
-    if (u.role !== 'admin') delete st.factorySheetId;
+    if (u.role !== 'admin') Object.keys(st).forEach(function (k) { if (k === 'factorySheetId' || /^mail/.test(k)) delete st[k]; });
     // บัญชีที่ยังใช้รหัสผ่านเริ่มต้น/บัญชีทดลอง (1234, admin1234) — แจ้งเตือน PPC
     var weak = u.role !== 'admin' ? [] : store.read('Users').filter(function (x) {
       return str(x.status) === 'approved' && ['1234', 'admin1234'].some(function (pw) { return x.passHash === hashPw(pw, x.salt); });
     }).map(function (x) { return x.username; });
-    return { user: publicUser(u), departments: departments(), settings: st, weakUsers: weak, ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount(), appVersion: APP_VERSION };
+    return { user: publicUser(u), departments: departments(), settings: st, weakUsers: weak, holidays: holidayMap(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount(), appVersion: APP_VERSION };
   };
 
   api.changePassword = function (token, oldPw, newPw) {
@@ -1669,11 +1727,16 @@ function createCore(store) {
     var jobs = store.read('Jobs').map(function (j) {
       var o = normJob(j);
       o.steps = (steps[o.jobId] || []).map(function (s) {
-        return { stepId: s.stepId, seq: s.seq, dept: s.dept, subtype: s.subtype, stage: s.stage, goodQty: s.goodQty, targetQty: s.targetQty };
+        var r = stepRange(s);
+        return { stepId: s.stepId, seq: s.seq, dept: s.dept, subtype: s.subtype, stage: s.stage, goodQty: s.goodQty, targetQty: s.targetQty,
+          ps: r.a, pe: r.b, ph: r.h, startedAt: s.startedAt, finishedAt: s.finishedAt, colorAppt: s.colorAppt, colorNote: s.colorNote, unit: s.unit };
       });
       return o;
     });
-    if (filter.status && filter.status !== 'all') {
+    // คลังงานเก่า (archive): ไม่แสดงในรายการปกติ — ค้นได้ด้วย status 'archived'
+    if (filter.status === 'archived') jobs = jobs.filter(function (j) { return j.archived; });
+    else if (!filter.withArchived) jobs = jobs.filter(function (j) { return !j.archived; });
+    if (filter.status && filter.status !== 'all' && filter.status !== 'archived') {
       jobs = jobs.filter(function (j) { return filter.status === 'open' ? (j.status !== 'completed' && j.status !== 'cancelled') : j.status === filter.status; });
     }
     jobs.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
@@ -1724,6 +1787,7 @@ function createCore(store) {
     var data = {};
     ['jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'unit', 'size', 'pages', 'paper', 'colors', 'note', 'priority']
       .forEach(function (c) { data[c] = str(job[c]); });
+    if (job.storeLoc !== undefined) data.storeLoc = str(job.storeLoc).slice(0, 200);
     data.qty = num(job.qty);
     if (job.pdfUrl !== undefined) data.pdfUrl = str(job.pdfUrl);
     if (job.rawText !== undefined) data.rawText = str(job.rawText).slice(0, 45000);
@@ -1756,6 +1820,8 @@ function createCore(store) {
         updatedAt: nowIso()
       };
       var pd = planDates(s); row.planStart = pd.planStart; row.planEnd = pd.planEnd; row.planHrs = pd.planHrs;
+      row.planAuto = str(s.planAuto) === '1' && pd.planStart ? '1' : '';
+      row.colorAppt = ymdhm(s.colorAppt); row.colorNote = str(s.colorNote).slice(0, 200);
       var items = normItems(s.items);
       if (s.stepId && existing[s.stepId]) {
         // เก็บยอดที่บันทึกไว้แล้วของรายการย่อยเดิม (จับคู่ด้วยชื่อ)
@@ -1918,12 +1984,14 @@ function createCore(store) {
           rows.push({ d: s.dept, m: s.subtype || '', j: j.jobNo || '-', n: j.jobName, nm: it.name, h: Math.round(hrs * 100) / 100, t: num(it.target), u: it.unit || s.unit,
             g: num(it.good), q: j.qty, qu: j.unit, si: ips, ei: ipe, due: j.dueDate, pv: pv, pd: pd ? 1 : 0, pe: pe,
             urg: num(j.priority) > 0 ? 1 : 0, fb: it.fb || '', st: it.style || '', run: s.stage === 'in_progress' ? 1 : 0, sid: s.stepId,
-            c: j.customer || '', pt: it.part || '' });
+            c: j.customer || '', pt: it.part || '', ca: s.colorAppt || '', cn: s.colorNote || '' });
         });
       });
     });
+    // งานซ่อม (Rework) ที่ยังไม่เสร็จ = งานด่วนของแผนกนั้น
+    reworkRows(dept).forEach(function (r) { rows.push(r); });
     var cap = {}, md = {}; machines().forEach(function (m) { if (m.active !== false) { cap[m.machine] = num(m.hrsPerDay); md[m.machine] = m.dept; } });
-    return { rows: rows, cap: cap, md: md, depts: departments().filter(function (d) { return d.active && d.code !== 'DLV'; })
+    return { rows: rows, cap: cap, md: md, hol: holidayMap(), dt: downtimeMap(), depts: departments().filter(function (d) { return d.active && d.code !== 'DLV'; })
       .map(function (d) { return { code: d.code, name: d.name, color: d.color, langs: d.langs }; }) };
   };
   /** ภาษาของเอกสารพิมพ์ (ตรวจแผนรายแผนก) — admin ตั้งได้ทุกแผนก · พนักงานตั้งได้เฉพาะแผนกตัวเอง */
@@ -2516,6 +2584,778 @@ function createCore(store) {
     return { text: gemini(null, { contents: contents, system: system, temperature: 0.3 }) };
   };
 
+  // =====================================================================
+  //  ฟีเจอร์จากระบบแผนผลิตเดิม (GLPH): วันหยุด · QC · งานซ่อม · แผนส่ง · จัดรถ · งานวันนี้/ขยับขั้น
+  //  จัดคิวอัตโนมัติ · จำลองงาน · อีเมล · KPI · หยุดซ่อมเครื่อง · นัดส่งไฟล์ · คลังงานเก่า
+  // =====================================================================
+  function dayN(iso) { var p = str(iso).slice(0, 10).split('-'); return Math.round(Date.UTC(+p[0], p[1] - 1, +p[2]) / 864e5); }
+  function isoN(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+  function wdN(n) { return ((n + 4) % 7 + 7) % 7; }
+  function localYmd(d) { d = d instanceof Date ? d : new Date(d); if (isNaN(d)) return ''; return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function todayIso() { return localYmd(new Date()); }
+  function hm(v) { var m = str(v).match(/^(\d{1,2}):(\d\d)/); return m && +m[1] < 24 && +m[2] < 60 ? ('0' + m[1]).slice(-2) + ':' + m[2] : ''; }
+  function r2(v) { return Math.round(num(v) * 100) / 100; }
+  function jobMap() { return byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId'); }
+  function jobBrief(j) {
+    return j ? { jobId: j.jobId, jobNo: j.jobNo, jobName: j.jobName, customer: j.customer, dueDate: j.dueDate, qty: j.qty, unit: j.unit, status: j.status, priority: j.priority, storeLoc: j.storeLoc || '' } : null;
+  }
+  function deptNameOf(code) { var d = byKey(departments(), 'code')[code]; return d ? d.name : code; }
+  /** ช่วงวันผลิตที่ใช้จริงของขั้นตอน (วันที่ PPC ใส่ หรือวันของรายการย่อยจากแผนผลิต) + ชม. */
+  function stepRange(s) {
+    var own = (s.items || []).filter(function (it) { return it.ps || it.pe; });
+    var ds = own.map(function (it) { return it.ps || it.pe; }).concat(own.map(function (it) { return it.pe || it.ps; })).sort();
+    var a = s.planStart || ds[0] || '', b = s.planEnd || (ds.length ? ds[ds.length - 1] : '') || a;
+    if (b < a) b = a;
+    var ih = (s.items || []).reduce(function (t, it) { return t + num(it.hrs); }, 0);
+    return { a: a, b: a ? b : '', h: num(s.planHrs) || r2(ih) };
+  }
+  function canQc(u) { return u.role === 'admin' || u.dept === 'QC'; }
+  function canDlv(u) { return u.role === 'admin' || u.dept === 'DLV'; }
+  function canFd(u) { return u.role === 'admin' || u.dept === 'GRA'; }
+
+  // ---------- ค่าตั้ง (จัดคิว / รถส่งของ / อีเมล / คลังงาน) ----------
+  api.saveOptions = function (token, obj) {
+    auth(token, { admin: true });
+    Object.keys(obj || {}).forEach(function (k) {
+      if (!(k in OPTION_DEFAULTS)) return;
+      var v = str(obj[k]).slice(0, 500);
+      if (/^mail(Ppc|Acc)(To|Cc)$/.test(k)) v = v.split(/[,;\s]+/).filter(function (x) { return /^[^@\s<>"'(),;:]+@[^@\s<>"'(),;:]+\.[a-z]{2,}$/i.test(x); }).slice(0, 10).join(',');
+      else if (/Hour$/.test(k)) v = String(Math.max(0, Math.min(23, Math.round(num(v)))));
+      else if (k === 'mailOn') v = /^(1|true|on)$/i.test(v) ? '1' : '';
+      else if (k === 'trucks') v = splitList(v).map(function (x) { return x.slice(0, 30); }).slice(0, 30).join(',');
+      else v = String(Math.max(0, Math.min(9999, num(v))));
+      setSetting(k, v);
+    });
+    return settings();
+  };
+
+  // ---------- 1) วันหยุดประจำปีของบริษัท ----------
+  function holidayMap() { var m = {}; store.read('Holidays').forEach(function (h) { var d = ymd(h.date); if (d) m[d] = str(h.name) || 'วันหยุดบริษัท'; }); return m; }
+  function isWorkN(n, hol) { return wdN(n) !== 0 && !hol[isoN(n)]; }
+  api.holidays = function (token) {
+    auth(token);
+    return store.read('Holidays').map(function (h) { return { date: ymd(h.date), name: str(h.name) }; }).filter(function (h) { return h.date; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  };
+  api.saveHolidays = function (token, list) {
+    auth(token, { admin: true });
+    var seen = {}, rows = [];
+    (list || []).forEach(function (h) { var d = ymd(h && h.date); if (!d || seen[d]) return; seen[d] = 1; rows.push({ date: d, name: str(h.name).slice(0, 80) }); });
+    if (rows.length > 500) fail('ใส่วันหยุดได้ไม่เกิน 500 วัน');
+    rows.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    replaceAll('Holidays', rows);
+    return api.holidays(token);
+  };
+
+  // ---------- 14) หยุดซ่อมเครื่อง ----------
+  /** ชม.หยุดต่อวัน { เครื่อง: { วันที่: ชม. } } · หยุดทั้งแผนก (ไม่ระบุเครื่อง) ใช้คีย์ '@รหัสแผนก' */
+  function downtimeMap() {
+    var m = {};
+    store.read('Downtime').forEach(function (r) {
+      var d = ymd(r.date), h = num(r.hrs); if (!d || h <= 0) return;
+      var k = str(r.machine) || '@' + str(r.dept), o = m[k] = m[k] || {}; o[d] = r2((o[d] || 0) + h);
+    });
+    return m;
+  }
+  function normDt(r) {
+    return { dtId: str(r.dtId), dept: str(r.dept), machine: str(r.machine), date: ymd(r.date), start: hm(r.start), end: hm(r.end), hrs: num(r.hrs),
+      cause: str(r.cause), by: str(r.by), createdAt: str(r.createdAt) };
+  }
+  api.dtList = function (token, f) {
+    var u = auth(token); f = f || {};
+    var dept = u.role === 'admin' ? str(f.dept) : u.dept;
+    return store.read('Downtime').map(normDt).filter(function (r) {
+      return (!dept || r.dept === dept) && (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to);
+    }).sort(function (a, b) { return b.date.localeCompare(a.date) || b.start.localeCompare(a.start); });
+  };
+  api.dtSave = function (token, r) {
+    var u = auth(token); r = r || {};
+    var dept = str(r.dept) || u.dept;
+    if (!canWorkDept(u, dept)) fail('บันทึกได้เฉพาะแผนกตัวเอง');
+    if (!byKey(departments(), 'code')[dept]) fail('ไม่พบแผนก');
+    var d = ymd(r.date); if (!d) fail('กรุณาใส่วันที่');
+    var s = hm(r.start), e = hm(r.end), h = num(r.hrs);
+    var mins = function (x) { return +x.slice(0, 2) * 60 + +x.slice(3); };
+    if (!(h > 0) && s && e) h = (mins(e) - mins(s) + (mins(e) <= mins(s) ? 1440 : 0)) / 60;
+    if (!(h > 0)) fail('กรุณาใส่จำนวนชั่วโมง หรือเวลาเริ่ม-เสร็จ');
+    var data = { dept: dept, machine: str(r.machine).slice(0, 80), date: d, start: s, end: e, hrs: Math.min(24, r2(h)), cause: str(r.cause).slice(0, 300) };
+    var id = str(r.dtId);
+    if (id) {
+      var cur = store.read('Downtime').filter(function (x) { return x.dtId === id; })[0];
+      if (!cur) fail('ไม่พบรายการ');
+      if (!canWorkDept(u, str(cur.dept))) fail('แก้ได้เฉพาะแผนกตัวเอง');
+      store.update('Downtime', 'dtId', id, data);
+    } else {
+      id = store.uuid(); data.dtId = id; data.by = u.username; data.createdAt = nowIso();
+      store.insert('Downtime', data);
+    }
+    return normDt(store.read('Downtime').filter(function (x) { return x.dtId === id; })[0]);
+  };
+  api.dtDelete = function (token, id) {
+    var u = auth(token), cur = store.read('Downtime').filter(function (x) { return x.dtId === id; })[0];
+    if (!cur) return true;
+    if (!canWorkDept(u, str(cur.dept))) fail('ลบได้เฉพาะแผนกตัวเอง');
+    store.remove('Downtime', 'dtId', id);
+    return true;
+  };
+
+  // ---------- 2) รอบ QC ----------
+  function normQc(r) {
+    return { qcId: str(r.qcId), jobId: str(r.jobId), stepId: str(r.stepId), part: str(r.part), round: num(r.round) || 1, planDate: ymd(r.planDate),
+      result: str(r.result), qty: num(r.qty), defect: num(r.defect), note: str(r.note), by: str(r.by), at: str(r.at), createdAt: str(r.createdAt) };
+  }
+  /** งานที่ QC / จัดส่ง เลือกได้: งานที่ลงแผนแล้ว (ยังไม่อยู่ในคลังงานเก่า) + ชิ้นส่วน + ขั้นตอน */
+  api.pickJobs = function (token) {
+    var u = auth(token);
+    if (!canQc(u) && !canDlv(u)) fail('เฉพาะ PPC / QC / จัดส่ง');
+    var steps = stepsByJob();
+    return store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) {
+      return !j.archived && (j.status === 'active' || j.status === 'hold' || j.status === 'completed');
+    }).map(function (j) {
+      var b = jobBrief(j), parts = [];
+      (steps[j.jobId] || []).forEach(function (s) { s.items.forEach(function (it) { if (it.part && parts.indexOf(it.part) < 0) parts.push(it.part); }); });
+      b.parts = parts;
+      b.steps = (steps[j.jobId] || []).map(function (s) { return { stepId: s.stepId, dept: s.dept, subtype: s.subtype, seq: s.seq, stage: s.stage }; });
+      return b;
+    }).sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
+  };
+  api.qcList = function (token, f) {
+    var u = auth(token); if (!canQc(u)) fail('เฉพาะ PPC / QC');
+    f = f || {};
+    var jm = jobMap();
+    return store.read('QcRounds').map(normQc).filter(function (r) {
+      return (!f.jobId || r.jobId === f.jobId) && (!f.open || !r.result);
+    }).map(function (r) { r.job = jobBrief(jm[r.jobId]); return r; })
+      .sort(function (a, b) { return (a.result ? 1 : 0) - (b.result ? 1 : 0) || (a.planDate || '9999').localeCompare(b.planDate || '9999') || a.round - b.round; });
+  };
+  api.qcSave = function (token, r) {
+    var u = auth(token); if (!canQc(u)) fail('เฉพาะ PPC / QC');
+    r = r || {};
+    var j = jobMap()[str(r.jobId)]; if (!j) fail('ไม่พบงาน');
+    var part = str(r.part).slice(0, 120), id = str(r.qcId);
+    var data = { jobId: j.jobId, stepId: str(r.stepId), part: part, planDate: ymd(r.planDate), note: str(r.note).slice(0, 500) };
+    if (id) {
+      if (!store.read('QcRounds').some(function (x) { return x.qcId === id; })) fail('ไม่พบรอบ QC');
+      store.update('QcRounds', 'qcId', id, data);
+    } else {
+      var n = store.read('QcRounds').filter(function (x) { return x.jobId === j.jobId && str(x.part) === part; }).reduce(function (a, x) { return Math.max(a, num(x.round)); }, 0);
+      id = store.uuid();
+      data.qcId = id; data.round = n + 1; data.result = ''; data.qty = 0; data.defect = 0; data.by = u.username; data.at = ''; data.createdAt = nowIso();
+      store.insert('QcRounds', data);
+    }
+    return normQc(store.read('QcRounds').filter(function (x) { return x.qcId === id; })[0]);
+  };
+  api.qcResult = function (token, qcId, res) {
+    var u = auth(token); if (!canQc(u)) fail('เฉพาะ PPC / QC');
+    res = res || {};
+    var cur = store.read('QcRounds').filter(function (x) { return x.qcId === qcId; })[0];
+    if (!cur) fail('ไม่พบรอบ QC');
+    var result = str(res.result);
+    if (['pass', 'fail', ''].indexOf(result) < 0) fail('ผลตรวจไม่ถูกต้อง');
+    store.update('QcRounds', 'qcId', qcId, { result: result, qty: Math.max(0, num(res.qty)), defect: Math.max(0, num(res.defect)),
+      note: res.note !== undefined ? str(res.note).slice(0, 500) : str(cur.note), by: u.username, at: result ? nowIso() : '' });
+    return normQc(store.read('QcRounds').filter(function (x) { return x.qcId === qcId; })[0]);
+  };
+  api.qcDelete = function (token, qcId) {
+    var u = auth(token); if (!canQc(u)) fail('เฉพาะ PPC / QC');
+    store.remove('QcRounds', 'qcId', qcId);
+    return true;
+  };
+
+  // ---------- 3) เอกสารแก้ไขงาน (Rework) ----------
+  function normRw(r) {
+    return { rwId: str(r.rwId), docNo: str(r.docNo), jobId: str(r.jobId), part: str(r.part), shortQty: num(r.shortQty), unit: str(r.unit), cause: str(r.cause),
+      seq: num(r.seq), dept: str(r.dept), machine: str(r.machine), qty: num(r.qty), todo: str(r.todo), planDate: ymd(r.planDate), hrs: num(r.hrs),
+      status: str(r.status) || 'open', by: str(r.by), createdAt: str(r.createdAt), doneBy: str(r.doneBy), doneAt: str(r.doneAt), qcId: str(r.qcId) };
+  }
+  api.rwList = function (token, f) {
+    var u = auth(token); f = f || {};
+    var dept = canQc(u) ? str(f.dept) : u.dept, jm = jobMap();
+    return store.read('Rework').map(normRw).filter(function (r) {
+      return (!dept || r.dept === dept) && (!f.jobId || r.jobId === f.jobId) && (!f.open || r.status !== 'done');
+    }).map(function (r) { r.job = jobBrief(jm[r.jobId]); return r; })
+      .sort(function (a, b) { return (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || b.docNo.localeCompare(a.docNo) || a.seq - b.seq; });
+  };
+  api.rwSave = function (token, doc) {
+    var u = auth(token); if (!canQc(u)) fail('เฉพาะ PPC / QC');
+    doc = doc || {};
+    var j = jobMap()[str(doc.jobId)]; if (!j) fail('ไม่พบงาน');
+    var lines = (doc.lines || []).filter(function (l) { return l && str(l.dept); });
+    if (!lines.length) fail('ต้องมีขั้นตอนที่ต้องแก้อย่างน้อย 1 ขั้น');
+    var dm = byKey(departments(), 'code');
+    lines.forEach(function (l) { if (!dm[str(l.dept)]) fail('ไม่พบแผนก ' + l.dept); });
+    var docNo = str(doc.docNo), old = docNo ? store.read('Rework').filter(function (x) { return x.docNo === docNo; }) : [];
+    if (docNo && !old.length) fail('ไม่พบเอกสาร ' + docNo);
+    if (!docNo) {
+      var ym = todayIso().slice(2, 7).replace('-', ''), pre = 'RW-' + ym + '-';
+      var n = store.read('Rework').filter(function (x) { return str(x.docNo).indexOf(pre) === 0; }).reduce(function (a, x) { return Math.max(a, num(str(x.docNo).slice(pre.length))); }, 0);
+      docNo = pre + ('00' + (n + 1)).slice(-3);
+    }
+    var oldBy = byKey(old, 'rwId'), keep = {};
+    lines.forEach(function (l, i) {
+      var row = { docNo: docNo, jobId: j.jobId, part: str(doc.part).slice(0, 120), shortQty: Math.max(0, num(doc.shortQty)), unit: str(doc.unit).slice(0, 20),
+        cause: str(doc.cause).slice(0, 500), qcId: str(doc.qcId), seq: i + 1, dept: str(l.dept), machine: str(l.machine).slice(0, 80), qty: Math.max(0, num(l.qty)),
+        todo: str(l.todo).slice(0, 300), planDate: ymd(l.planDate), hrs: Math.max(0, r2(l.hrs)) };
+      if (l.rwId && oldBy[l.rwId]) { keep[l.rwId] = 1; store.update('Rework', 'rwId', l.rwId, row); }
+      else { row.rwId = store.uuid(); row.status = 'open'; row.by = u.username; row.createdAt = nowIso(); row.doneBy = ''; row.doneAt = ''; store.insert('Rework', row); }
+    });
+    old.forEach(function (x) { if (!keep[x.rwId]) store.remove('Rework', 'rwId', x.rwId); });
+    return api.rwList(token, { jobId: j.jobId }).filter(function (r) { return r.docNo === docNo; });
+  };
+  api.rwDone = function (token, rwId, done) {
+    var u = auth(token), r = store.read('Rework').filter(function (x) { return x.rwId === rwId; })[0];
+    if (!r) fail('ไม่พบงานซ่อม');
+    if (!canWorkDept(u, str(r.dept)) && !canQc(u)) fail('งานซ่อมนี้ไม่ใช่ของแผนกคุณ');
+    store.update('Rework', 'rwId', rwId, done ? { status: 'done', doneBy: u.username, doneAt: nowIso() } : { status: 'open', doneBy: '', doneAt: '' });
+    return true;
+  };
+  api.rwDelete = function (token, docNo) {
+    var u = auth(token); if (!canQc(u)) fail('เฉพาะ PPC / QC');
+    store.remove('Rework', 'docNo', docNo);
+    return true;
+  };
+  /** งานซ่อมที่ยังไม่เสร็จ → แถวในตรวจแผน / ใบงานรายวัน / ภาระงาน (งานด่วน) */
+  function reworkRows(dept) {
+    var jm = jobMap();
+    return store.read('Rework').map(normRw).filter(function (r) { return r.status !== 'done' && (!dept || r.dept === dept); }).map(function (r) {
+      var j = jm[r.jobId] || {};
+      return { d: r.dept, m: r.machine, j: j.jobNo || '-', n: j.jobName || '', nm: 'งานซ่อม ' + r.docNo + (r.todo ? ': ' + r.todo : ''), h: r.hrs, t: r.qty, u: r.unit,
+        g: 0, q: j.qty || 0, qu: j.unit || '', si: r.planDate, ei: r.planDate, due: j.dueDate || '', pv: '', pd: 1, pe: '', urg: 1, fb: '', st: '', run: 0,
+        sid: 'rw:' + r.rwId, c: j.customer || '', pt: r.part, rw: 1, ca: '', cn: '' };
+    });
+  }
+
+  // ---------- 4) แผนส่ง · แบ่งส่ง · งานฝาก  /  5) จัดรถ ----------
+  function normDl(r) {
+    return { dlId: str(r.dlId), jobId: str(r.jobId), round: num(r.round) || 1, planDate: ymd(r.planDate), planTime: hm(r.planTime), qty: num(r.qty), unit: str(r.unit),
+      place: str(r.place), zone: str(r.zone), contact: str(r.contact), pallets: num(r.pallets), kg: num(r.kg), truck: str(r.truck), tripSeq: num(r.tripSeq),
+      status: str(r.status) || 'plan', sentQty: num(r.sentQty), sentAt: str(r.sentAt), note: str(r.note), by: str(r.by), createdAt: str(r.createdAt) };
+  }
+  /** สรุปต่องาน: ยอดสั่ง · ลงแผนส่งแล้ว · ส่งแล้ว · เหลือ · ผลิตเสร็จแล้วหรือยัง */
+  function dlSummary(jm, steps, rows) {
+    var by = {}, out = {};
+    rows.forEach(function (r) { (by[r.jobId] = by[r.jobId] || []).push(r); });
+    Object.keys(jm).forEach(function (id) {
+      var j = jm[id], L = by[id] || [], st = steps[id] || [];
+      var planned = L.reduce(function (a, r) { return a + (r.status === 'sent' ? r.sentQty : r.qty); }, 0);
+      var sent = L.filter(function (r) { return r.status === 'sent'; }).reduce(function (a, r) { return a + r.sentQty; }, 0);
+      var prod = st.filter(function (s) { return s.dept !== 'DLV'; }), dlv = st.filter(function (s) { return s.dept === 'DLV'; })[0];
+      out[id] = { qty: j.qty, planned: planned, sent: sent, left: Math.max(0, j.qty - sent), rounds: L.length,
+        made: prod.length > 0 && prod.every(function (s) { return s.stage === 'done' || s.stage === 'skipped'; }), dlvDone: !!(dlv && dlv.stage === 'done') };
+    });
+    return out;
+  }
+  api.dlList = function (token, f) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    f = f || {};
+    var jm = jobMap(), steps = stepsByJob(), all = store.read('Deliveries').map(normDl), sum = dlSummary(jm, steps, all);
+    var rows = all.filter(function (r) {
+      return (!f.jobId || r.jobId === f.jobId) && (!f.from || (r.planDate && r.planDate >= f.from)) && (!f.to || (r.planDate && r.planDate <= f.to)) && (!f.open || r.status === 'plan');
+    }).map(function (r) { r.job = jobBrief(jm[r.jobId]); r.sum = sum[r.jobId] || null; return r; })
+      .sort(function (a, b) {
+        return (a.planDate || '9999').localeCompare(b.planDate || '9999') || a.truck.localeCompare(b.truck) || a.tripSeq - b.tripSeq || (a.planTime || '99').localeCompare(b.planTime || '99');
+      });
+    var consign = [];
+    if (!f.jobId) Object.keys(jm).forEach(function (id) {
+      var j = jm[id], s = sum[id];
+      if (j.archived || j.status === 'cancelled' || j.status === 'planning' || !s.made || s.dlvDone) return;
+      if (j.qty > 0 && s.left <= 0) return;
+      var b = jobBrief(j); b.sum = s; consign.push(b);
+    });
+    consign.sort(function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); });
+    return { rows: rows, consign: consign, sum: f.jobId ? sum[f.jobId] || null : null, trucks: splitList(settings().trucks) };
+  };
+  api.dlSave = function (token, r) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    r = r || {};
+    var j = jobMap()[str(r.jobId)]; if (!j) fail('ไม่พบงาน');
+    var data = { jobId: j.jobId, planDate: ymd(r.planDate), planTime: hm(r.planTime), qty: Math.max(0, num(r.qty)), unit: str(r.unit || j.unit).slice(0, 20),
+      place: str(r.place).slice(0, 200), zone: str(r.zone).slice(0, 60), contact: str(r.contact).slice(0, 200), pallets: Math.max(0, num(r.pallets)),
+      kg: Math.max(0, num(r.kg)), truck: str(r.truck).slice(0, 40), note: str(r.note).slice(0, 500) };
+    var id = str(r.dlId);
+    if (id) {
+      if (!store.read('Deliveries').some(function (x) { return x.dlId === id; })) fail('ไม่พบรอบส่ง');
+      store.update('Deliveries', 'dlId', id, data);
+    } else {
+      var n = store.read('Deliveries').filter(function (x) { return x.jobId === j.jobId; }).reduce(function (a, x) { return Math.max(a, num(x.round)); }, 0);
+      id = store.uuid();
+      data.dlId = id; data.round = n + 1; data.status = 'plan'; data.sentQty = 0; data.sentAt = ''; data.tripSeq = 0; data.by = u.username; data.createdAt = nowIso();
+      store.insert('Deliveries', data);
+    }
+    if (r.storeLoc !== undefined) store.update('Jobs', 'jobId', j.jobId, { storeLoc: str(r.storeLoc).slice(0, 200) });
+    return normDl(store.read('Deliveries').filter(function (x) { return x.dlId === id; })[0]);
+  };
+  /** ส่งแล้ว (sentQty = จำนวนที่ส่งจริง · null = ยกเลิกการส่ง) — ส่งครบยอดสั่ง → ปิดขั้นจัดส่งของงานให้ */
+  api.dlSent = function (token, dlId, sentQty) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    var r = store.read('Deliveries').map(normDl).filter(function (x) { return x.dlId === dlId; })[0];
+    if (!r) fail('ไม่พบรอบส่ง');
+    if (sentQty === null || sentQty === false) store.update('Deliveries', 'dlId', dlId, { status: 'plan', sentQty: 0, sentAt: '' });
+    else store.update('Deliveries', 'dlId', dlId, { status: 'sent', sentQty: num(sentQty) > 0 ? num(sentQty) : r.qty, sentAt: nowIso() });
+    var j = jobMap()[r.jobId];
+    var sent = store.read('Deliveries').map(normDl).filter(function (x) { return x.jobId === r.jobId && x.status === 'sent'; }).reduce(function (a, x) { return a + x.sentQty; }, 0);
+    var dlv = store.read('Steps').map(normStep).filter(function (s) { return s.jobId === r.jobId && s.dept === 'DLV'; })[0], closed = false;
+    if (dlv && j && j.status !== 'planning' && j.qty > 0 && sent >= j.qty && dlv.status !== 'done') {
+      store.update('Steps', 'stepId', dlv.stepId, { status: 'done', goodQty: sent, startedAt: dlv.startedAt || nowIso(), finishedAt: nowIso(), updatedAt: nowIso() });
+      addLog(u, dlv, 'done', 0, 0, 0, 'ส่งครบตามแผนส่ง');
+      refreshJobStatus(r.jobId); closed = true;
+    } else if (dlv && dlv.status !== 'done' && dlv.status !== 'skipped' && sent > 0 && num(dlv.goodQty) !== sent) {
+      store.update('Steps', 'stepId', dlv.stepId, { goodQty: sent, status: dlv.status === 'pending' ? 'in_progress' : dlv.status, startedAt: dlv.startedAt || nowIso(), updatedAt: nowIso() });
+    }
+    return { sent: sent, qty: j ? j.qty : 0, closed: closed };
+  };
+  api.dlDelete = function (token, dlId) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    store.remove('Deliveries', 'dlId', dlId);
+    return true;
+  };
+  api.setStoreLoc = function (token, jobId, loc) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    if (!jobMap()[jobId]) fail('ไม่พบงาน');
+    store.update('Jobs', 'jobId', jobId, { storeLoc: str(loc).slice(0, 200) });
+    return true;
+  };
+  /** จัดรถอัตโนมัติของวันนั้น: โซนเดียวกัน = คันเดียวกัน · เรียงตามเวลาที่ต้องถึง · ไม่เกินพาเลท/น้ำหนักต่อคัน */
+  api.dlAutoTruck = function (token, date) {
+    var u = auth(token); if (!canDlv(u)) fail('เฉพาะ PPC / จัดส่ง');
+    date = ymd(date); if (!date) fail('กรุณาเลือกวันที่');
+    var st = settings(), names = splitList(st.trucks), capP = num(st.truckPallets) || 1e9, capK = num(st.truckKg) || 1e9;
+    var L = store.read('Deliveries').map(normDl).filter(function (r) { return r.planDate === date && r.status === 'plan'; });
+    L.sort(function (a, b) { return (a.planTime || '99').localeCompare(b.planTime || '99'); });
+    var zones = {}, order = [], loads = [];
+    L.forEach(function (r) { var z = r.zone || r.place || '-'; if (!zones[z]) { zones[z] = []; order.push(z); } zones[z].push(r); });
+    order.forEach(function (z) {
+      zones[z].forEach(function (r) {
+        var t = loads.filter(function (x) { return x.zone === z && x.p + r.pallets <= capP && x.k + r.kg <= capK; })[0];
+        if (!t) { t = { name: names[loads.length] || 'คัน ' + (loads.length + 1), zone: z, p: 0, k: 0, list: [] }; loads.push(t); }
+        t.p += r.pallets; t.k += r.kg; t.list.push(r);
+      });
+    });
+    loads.forEach(function (t) { t.list.forEach(function (r, i) { store.update('Deliveries', 'dlId', r.dlId, { truck: t.name, tripSeq: i + 1 }); }); });
+    return loads.map(function (t) { return { truck: t.name, zone: t.zone, pallets: t.p, kg: t.k, n: t.list.length, over: t.p > capP || t.k > capK }; });
+  };
+
+  // ---------- 6) งานวันนี้ (ติ๊กหลายรายการ) · ขยับขั้นงานผลิต ----------
+  api.bulkComplete = function (token, ids) {
+    var user = auth(token), ok = 0, errors = [];
+    (ids || []).slice(0, 300).forEach(function (id) {
+      id = str(id);
+      try {
+        if (id.indexOf('rw:') === 0) { api.rwDone(token, id.slice(3), true); ok++; return; }
+        var r = store.read('Steps').filter(function (s) { return s.stepId === id; })[0];
+        if (!r || str(r.status) === 'done' || str(r.status) === 'skipped') return;
+        if (!canWorkDept(user, str(r.dept))) fail('ไม่ใช่ขั้นตอนของแผนกคุณ');
+        api.completeStep(token, id); ok++;
+      } catch (e) { errors.push(String(e && e.message || e)); }
+    });
+    return { ok: ok, errors: errors };
+  };
+  /** ขยับขั้นงานผลิต: ตอนนี้งานอยู่ขั้นไหน → ขั้นก่อนหน้า = เสร็จ · ตั้งแต่ขั้นนี้ = ยังไม่เสร็จ · stepId 'END' = จบทุกขั้น */
+  api.setJobProgress = function (token, list) {
+    var user = auth(token, { admin: true }), steps = stepsByJob(), n = 0;
+    (list || []).forEach(function (x) {
+      var all = steps[str(x && x.jobId)]; if (!all) return;
+      var target = str(x.stepId), seq = target === 'END' ? Infinity : null;
+      if (seq === null) { var t = all.filter(function (s) { return s.stepId === target; })[0]; if (!t) return; seq = t.seq; }
+      all.forEach(function (s) {
+        if (s.status === 'skipped') return;
+        if (s.seq < seq && s.status !== 'done') {
+          store.update('Steps', 'stepId', s.stepId, { status: 'done', startedAt: s.startedAt || nowIso(), finishedAt: nowIso(), updatedAt: nowIso() });
+          addLog(user, s, 'done', 0, 0, 0, 'ขยับขั้นงานผลิต'); n++;
+        } else if (s.seq >= seq && s.status === 'done') {
+          store.update('Steps', 'stepId', s.stepId, { status: s.goodQty || s.startedAt ? 'in_progress' : 'pending', finishedAt: '', updatedAt: nowIso() });
+          addLog(user, s, 'reopen', 0, 0, 0, 'ขยับขั้นงานผลิต'); n++;
+        }
+      });
+      refreshJobStatus(str(x.jobId));
+    });
+    return n;
+  };
+
+  // ---------- 10) จัดคิวอัตโนมัติ  /  11) จำลองงาน ----------
+  /**
+   * คิดวันผลิตของขั้นตอนตามกำลังเครื่องต่อวัน (ชม./วัน จากเครื่องจักร − หยุดซ่อม) ข้ามวันอาทิตย์และวันหยุดบริษัท
+   *  - เรียงงาน: ด่วนก่อน → กำหนดส่งก่อน → ลงแผนก่อน · ขั้นถัดไปเริ่มหลังขั้นก่อนหน้าเสร็จ (+วันรอแห้งหลังพิมพ์)
+   *  - จัดซื้อไม่บล็อกขั้นถัดไป (ยกเว้นแผนกที่รอกระดาษ) · ส่งจ้างนอก = จำนวนวันคงที่ · จัดส่ง = หลังขั้นสุดท้าย
+   *  - ขั้นที่มีวันอยู่แล้วและไม่ได้จัดใหม่ = จองกำลังเครื่องไว้ก่อน
+   *  o.mode: 'empty' = เฉพาะขั้นที่ยังไม่มีวัน · 'auto' = + ขั้นที่ระบบเคยจัด · 'all' = เริ่มแผนใหม่ทุกขั้นที่ยังไม่เสร็จ
+   */
+  function schedule(o) {
+    o = o || {};
+    var st = settings(), hol = holidayMap(), dtm = downtimeMap(), today = dayN(o.from || todayIso());
+    var dayHrs = num(st.schedDayHrs) || 8, defHrs = num(st.schedDefHrs) || 4, dry = Math.round(num(st.schedDryDays)), paperDays = Math.max(1, Math.round(num(st.schedPaperDays)) || 1), supDays = Math.max(1, Math.round(num(st.schedSupDays)) || 1);
+    var mlist = machines().filter(function (m) { return m.active !== false; }), mm = byKey(mlist, 'machine'), dm = byKey(departments(), 'code');
+    var dcap = {}, ddt = {};
+    mlist.forEach(function (m) { dcap[m.dept] = (dcap[m.dept] || 0) + num(m.hrsPerDay); });
+    Object.keys(dtm).forEach(function (k) {
+      var dp = k.charAt(0) === '@' ? k.slice(1) : mm[k] && mm[k].dept; if (!dp) return;
+      var o2 = ddt[dp] = ddt[dp] || {}; Object.keys(dtm[k]).forEach(function (d) { o2[d] = (o2[d] || 0) + dtm[k][d]; });
+    });
+    var used = {};
+    function cap(key, n) {
+      if (!isWorkN(n, hol)) return 0;
+      var iso = isoN(n), id = key.slice(2), c;
+      if (key.charAt(0) === 'm') c = (num(mm[id] && mm[id].hrsPerDay) || dayHrs) - num((dtm[id] || {})[iso]);
+      else c = (dcap[id] || dayHrs) - num((ddt[id] || {})[iso]);
+      return Math.max(0, c);
+    }
+    function free(key, n) { return cap(key, n) - ((used[key] || {})[n] || 0); }
+    function use(key, n, h) { var u = used[key] = used[key] || {}; u[n] = (u[n] || 0) + h; }
+    function resOf(s) { var m = mm[s.subtype]; return m && m.dept === s.dept && num(m.hrsPerDay) > 0 ? 'm:' + s.subtype : 'd:' + s.dept; }
+    function take(s, n, h) { var k = resOf(s); use(k, n, h); if (k.charAt(0) === 'm') use('d:' + s.dept, n, h); }
+    function room(s, n) { var k = resOf(s), f = free(k, n); return k.charAt(0) === 'm' ? Math.min(f, free('d:' + s.dept, n)) : f; }
+    function nextWork(n) { for (var g = 0; g < 400 && !isWorkN(n, hol); g++) n++; return n; }
+    function workDays(a, k) { a = nextWork(a); for (var i = 1; i < k; i++) a = nextWork(a + 1); return a; } // วันทำงานที่ k นับจาก a (a = วันที่ 1)
+    function hoursOf(s) {
+      var r = stepRange(s); if (r.h > 0) return { h: r.h };
+      var m = mm[s.subtype], q = num(s.targetQty), rate = num(m && m.rate), setup = num(m && m.setupHrs), meth = str(m && m.method);
+      if (m && /คงที่/.test(meth)) return { days: Math.max(1, Math.round(num(m.minDays)) || 1) };
+      if (m && rate > 0 && q > 0) {
+        if (/หน่วย\/ชม/.test(meth)) return { h: q / rate + setup };
+        if (/นาที\/หน่วย/.test(meth)) return { h: q * rate / 60 + setup };
+        if (/หน่วย\/วัน/.test(meth)) return { h: q / rate * (num(m.hrsPerDay) || dayHrs) + setup };
+      }
+      return { h: defHrs, est: true };
+    }
+    var nw = noWaitDepts(), steps = stepsByJob();
+    var jobs = store.read('Jobs').map(function (j) { return normJob(j); }).filter(function (j) {
+      return !j.archived && (j.status === 'active' || (j.status === 'planning' && (o.planning || (o.jobIds && o.jobIds.indexOf(j.jobId) >= 0))));
+    });
+    if (o.extra) { jobs.push(o.extra.job); steps[o.extra.job.jobId] = annotate(o.extra.steps, nw); }
+    function willPlan(s, j) {
+      if (s.stage === 'done' || s.stage === 'skipped') return false;
+      if (j.sim) return true;
+      if (o.jobIds && o.jobIds.indexOf(j.jobId) < 0) return false;
+      var r = stepRange(s);
+      if (o.mode === 'all') return true;
+      if (o.mode === 'auto') return !r.a || s.planAuto === '1';
+      return !r.a;
+    }
+    function remFrac(s) { return s.stage === 'in_progress' && s.targetQty > 0 ? Math.max(0.1, 1 - s.goodQty / s.targetQty) : 1; }
+    // 1) ขั้นที่มีวันอยู่แล้ว (ไม่จัดใหม่) จองกำลังเครื่องก่อน · เลยวันแล้วยังไม่เสร็จ = ยอดที่เหลือมาลงวันนี้
+    jobs.forEach(function (j) {
+      (steps[j.jobId] || []).forEach(function (s) {
+        if (s.stage === 'done' || s.stage === 'skipped' || willPlan(s, j)) return;
+        var r = stepRange(s); if (!r.a || !(r.h > 0)) return;
+        var a = Math.max(dayN(r.a), today), b = Math.max(dayN(r.b), today), days = [];
+        for (var d = a; d <= b; d++) if (isWorkN(d, hol)) days.push(d);
+        if (!days.length) days.push(nextWork(a));
+        var h = r.h * (dayN(r.b) < today ? remFrac(s) : 1);
+        days.forEach(function (d) { take(s, d, h / days.length); });
+      });
+    });
+    // 2) จัดคิวทีละงาน
+    jobs.sort(function (a, b) {
+      return num(b.priority) - num(a.priority) || (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || str(a.plannedAt || a.createdAt).localeCompare(str(b.plannedAt || b.createdAt));
+    });
+    var out = [];
+    jobs.forEach(function (j) {
+      var all = (steps[j.jobId] || []).slice().sort(function (a, b) { return a.seq - b.seq; }), endOf = {};
+      var jr = { jobId: j.jobId, jobNo: j.jobNo, jobName: j.jobName, customer: j.customer, dueDate: j.dueDate, priority: j.priority, status: j.status, steps: [], finish: '', late: false, sim: !!j.sim, changed: 0 };
+      all.forEach(function (s) {
+        var r = stepRange(s);
+        if (!willPlan(s, j)) {
+          if (s.stage === 'done' || s.stage === 'skipped') { endOf[s.stepId] = -1e9; return; }
+          endOf[s.stepId] = r.a ? dayN(r.b) : today - 1;
+          jr.steps.push({ stepId: s.stepId, dept: s.dept, subtype: s.subtype, seq: s.seq, ps: r.a, pe: r.b, h: r2(r.h), fixed: 1 });
+          return;
+        }
+        var wp = nw.__wp && nw.__wp[s.dept], depEnd = today - 1, prEnd = -1e9;
+        all.forEach(function (p) {
+          if (p.seq >= s.seq || endOf[p.stepId] === undefined || (nw[p.dept] && !wp)) return;
+          var e = endOf[p.stepId]; if (e > depEnd) depEnd = e;
+          if (dm[p.dept] && dm[p.dept].kind === 'print' && e > prEnd) prEnd = e;
+        });
+        var start = nextWork(Math.max(today, depEnd + 1));
+        if (prEnd > -1e9 && dry > 0) start = Math.max(start, nextWork(workDays(prEnd + 1, dry) + 1));
+        var kind = dm[s.dept] ? dm[s.dept].kind : '', hr = hoursOf(s), a = start, b = start, h = 0;
+        if (kind === 'purchase') { a = nextWork(today); b = workDays(a, paperDays); }
+        else if (s.dept === 'DLV') { a = b = start; }
+        else if (s.dept === 'SUP') { b = workDays(a, supDays); }
+        else if (hr.days) { b = workDays(a, hr.days); }
+        else {
+          h = Math.max(0.25, hr.h * remFrac(s));
+          var left = h, d = start, first = null;
+          for (var g = 0; g < 600 && left > 0.001; g++, d++) {
+            var f = room(s, d);
+            if (f > 0.01) { var t = Math.min(f, left); take(s, d, t); left -= t; if (first === null) first = d; b = d; }
+          }
+          a = first === null ? start : first;
+        }
+        endOf[s.stepId] = b;
+        var ps = isoN(a), pe = isoN(b);
+        if (ps !== r.a || pe !== (r.b || r.a)) jr.changed++;
+        jr.steps.push({ stepId: s.stepId, dept: s.dept, subtype: s.subtype, seq: s.seq, ps: ps, pe: pe, h: r2(h), est: hr.est ? 1 : 0, plan: 1, was: r.a ? r.a + (r.b && r.b !== r.a ? '~' + r.b : '') : '' });
+      });
+      jr.steps.forEach(function (x) { if (x.pe && x.pe > jr.finish) jr.finish = x.pe; });
+      jr.late = !!(j.dueDate && jr.finish && jr.finish > j.dueDate);
+      out.push(jr);
+    });
+    return { from: isoN(today), jobs: out };
+  }
+  api.autoPlan = function (token, o) {
+    var u = auth(token, { admin: true }); o = o || {};
+    var mode = ['empty', 'auto', 'all'].indexOf(o.mode) >= 0 ? o.mode : 'empty';
+    var ids = Array.isArray(o.jobIds) && o.jobIds.length ? o.jobIds.map(str) : null;
+    var r = schedule({ mode: mode, planning: !!o.planning, jobIds: ids });
+    r.mode = mode;
+    if (!o.apply) return r;
+    var at = nowIso(), batch = store.uuid(), n = 0, smap = byKey(store.read('Steps').map(normStep), 'stepId'), rel = [];
+    r.jobs.forEach(function (j) {
+      if (j.status === 'planning' && o.release) rel.push(j.jobId);
+      j.steps.forEach(function (x) {
+        var s = x.plan && smap[x.stepId]; if (!s) return;
+        store.insert('PlanHist', { histId: batch, at: at, by: u.username, stepId: s.stepId,
+          data: JSON.stringify({ planStart: s.planStart, planEnd: s.planEnd, planHrs: s.planHrs || '', planAuto: s.planAuto, items: s.items.map(function (it) { return [it.ps || '', it.pe || '']; }) }) });
+        s.items.forEach(function (it) { if (it.ps || it.pe) { it.ps = x.ps; it.pe = x.pe; } });
+        store.update('Steps', 'stepId', s.stepId, { planStart: x.ps, planEnd: x.pe === x.ps ? '' : x.pe, planHrs: x.h || '', planAuto: '1',
+          items: s.items.length ? JSON.stringify(s.items) : '', updatedAt: nowIso() });
+        n++;
+      });
+    });
+    // เก็บประวัติไว้ 5 รอบล่าสุด
+    var seen = {}, batches = [];
+    store.read('PlanHist').forEach(function (h) { if (!seen[h.histId]) { seen[h.histId] = 1; batches.push({ id: h.histId, at: str(h.at) }); } });
+    batches.sort(function (a, b) { return b.at.localeCompare(a.at); }).slice(5).forEach(function (b) { store.remove('PlanHist', 'histId', b.id); });
+    if (rel.length) r.released = api.releaseJobs(token, rel).released;
+    r.applied = n;
+    return r;
+  };
+  api.autoPlanUndo = function (token) {
+    auth(token, { admin: true });
+    var H = store.read('PlanHist');
+    if (!H.length) fail('ไม่มีแผนเดิมให้คืน');
+    var last = H.reduce(function (a, h) { return str(h.at) > a.at ? { at: str(h.at), id: h.histId } : a; }, { at: '', id: '' });
+    var rows = H.filter(function (h) { return h.histId === last.id; }), smap = byKey(store.read('Steps').map(normStep), 'stepId'), n = 0;
+    rows.forEach(function (h) {
+      var d, s = smap[h.stepId]; if (!s) return;
+      try { d = JSON.parse(h.data); } catch (e) { return; }
+      s.items.forEach(function (it, i) { var p = d.items && d.items[i]; if (!p) return; if (p[0]) it.ps = p[0]; else delete it.ps; if (p[1]) it.pe = p[1]; else delete it.pe; });
+      store.update('Steps', 'stepId', s.stepId, { planStart: d.planStart || '', planEnd: d.planEnd || '', planHrs: d.planHrs || '', planAuto: d.planAuto || '',
+        items: s.items.length ? JSON.stringify(s.items) : '', updatedAt: nowIso() });
+      n++;
+    });
+    store.remove('PlanHist', 'histId', last.id);
+    return { restored: n, at: last.at };
+  };
+  api.autoPlanInfo = function (token) {
+    auth(token, { admin: true });
+    var at = store.read('PlanHist').reduce(function (a, h) { return str(h.at) > a ? str(h.at) : a; }, '');
+    return { lastAt: at };
+  };
+  /** จำลองงาน: ใส่งานที่ยังไม่รับ แล้วดูว่าจะเสร็จวันไหน (ไม่บันทึกอะไร) */
+  api.simulateJob = function (token, job, steps) {
+    auth(token, { admin: true });
+    job = job || {};
+    var j = { jobId: '__sim', jobNo: str(job.jobNo) || 'งานจำลอง', jobName: str(job.jobName) || 'งานจำลอง', customer: str(job.customer), dueDate: ymd(job.dueDate),
+      priority: str(job.priority), status: 'active', qty: num(job.qty), sim: true, plannedAt: '9999' };
+    var dm = byKey(departments(), 'code');
+    var ss = (steps || []).filter(function (s) { return s && dm[str(s.dept)]; }).slice(0, 60).map(function (s, i) {
+      return normStep({ stepId: '__sim' + i, jobId: '__sim', seq: num(s.seq) || i + 1, dept: str(s.dept), subtype: str(s.subtype), targetQty: num(s.targetQty), planHrs: num(s.planHrs), unit: str(s.unit), status: 'pending' });
+    });
+    if (!ss.length) fail('ใส่ขั้นตอนอย่างน้อย 1 ขั้น');
+    var r = schedule({ mode: 'empty', extra: { job: j, steps: ss } });
+    var sim = r.jobs.filter(function (x) { return x.sim; })[0];
+    return { from: r.from, sim: sim, lateOthers: r.jobs.filter(function (x) { return !x.sim && x.late; }).length };
+  };
+
+  // ---------- 15) นัดส่งไฟล์งาน / อุปกรณ์จากลูกค้า ----------
+  var FD_TYPES = ['ไฟล์งาน', 'อุปกรณ์/แม่พิมพ์', 'ตัวอย่าง/ปรู๊ฟ', 'กระดาษ/วัสดุ', 'อื่นๆ'], FD_STAT = ['รอเข้า', 'เลื่อน', 'เข้าแล้ว', 'ยกเลิก'];
+  function normFd(r) {
+    return { fdId: str(r.fdId), date: ymd(r.date), customer: str(r.customer), sales: str(r.sales), jobNo: str(r.jobNo), jobName: str(r.jobName), item: str(r.item),
+      type: str(r.type) || FD_TYPES[0], contact: str(r.contact), note: str(r.note), status: FD_STAT.indexOf(str(r.status)) >= 0 ? str(r.status) : 'รอเข้า',
+      arrivedAt: ymd(r.arrivedAt), by: str(r.by), createdAt: str(r.createdAt) };
+  }
+  api.fdList = function (token, f) {
+    var u = auth(token); if (!canFd(u)) fail('เฉพาะ PPC / กราฟฟิก');
+    f = f || {};
+    var old = isoN(dayN(todayIso()) - 180);
+    return store.read('FileDue').map(normFd).filter(function (r) {
+      var open = r.status === 'รอเข้า' || r.status === 'เลื่อน';
+      if (f.open && !open) return false;
+      if (!open && r.date < old) return false;
+      return (!f.from || r.date >= f.from) && (!f.to || r.date <= f.to);
+    }).sort(function (a, b) { return a.date.localeCompare(b.date); });
+  };
+  api.fdSave = function (token, r) {
+    var u = auth(token); if (!canFd(u)) fail('เฉพาะ PPC / กราฟฟิก');
+    r = r || {};
+    var d = ymd(r.date); if (!d) fail('กรุณาใส่วันนัด');
+    if (!str(r.customer) && !str(r.sales)) fail('ใส่ลูกค้า หรือ เซลล์ อย่างน้อย 1 ช่อง');
+    var status = FD_STAT.indexOf(str(r.status)) >= 0 ? str(r.status) : 'รอเข้า';
+    var data = { date: d, customer: str(r.customer).slice(0, 120), sales: str(r.sales).slice(0, 80), jobNo: str(r.jobNo).slice(0, 40), jobName: str(r.jobName).slice(0, 200),
+      item: str(r.item).slice(0, 200), type: FD_TYPES.indexOf(str(r.type)) >= 0 ? str(r.type) : 'อื่นๆ', contact: str(r.contact).slice(0, 120), note: str(r.note).slice(0, 500),
+      status: status, arrivedAt: status === 'เข้าแล้ว' ? ymd(r.arrivedAt) || todayIso() : '' };
+    var id = str(r.fdId);
+    if (id) {
+      if (!store.read('FileDue').some(function (x) { return x.fdId === id; })) fail('ไม่พบนัดนี้');
+      store.update('FileDue', 'fdId', id, data);
+    } else { id = store.uuid(); data.fdId = id; data.by = u.username; data.createdAt = nowIso(); store.insert('FileDue', data); }
+    return normFd(store.read('FileDue').filter(function (x) { return x.fdId === id; })[0]);
+  };
+  api.fdStatus = function (token, id, status) {
+    var u = auth(token); if (!canFd(u)) fail('เฉพาะ PPC / กราฟฟิก');
+    if (FD_STAT.indexOf(str(status)) < 0) fail('สถานะไม่ถูกต้อง');
+    if (!store.read('FileDue').some(function (x) { return x.fdId === id; })) fail('ไม่พบนัดนี้');
+    store.update('FileDue', 'fdId', id, { status: str(status), arrivedAt: str(status) === 'เข้าแล้ว' ? todayIso() : '' });
+    return true;
+  };
+  api.fdDelete = function (token, id) {
+    var u = auth(token); if (!canFd(u)) fail('เฉพาะ PPC / กราฟฟิก');
+    store.remove('FileDue', 'fdId', id);
+    return true;
+  };
+
+  // ---------- 13) KPI รายเดือน ----------
+  api.kpi = function (token, ym) {
+    auth(token, { admin: true });
+    ym = /^\d{4}-\d\d$/.test(str(ym)) ? str(ym) : todayIso().slice(0, 7);
+    var dm = departments(), jm = jobMap(), steps = stepsByJob(), per = {}, trend = {};
+    dm.forEach(function (d) { per[d.code] = { code: d.code, name: d.name, color: d.color, good: 0, waste: 0, logs: 0, stepsDone: 0, dtHrs: 0, rework: 0 }; });
+    store.read('Logs').forEach(function (l) {
+      var k = localYmd(str(l.at)).slice(0, 7); if (!k) return;
+      if (l.action === 'output') { var t = trend[k] = trend[k] || { good: 0, waste: 0 }; t.good += num(l.good); t.waste += num(l.waste); }
+      if (k !== ym) return;
+      var p = per[str(l.dept)]; if (!p) return;
+      if (l.action === 'output') { p.good += num(l.good); p.waste += num(l.waste); p.logs++; }
+      else if (l.action === 'done') p.stepsDone++;
+    });
+    store.read('Downtime').forEach(function (r) { var p = per[str(r.dept)]; if (p && ymd(r.date).slice(0, 7) === ym) p.dtHrs = r2(p.dtHrs + num(r.hrs)); });
+    store.read('Rework').forEach(function (r) { var p = per[str(r.dept)]; if (p && localYmd(str(r.createdAt)).slice(0, 7) === ym) p.rework++; });
+    var done = [], onTime = 0, newJobs = 0;
+    Object.keys(jm).forEach(function (id) {
+      var j = jm[id];
+      if (localYmd(j.createdAt).slice(0, 7) === ym) newJobs++;
+      if (j.status !== 'completed') return;
+      var fin = (steps[id] || []).reduce(function (a, s) { return s.finishedAt > a ? s.finishedAt : a; }, '') || j.updatedAt, fl = localYmd(fin);
+      if (fl.slice(0, 7) !== ym) return;
+      var ok = !j.dueDate || fl <= j.dueDate; if (ok) onTime++;
+      done.push({ jobId: j.jobId, jobNo: j.jobNo, jobName: j.jobName, customer: j.customer, dueDate: j.dueDate, finish: fl, ok: ok });
+    });
+    var qc = { pass: 0, fail: 0 };
+    store.read('QcRounds').forEach(function (r) { if (r.result && localYmd(str(r.at)).slice(0, 7) === ym) qc[r.result === 'pass' ? 'pass' : 'fail']++; });
+    return {
+      ym: ym, newJobs: newJobs, qc: qc,
+      depts: dm.map(function (d) { return per[d.code]; }).filter(function (p) { return p.good || p.waste || p.logs || p.stepsDone || p.dtHrs || p.rework; }),
+      jobs: { done: done.length, onTime: onTime, list: done.sort(function (a, b) { return a.finish.localeCompare(b.finish); }) },
+      trend: Object.keys(trend).sort().slice(-12).map(function (k) { return { ym: k, good: trend[k].good, waste: trend[k].waste }; })
+    };
+  };
+
+  // ---------- 17) คลังงานเก่า (archive) ----------
+  api.archiveJobs = function (token, days) {
+    auth(token, { admin: true });
+    days = Math.max(0, num(days === undefined || days === null || days === '' ? settings().archiveDays : days));
+    var cut = Date.now() - days * 864e5, steps = stepsByJob(), n = 0;
+    store.read('Jobs').forEach(function (j) {
+      if (str(j.archived) === '1' || (j.status !== 'completed' && j.status !== 'cancelled')) return;
+      var last = (steps[j.jobId] || []).reduce(function (a, s) { return s.finishedAt > a ? s.finishedAt : a; }, str(j.updatedAt));
+      var t = new Date(last).getTime(); if (t && t > cut) return;
+      store.update('Jobs', 'jobId', j.jobId, { archived: '1' }); n++;
+    });
+    return n;
+  };
+  api.unarchiveJob = function (token, jobId) {
+    auth(token, { admin: true });
+    if (!jobMap()[jobId]) fail('ไม่พบงาน');
+    store.update('Jobs', 'jobId', jobId, { archived: '' });
+    return true;
+  };
+
+  // ---------- 12) อีเมลอัตโนมัติ ----------
+  function mailBuild(kind) {
+    var T = todayIso(), t = dayN(T), jm = jobMap(), steps = stepsByJob(), secs = [], csv = '';
+    var jobs = Object.keys(jm).map(function (k) { return jm[k]; }).filter(function (j) { return !j.archived; });
+    var h = function (v) { return str(v).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var dd = function (iso) { iso = str(iso); return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + (+iso.slice(0, 4) + 543) + (iso.length > 10 ? ' ' + iso.slice(11, 16) : '') : '-'; };
+    var JS = { planning: 'รอลงแผน', active: 'กำลังผลิต', completed: 'ผลิตเสร็จ', hold: 'พักงาน', cancelled: 'ยกเลิก' };
+    var sec = function (title, head, rows, color) { if (rows.length) secs.push({ title: title, head: head, rows: rows, color: color || '#1e40af' }); };
+    var open = jobs.filter(function (j) { return j.status === 'active' || j.status === 'hold' || j.status === 'planning'; });
+    var byDue = function (a, b) { return (a.dueDate || '9999').localeCompare(b.dueDate || '9999'); };
+    var started = function (id) { return (steps[id] || []).some(function (s) { return s.stage === 'in_progress' || s.stage === 'done'; }); };
+    var subject;
+    if (kind === 'acc') {
+      subject = 'ติดตามงานราย job ประจำวัน ' + dd(T);
+      var groups = [
+        ['ล่าช้า (เลยกำหนดส่ง)', '#dc2626', open.filter(function (j) { return j.dueDate && j.dueDate < T; })],
+        ['กำลังผลิต', '#2563eb', open.filter(function (j) { return !(j.dueDate && j.dueDate < T) && j.status === 'active' && started(j.jobId); })],
+        ['รอเริ่ม', '#64748b', open.filter(function (j) { return !(j.dueDate && j.dueDate < T) && !(j.status === 'active' && started(j.jobId)); })],
+        ['ผลิตเสร็จแล้ว (15 วันล่าสุด)', '#16a34a', jobs.filter(function (j) { return j.status === 'completed' && dayN(localYmd(j.updatedAt) || T) >= t - 15; })]
+      ];
+      var lines = [['กลุ่ม', 'เลขที่งาน', 'ชื่องาน', 'ลูกค้า', 'จำนวน', 'หน่วย', 'กำหนดส่ง', 'สถานะ']];
+      groups.forEach(function (g) {
+        var L = g[2].sort(byDue);
+        sec(g[0] + ' · ' + L.length + ' งาน', ['เลขที่งาน', 'ชื่องาน', 'ลูกค้า', 'จำนวน', 'กำหนดส่ง', 'สถานะ'], L.map(function (j) {
+          lines.push([g[0], j.jobNo, j.jobName, j.customer, j.qty, j.unit, j.dueDate, JS[j.status] || j.status]);
+          return [j.jobNo, j.jobName, j.customer, (j.qty || '') + ' ' + j.unit, dd(j.dueDate), JS[j.status] || j.status];
+        }), g[1]);
+      });
+      var dl = store.read('Deliveries').map(normDl), sum = dlSummary(jm, steps, dl), cons = jobs.filter(function (j) { var s = sum[j.jobId]; return s && s.made && !s.dlvDone && j.status !== 'cancelled' && j.status !== 'planning' && (!j.qty || s.left > 0); });
+      sec('งานฝาก (ผลิตเสร็จ ยังส่งไม่ครบ) · ' + cons.length + ' งาน', ['เลขที่งาน', 'ชื่องาน', 'ลูกค้า', 'ส่งแล้ว / สั่ง', 'คงเหลือ', 'ที่เก็บ'], cons.map(function (j) {
+        var s = sum[j.jobId]; lines.push(['งานฝาก', j.jobNo, j.jobName, j.customer, s.left, j.unit, j.dueDate, 'ส่งแล้ว ' + s.sent]);
+        return [j.jobNo, j.jobName, j.customer, s.sent + ' / ' + j.qty, s.left + ' ' + j.unit, j.storeLoc || '-'];
+      }), '#a16207');
+      csv = '﻿' + lines.map(function (r) { return r.map(function (c) { c = str(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
+    } else {
+      subject = 'สรุปแจ้งเตือนประจำวัน PPC ' + dd(T);
+      sec('งานเลยกำหนดส่ง', ['เลขที่งาน', 'ชื่องาน', 'ลูกค้า', 'กำหนดส่ง', 'สถานะ'], open.filter(function (j) { return j.dueDate && j.dueDate < T; }).sort(byDue)
+        .map(function (j) { return [j.jobNo, j.jobName, j.customer, dd(j.dueDate) + ' (เลย ' + (t - dayN(j.dueDate)) + ' วัน)', JS[j.status]]; }), '#dc2626');
+      sec('ใกล้กำหนดส่ง (ภายใน 3 วัน)', ['เลขที่งาน', 'ชื่องาน', 'ลูกค้า', 'กำหนดส่ง', 'สถานะ'], open.filter(function (j) { return j.dueDate && j.dueDate >= T && dayN(j.dueDate) - t <= 3; }).sort(byDue)
+        .map(function (j) { return [j.jobNo, j.jobName, j.customer, dd(j.dueDate), JS[j.status]]; }), '#ea580c');
+      var stuck = [], color = [];
+      Object.keys(steps).forEach(function (id) {
+        var j = jm[id]; if (!j || j.status !== 'active') return;
+        steps[id].forEach(function (s) {
+          if (s.stage === 'done' || s.stage === 'skipped') return;
+          var r = stepRange(s);
+          if (r.b && r.b < T) stuck.push([j.jobNo, j.jobName, deptNameOf(s.dept) + (s.subtype ? ' · ' + s.subtype : ''), dd(r.b)]);
+          if (s.colorAppt && dayN(s.colorAppt) - t >= 0 && dayN(s.colorAppt) - t <= 1) color.push([j.jobNo, j.jobName, j.customer, dd(s.colorAppt), s.colorNote]);
+        });
+      });
+      sec('ขั้นตอนค้าง (เลยวันผลิตตามแผน)', ['เลขที่งาน', 'ชื่องาน', 'ขั้นตอน', 'แผนเสร็จ'], stuck, '#b91c1c');
+      sec('นัดลูกค้าดูสี วันนี้ / พรุ่งนี้', ['เลขที่งาน', 'ชื่องาน', 'ลูกค้า', 'นัด', 'หมายเหตุ'], color, '#7c3aed');
+      sec('นัดส่งไฟล์งาน / อุปกรณ์ (ภายใน 7 วัน และเลยนัด)', ['วันนัด', 'ลูกค้า / เซลล์', 'งาน', 'สิ่งที่จะเข้า', 'สถานะ'], store.read('FileDue').map(normFd)
+        .filter(function (f) { return (f.status === 'รอเข้า' || f.status === 'เลื่อน') && f.date && dayN(f.date) - t <= 7; }).sort(function (a, b) { return a.date.localeCompare(b.date); })
+        .map(function (f) { var d = dayN(f.date) - t; return [dd(f.date) + (d < 0 ? ' (เลย ' + -d + ' วัน)' : d === 0 ? ' (วันนี้)' : ' (อีก ' + d + ' วัน)'), [f.customer, f.sales].filter(Boolean).join(' / '), [f.jobNo, f.jobName].filter(Boolean).join(' '), f.item + ' (' + f.type + ')', f.status]; }), '#0e7490');
+      sec('รอบ QC ที่ถึงกำหนดตรวจ', ['เลขที่งาน', 'ชื่องาน', 'ชิ้นส่วน', 'รอบ', 'วันตรวจ'], store.read('QcRounds').map(normQc).filter(function (r) { return !r.result && r.planDate && r.planDate <= T; })
+        .map(function (r) { var j = jm[r.jobId] || {}; return [j.jobNo, j.jobName, r.part || '-', r.round, dd(r.planDate)]; }), '#0f766e');
+      sec('งานซ่อม (Rework) ที่ยังไม่เสร็จ', ['เอกสาร', 'เลขที่งาน', 'แผนก', 'สิ่งที่ต้องทำ', 'วันที่ทำ'], store.read('Rework').map(normRw).filter(function (r) { return r.status !== 'done'; })
+        .map(function (r) { var j = jm[r.jobId] || {}; return [r.docNo, j.jobNo, deptNameOf(r.dept) + (r.machine ? ' · ' + r.machine : ''), r.todo, dd(r.planDate)]; }), '#9333ea');
+      sec('รอบส่งของวันนี้', ['เวลา', 'เลขที่งาน', 'ลูกค้า', 'จำนวน', 'ที่ส่ง', 'รถ'], store.read('Deliveries').map(normDl).filter(function (r) { return r.status === 'plan' && r.planDate === T; })
+        .map(function (r) { var j = jm[r.jobId] || {}; return [r.planTime || '-', j.jobNo, j.customer, r.qty + ' ' + r.unit, r.place, r.truck]; }), '#0369a1');
+    }
+    var body = secs.map(function (s) {
+      return '<h3 style="margin:18px 0 6px;color:' + s.color + ';font-size:16px">' + h(s.title) + '</h3><table cellpadding="6" cellspacing="0" style="border-collapse:collapse;font-size:13px;width:100%">' +
+        '<tr>' + s.head.map(function (x) { return '<th style="background:#f1f5f9;border:1px solid #cbd5e1;text-align:left">' + h(x) + '</th>'; }).join('') + '</tr>' +
+        s.rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td style="border:1px solid #e2e8f0">' + h(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+    }).join('');
+    var html = '<div style="font-family:Tahoma,Sarabun,sans-serif;color:#0f172a;max-width:900px"><h2 style="margin:0 0 4px">' + h(subject) + '</h2>' +
+      (body || '<p>วันนี้ไม่มีรายการแจ้งเตือน</p>') + '<p style="color:#94a3b8;font-size:11px;margin-top:18px">ส่งอัตโนมัติจากระบบติดตามงานพิมพ์</p></div>';
+    return { subject: subject, html: html, csv: csv, csvName: csv ? 'ติดตามงาน-' + T + '.csv' : '', any: secs.length > 0 };
+  }
+  function mailSend(kind) {
+    var st = settings(), to = kind === 'acc' ? st.mailAccTo : st.mailPpcTo, cc = kind === 'acc' ? st.mailAccCc : '';
+    if (!to) fail('ยังไม่ได้ใส่อีเมลผู้รับ (' + (kind === 'acc' ? 'ฝ่ายบัญชี' : 'PPC') + ')');
+    if (typeof store.sendMail !== 'function') fail('ระบบนี้ส่งอีเมลไม่ได้ (โหมดทดลอง) — ใช้ได้บน Google Apps Script หรือเซิร์ฟเวอร์ในโรงงานที่เชื่อม Google Sheets แล้ว');
+    var m = mailBuild(kind);
+    store.sendMail(to, cc, m.subject, m.html, m.csv ? { name: m.csvName, text: m.csv } : null);
+    setSetting('mailLast_' + kind, todayIso());
+    return { to: to, subject: m.subject };
+  }
+  api.mailPreview = function (token, kind) { auth(token, { admin: true }); return mailBuild(kind === 'acc' ? 'acc' : 'ppc'); };
+  api.mailSendNow = function (token, kind) { auth(token, { admin: true }); return mailSend(kind === 'acc' ? 'acc' : 'ppc'); };
+  /** เรียกจากตัวตั้งเวลา (Apps Script ทุกชั่วโมง / เซิร์ฟเวอร์ทุก 5 นาที) — ส่งวันละครั้งเมื่อถึงเวลาที่ตั้ง (ไม่ส่งวันอาทิตย์/วันหยุด) */
+  api._mailTick = function () {
+    var st = settings(), T = todayIso(), hr = new Date().getHours(), out = [];
+    if (st.mailOn !== '1' || wdN(dayN(T)) === 0 || holidayMap()[T]) return out;
+    ['ppc', 'acc'].forEach(function (k) {
+      var to = k === 'acc' ? st.mailAccTo : st.mailPpcTo, at = num(k === 'acc' ? st.mailAccHour : st.mailPpcHour);
+      if (!to || hr < at || st['mailLast_' + k] === T) return;
+      try { mailSend(k); out.push(k + ': ok'); } catch (e) { setSetting('mailLast_' + k, T); out.push(k + ': ' + (e && e.message)); }
+    });
+    return out;
+  };
+
   // ----- ข้อมูลจำลองสำหรับทดสอบ -----
   api.seedDemo = function (token) {
     auth(token, { admin: true });
@@ -2712,7 +3552,7 @@ function LocalStore(prefix) {
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.07-j';
+var UI_VERSION = '2026.12.07-k';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -2984,6 +3824,20 @@ function route() {
   if (p === 'inbox' && isAdmin()) return viewInbox();
   if (p === 'factory' && isAdmin()) return viewFactory();
   if (p === 'server' && isAdmin()) return window.SERVER_API ? viewServer() : viewBackupInfo();
+  if (p === 'today') return viewToday();
+  if (p === 'progress' && isAdmin()) return viewProgress();
+  if (p === 'timeline' && isAdmin()) return viewTimeline();
+  if (p === 'calendar') return viewCalendar(parts[1]);
+  if (p === 'autoplan' && isAdmin()) return viewAutoPlan();
+  if (p === 'filedue' && isGraU()) return viewFileDue();
+  if (p === 'kpi' && isAdmin()) return viewKpi();
+  if (p === 'archive' && isAdmin()) return viewArchive();
+  if (p === 'qc' && isQcU()) return viewQc();
+  if (p === 'rework') return viewRework();
+  if (p === 'delivery' && isDlvU()) return viewDelivery(parts[1]);
+  if (p === 'holidays' && isAdmin()) return viewHolidays();
+  if (p === 'downtime') return viewDowntime();
+  if (p === 'options' && isAdmin()) return viewOptions();
   curRoute = '#/';
   if (isAdmin()) return viewDashboard();
   return viewDept(S.user.dept);
@@ -3000,7 +3854,11 @@ function navGroups() {
       ['#/monitor', '\ue11d มอนิเตอร์การผลิต'],
       ['#/plancheck', '\ue141 ตรวจแผนรายแผนก'],
       ['#/dailysheet', '\ue0cc ใบงานรายวัน'], ['#/deptload', '\ue296 ภาระงานรายวัน'],
+      ['#/calendar', '\ue296 ปฏิทิน / ใบงานรายสัปดาห์'], ['#/timeline', '\ue087 Timeline งาน'],
+      ['#/autoplan', '\ue180 จัดคิวอัตโนมัติ / จำลองงาน'], ['#/today', '\ue226 งานวันนี้ (ติ๊กหลายงาน)'], ['#/progress', '\ue049 ขยับขั้นงานผลิต'],
+      ['#/filedue', '\ue12d นัดส่งไฟล์งานลูกค้า'], ['#/kpi', '\ue1bc KPI รายเดือน'], ['#/archive', '\ue247 คลังงานเก่า'],
       ['js:openChat()', '\ue1bb ถาม AI เรื่องงาน']]]);
+    g.push(['\ue226', 'QC · งานซ่อม · จัดส่ง', '#fef3c7', [['#/qc', '\ue226 รอบ QC'], ['#/rework', '\ue145 เอกสารแก้ไขงาน (Rework)'], ['#/delivery', '\ue194 แผนส่ง / งานฝาก / จัดรถ']]]);
     var items = [];
     byPhase(S.depts.filter(workDept)).forEach(function (g) {
       items.push(['', g[0]]);
@@ -3011,15 +3869,17 @@ function navGroups() {
       });
     });
     g.push(['\ue29f', 'แผนกผลิต', '#dcfce7', items]);
-    g.push(['\ue100', 'ข้อมูลโรงงาน', '#ffedd5', [['#/departments', '\ue29c จัดการแผนก'], ['#/factory', '\ue154 เครื่องจักร & พนักงาน'], ['#/departments/edit', '\ue172 แก้ไขแผนกแบบตาราง']]]);
+    g.push(['\ue100', 'ข้อมูลโรงงาน', '#ffedd5', [['#/departments', '\ue29c จัดการแผนก'], ['#/factory', '\ue154 เครื่องจักร & พนักงาน'], ['#/departments/edit', '\ue172 แก้ไขแผนกแบบตาราง'], ['#/holidays', '\ue0d1 วันหยุดบริษัท'], ['#/downtime', '\ue12e หยุดซ่อมเครื่อง']]]);
     g.push(['\ue1b1', 'ตั้งค่าระบบ', '#f1f5f9', [
       ['#/users', '\ue1a4 ผู้ใช้' + (S.pendingUsers ? '<span class="badge">' + S.pendingUsers + '</span>' : '')],
-      ['#/settings', '\ue1bb ตั้งค่า PDF / AI'], ['#/server', window.SERVER_API ? '\ue14d เซิร์ฟเวอร์ & สำรองข้อมูล (Google Sheets)' : '\ue14d สำรองข้อมูล / Google Sheets'], ['#/account', '\ue4a3 บัญชีของฉัน']]]);
+      ['#/settings', '\ue1bb ตั้งค่า PDF / AI'], ['#/options', '\ue03a ตั้งค่าจัดคิว / รถ / อีเมล'], ['#/server', window.SERVER_API ? '\ue14d เซิร์ฟเวอร์ & สำรองข้อมูล (Google Sheets)' : '\ue14d สำรองข้อมูล / Google Sheets'], ['#/account', '\ue4a3 บัญชีของฉัน']]]);
   } else {
     var code = S.user.dept, d = dept(code), c = S.myCounts || {}, h = curRoute || '#/';
     var onDept = h === '#/' || h === '#' || h.indexOf('#/dept/') === 0, sub = deptSub(code);
     var cnt = function (n) { return n ? '<span class="nc">' + n + '</span>' : ''; };
-    g.push(['\ue086', 'งานของแผนก', '#dbeafe', [['#/dmon', '\ue11d มอนิเตอร์แผนก', h.indexOf('#/dmon') === 0], ['#/plancheck', '\ue141 ตรวจแผน / พิมพ์', h.indexOf('#/plancheck') === 0], ['#/dailysheet', '\ue0cc ใบงานรายวัน', h.indexOf('#/dailysheet') === 0], ['#/deptload', '\ue296 ภาระงานรายวัน', h.indexOf('#/deptload') === 0]].concat(plateFor(code) ? [['#/plate', '\ue172 บันทึก / อัปเดตเพลท', h.indexOf('#/plate') === 0]] : []).concat(Object.keys(DEPT_TABS).map(function (k) {
+    g.push(['\ue086', 'งานของแผนก', '#dbeafe', [['#/dmon', '\ue11d มอนิเตอร์แผนก', h.indexOf('#/dmon') === 0], ['#/plancheck', '\ue141 ตรวจแผน / พิมพ์', h.indexOf('#/plancheck') === 0], ['#/dailysheet', '\ue0cc ใบงานรายวัน', h.indexOf('#/dailysheet') === 0], ['#/deptload', '\ue296 ภาระงานรายวัน', h.indexOf('#/deptload') === 0],
+      ['#/today', '\ue226 งานวันนี้ (ติ๊กหลายงาน)'], ['#/calendar', '\ue296 ปฏิทิน / ใบงานรายสัปดาห์'], ['#/rework', '\ue145 งานซ่อม (Rework)'], ['#/downtime', '\ue12e แจ้งหยุดซ่อมเครื่อง']]
+      .concat(code === 'QC' ? [['#/qc', '\ue226 รอบ QC']] : []).concat(code === 'DLV' ? [['#/delivery', '\ue194 แผนส่ง / งานฝาก / จัดรถ']] : []).concat(code === 'GRA' ? [['#/filedue', '\ue12d นัดส่งไฟล์งานลูกค้า']] : []).concat(plateFor(code) ? [['#/plate', '\ue172 บันทึก / อัปเดตเพลท', h.indexOf('#/plate') === 0]] : []).concat(Object.keys(DEPT_TABS).map(function (k) {
       return ['#/dept/' + code + '/' + k, DEPT_TABS[k][1] + ' ' + DEPT_TABS[k][0] + (k !== 'done' ? cnt(c[k]) : ''), onDept && deptTab === k];
     }))]);
     var subs = subsOf(d);
@@ -3172,7 +4032,7 @@ function logout() { var t = S.token; clearSession(); call('logout', t).catch(fun
 
 function boot() {
   return call('bootstrap', S.token).then(function (b) {
-    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.weakUsers = b.weakUsers || []; S.ai = b.ai || { enabled: false }; S.planningJobs = b.planningJobs || 0; S.staffCount = b.staffCount || {}; S.appVersion = b.appVersion || 'เก่ากว่า 2026.12.03'; renderChat();
+    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.weakUsers = b.weakUsers || []; S.ai = b.ai || { enabled: false }; S.planningJobs = b.planningJobs || 0; S.staffCount = b.staffCount || {}; S.holidays = b.holidays || {}; S.appVersion = b.appVersion || 'เก่ากว่า 2026.12.03'; renderChat();
     if (S.appVersion !== UI_VERSION) setTimeout(function () { toast('\ue193 อัปเดตไฟล์ไม่ครบ: หน้าเว็บ (Index.html) เวอร์ชัน ' + UI_VERSION + ' แต่ Core.gs เวอร์ชัน ' + S.appVersion + ' — คัดลอก Core.gs / Code.gs / Index.html ใหม่ทั้ง 3 ไฟล์ แล้ว Deploy เวอร์ชันใหม่', true); }, 600);
     if (!isAdmin()) return loadTeam(S.user.dept).catch(function () { });
     if (isAdmin()) return call('listUsers', S.token).then(function (us) { S.pendingUsers = us.filter(function (u) { return u.status === 'pending'; }).length; });
@@ -3226,7 +4086,7 @@ function viewDashboard() {
     function lt(href, icon, bg, title, sub, extra) {
       return '<a class="ltile" href="' + href + '" style="--ic:' + bg + '"><span class="ic">' + icon + '</span><span class="grow"><b>' + title + (extra || '') + '</b><small>' + sub + '</small></span></a>';
     }
-    var side =
+    var side = '<div id="dashAppt"></div>' +
       '<div class="card">' + secHead('\ue03a', 'ใกล้กำหนดส่ง', 'เลยกำหนด / ภายใน 3 วัน', '#fee2e2') +
       (urgent.length ? urgent.slice(0, 7).map(function (j) {
         var dl = daysLeft(j.dueDate);
@@ -3266,7 +4126,7 @@ function viewDashboard() {
       }).join('') + '</div></div>' +
       '<div class="card">' + secHead('\ue29f', 'ภาระงานแต่ละแผนก', 'แยกตามหมวด ก่อนพิมพ์ · พิมพ์ · หลังพิมพ์ · จัดส่ง-ส่งซัพ — กดเพื่อเข้าหน้าแผนก', '#dcfce7') + load + '</div>' + listCard +
       '</div><div>' + side + '</div></div>';
-    renderJobList();
+    renderJobList(); dashAppts();
   }).catch(function (e) { toast(e.message, true); });
 }
 /** หัวข้อหมวดขนาดใหญ่: ไอคอน + ชื่อ + คำอธิบาย */
@@ -3282,7 +4142,7 @@ function renderJobList() {
     if (dashFilter.phase && (j.status === 'planning' || jobPhase(j) !== dashFilter.phase)) return false;
     return true;
   });
-  if (!jobs.length) { $('jobList').innerHTML = '<p class="muted">ไม่มีงาน' + (isAdmin() ? ' — กด "เปิดงานใหม่จาก PDF" หรือ "สร้างข้อมูลทดสอบ"' : '') + '</p>'; return; }
+  if (!jobs.length) { $('jobList').innerHTML = '<p class="muted">ไม่มีงาน' + (q ? ' — งานที่จบนานแล้วอยู่ใน <a href="#/archive" onclick="ar.q=dashFilter.q">คลังงานเก่า</a>' : isAdmin() ? ' — กด "เปิดงานใหม่จาก PDF" หรือ "สร้างข้อมูลทดสอบ"' : '') + '</p>'; return; }
   $('jobList').innerHTML = '<div class="tbl-wrap"><table><thead><tr><th>เลขที่ / ชื่องาน</th><th>ลูกค้า</th><th class="hide-sm">วันเปิดใบสั่ง</th><th>กำหนดส่ง</th><th>เส้นทางการผลิต</th><th>สถานะ</th></tr></thead><tbody>' +
     jobs.map(function (j) {
       var done = j.steps.filter(function (s) { return s.stage === 'done' || s.stage === 'skipped'; }).length;
@@ -3321,7 +4181,7 @@ function viewJob(id) {
       var pct = s.targetQty ? Math.min(100, Math.round(s.goodQty * 100 / s.targetQty)) : (s.stage === 'done' ? 100 : 0);
       var canT = j.status !== 'planning' && s.stage !== 'skipped' && (isAdmin() || (s.dept === S.user.dept && s.stage !== 'upcoming'));
       var tick = (canT ? '<label class="tick' + (s.stage === 'done' ? ' on' : '') + '" title="' + (s.stage === 'done' ? 'เอาเครื่องหมายออก = เปิดขั้นตอนนี้ใหม่' : 'ติ๊ก = จบงานขั้นตอนนี้') + '"><input type="checkbox"' + (s.stage === 'done' ? ' checked' : '') + ' onchange="tickStep(this,\'' + s.stepId + '\',\'' + j.jobId + '\',' + esc(JSON.stringify(d.name)) + ')"><span>จบงาน</span></label>' : s.stage === 'done' ? '<span class="tick on ro">\ue06c จบงานแล้ว</span>' : '');
-      return phRow + '<tr class="sg-' + s.stage + '"><td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + (planRangeTxt(s) ? '<div class="spl">\ue296 ' + esc(planRangeTxt(s)) + '</div>' : '') + '</td>' +
+      return phRow + '<tr class="sg-' + s.stage + '"><td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + (planRangeTxt(s) ? '<div class="spl">\ue296 ' + esc(planRangeTxt(s)) + '</div>' : '') + (s.colorAppt ? '<div class="spl" style="color:var(--warn)">\ue1dd นัดดูสี ' + fmtDTs(s.colorAppt) + (s.colorNote ? ' · ' + esc(s.colorNote) : '') + '</div>' : '') + '</td>' +
         '<td>' + (j.status === 'planning' ? pill('planning') : pill(s.stage)) + (s.stage === 'upcoming' && j.status !== 'planning' ? '<div class="muted">รอ: ' + esc(s.waitingFor.map(deptName).join(', ')) + '</div>' : '') + (s.assignee ? '<div class="muted">โดย ' + esc(s.assignee) + '</div>' : '') + '</td>' +
         '<td style="min-width:180px">' + stepSpecHtml(s, d) + '</td>' +
         '<td style="min-width:150px">ดี <b>' + fmtN(s.goodQty) + '</b>' + (s.targetQty ? ' / ' + fmtN(s.targetQty) : '') + ' ' + esc(s.unit || d.unit) +
@@ -3344,11 +4204,24 @@ function viewJob(id) {
       '<div><b>กระดาษ</b>' + esc(j.paper || '-') + '</div><div><b>สี</b>' + esc(j.colors || '-') + '</div>' + (j.pdfUrl ? '<div><b>ไฟล์ใบสั่ง</b><a href="' + esc(j.pdfUrl) + '" target="_blank">เปิด PDF</a></div>' : '') + '</div>' +
       (j.status === 'planning' && isAdmin() ? '<div class="planAlert" style="margin:10px 0 0"><span class="pa-n">\ue0f7</span><span class="grow"><b>งานนี้ยังไม่ลงแผนผลิต</b><br>แผนกยังไม่เห็นงานนี้ — ตรวจขั้นตอนแล้วกด "ลงแผน"</span>' +
         '<a class="btn" href="#/job/' + j.jobId + '/edit">\ue4c6 วางแผน</a><button class="btn ok" onclick="releaseJobs([\'' + j.jobId + '\'])">\ue152 ลงแผนเลย</button></div>' : '') +
+      (j.archived && isAdmin() ? '<div class="planAlert" style="margin:10px 0 0"><span class="pa-n">\ue247</span><span class="grow"><b>งานนี้อยู่ในคลังงานเก่า</b><br>ไม่แสดงในรายการงานปกติ</span><button class="btn" onclick="arBack(' + J(j.jobId) + ')">\ue2a1 ดึงกลับ</button></div>' : '') +
       (j.plannedAt && isAdmin() ? '<div class="muted" style="margin-top:6px">ลงแผนโดย ' + esc(j.plannedBy) + ' เมื่อ ' + fmtDT(j.plannedAt) + '</div>' : '') +
       (j.note ? '<div class="detail">' + esc(j.note) + '</div>' : '') + (j.limited ? '<a class="btn ghost sm" href="#/dept/' + S.user.dept + '">\ue048 กลับหน้างานแผนก</a>' : routeHtml(j.steps, j.status === 'planning', true) + phaseSum) + '</div>' +
       '<div class="card"><h3>' + (j.limited ? 'งานของแผนก' + esc(deptName(S.user.dept)) : 'ขั้นตอนการผลิต') + '</h3><div class="tbl-wrap"><table class="stepTbl"><thead><tr><th>#</th><th>แผนก</th><th>สถานะ</th><th>รายละเอียดงาน</th><th>ยอดผลิต</th><th class="act"></th></tr></thead><tbody>' + stepsHtml + '</tbody></table></div></div>' +
+      (j.limited ? '' : jobTimelineCard(j)) + '<div id="jobExtra"></div>' +
       '<div class="card"><h3>ประวัติการบันทึก</h3>' + (logs ? '<div class="tbl-wrap"><table><thead><tr><th>เวลา</th><th>แผนก</th><th>ผู้บันทึก</th><th>รายการ</th><th>ยอด</th></tr></thead><tbody>' + logs + '</tbody></table></div>' : '<p class="muted">ยังไม่มี</p>') + '</div>';
+    if (!j.limited) jobExtras(j);
   }).catch(function (e) { toast(e.message, true); });
+}
+/** Timeline ของงานนี้ (ช่วงวันผลิตแต่ละขั้น เทียบกำหนดส่ง) */
+function jobTimelineCard(j) {
+  var st = j.steps.map(function (s) { var v = planView(s); return { dept: s.dept, subtype: s.subtype, stage: s.stage, ps: v.a, pe: v.b || v.a, ph: v.h }; }).filter(function (s) { return s.ps; });
+  if (!st.length) return '';
+  var a = st.reduce(function (m, s) { return Math.min(m, pcDn(s.ps)); }, pcDn(j.dueDate || st[0].ps)) - 1;
+  var b = st.reduce(function (m, s) { return Math.max(m, pcDn(s.pe)); }, pcDn(j.dueDate || st[0].pe)) + 1, days = Math.min(70, b - a + 1);
+  return '<div class="card"><h3>\ue087 Timeline</h3><div class="tlwrap">' + tlHead(a, days) + st.map(function (s) {
+    return '<div class="tlrow"><div class="tll"><b>' + esc(deptName(s.dept)) + '</b>' + (s.subtype ? '<br><small class="muted">' + esc(s.subtype) + '</small>' : '') + '</div>' + tlBars([s], a, days, j.dueDate) + '</div>';
+  }).join('') + '</div></div>';
 }
 function stepSpecHtml(s, d) {
   var parts = [];
@@ -3428,7 +4301,7 @@ function renderJobEdit() {
     '<details style="margin-top:10px"><summary>ข้อความที่อ่านได้จาก PDF (แก้ไขแล้วกด "อ่านใหม่" ได้)</summary><textarea id="rawText" rows="10" style="margin-top:6px;font-size:13px" oninput="S.draft.job.rawText=this.value">' + esc(j.rawText) + '</textarea>' +
     '<button class="btn sm" style="margin-top:6px" onclick="reparse()">\ue146 อ่านข้อมูลใหม่จากข้อความนี้</button></details></div>' +
     '<div class="card"><div class="row"><h2 class="grow" style="margin:0">' + (isNew ? '3) ' : '') + 'ขั้นตอนการผลิต / ลำดับแผนก</h2>' +
-    '<button class="btn sm pri" onclick="addStep()">+ เพิ่มขั้นตอน</button></div>' +
+    '<button class="btn sm" onclick="copyStepsPick(\'job\')">\ue09e คัดลอกขั้นตอนจากงานเก่า</button><button class="btn sm pri" onclick="addStep()">+ เพิ่มขั้นตอน</button></div>' +
     '<p class="muted" style="margin:6px 0 8px">ทำงานจาก<b>ซ้ายไปขวา</b> · แผนกใน<b>คอลัมน์เดียวกัน = ทำพร้อมกัน</b> (เช่น ออดิมา และ เพลท) · <b>จับ \ue0eb แล้วลาก</b>ย้ายได้อิสระ: วางในคอลัมน์ = ทำพร้อมกัน, วางที่ช่อง <b>\ue049</b> ระหว่างคอลัมน์ = แทรกเป็นลำดับใหม่ · แตะการ์ดเพื่อแก้ไขรายละเอียด</p>' +
     '<div id="stepsEd"><div class="fboard" id="flowBoard"></div><div id="stepPanel"></div></div></div>' +
     '<div class="card row" style="position:sticky;bottom:0;z-index:5">' + (isNew || j.status === 'planning'
@@ -3526,6 +4399,9 @@ function renderPanel() {
     (locked ? '<span class="muted">ยอดผลิตเดิมจะถูกเก็บไว้</span>' : '') + '<span class="grow"></span>' +
     '<button class="btn sm" onclick="dupStep(' + i + ')" title="ทำซ้ำ">\ue09e</button><button class="btn sm bad" onclick="delStep(' + i + ')" title="ลบ">\ue1b2</button><button class="btn sm" onclick="selStep(-1)">ปิด</button></div>' +
     '<div class="grid tight">' + extra + '</div>' + planEdHtml(s, d, i) +
+    (d.kind === 'print' ? '<div class="pled"><div class="pledh"><b>\ue1dd นัดลูกค้าดูสี</b><span class="muted">ขึ้นในงานของแผนก ใบงานรายวัน หน้าภาพรวม และอีเมลเตือน PPC</span></div><div class="grid tight">' +
+      '<label class="f">วัน-เวลานัด<input type="datetime-local" value="' + esc(s.colorAppt || '') + '" onchange="S.draft.steps[' + i + '].colorAppt=this.value"></label>' +
+      '<label class="f">หมายเหตุ<input value="' + esc(s.colorNote || '') + '" placeholder="เช่น ลูกค้าดูสีปก ที่เครื่อง" oninput="S.draft.steps[' + i + '].colorNote=this.value"></label></div></div>' : '') +
     '<label class="f" style="margin-top:8px">รายละเอียด/คำสั่งงานสำหรับแผนกนี้<textarea rows="2" oninput="S.draft.steps[' + i + '].detail=this.value">' + esc(s.detail) + '</textarea></label>' +
     itemsEditHtml(s, d, i) + '</div>';
 }
@@ -3541,7 +4417,7 @@ function planView(s) {
 }
 function planEdHtml(s, d, i) {
   var v = planView(s);
-  return '<div class="pled"><div class="pledh"><b> วันที่ผลิต</b><span class="muted">ขึ้นในใบงานรายวัน ตรวจแผน และภาระงานของแผนก' + esc(d.name) + ' · ทำหลายวันใส่ "ถึงวันที่"</span></div>' +
+  return '<div class="pled"><div class="pledh"><b> วันที่ผลิต</b>' + (s.planAuto === '1' && v.a ? ' ' + tag('จัดโดยระบบ', 'in') : '') + '<span class="muted">ขึ้นในใบงานรายวัน ตรวจแผน และภาระงานของแผนก' + esc(d.name) + ' · ทำหลายวันใส่ "ถึงวันที่"</span></div>' +
     '<div class="grid tight">' +
     '<label class="f">วันที่ผลิต<input type="date" id="pl_s" value="' + esc(v.a) + '" onchange="setPlan(' + i + ',\'planStart\',this.value)"></label>' +
     '<label class="f">ถึงวันที่<input type="date" id="pl_e" value="' + esc(v.b) + '" min="' + esc(v.a) + '" onchange="setPlan(' + i + ',\'planEnd\',this.value)"></label>' +
@@ -3553,6 +4429,7 @@ function planEdHtml(s, d, i) {
 /** แก้วันผลิต/ชม. ของขั้นตอน — รายการย่อยที่มีวันจากแผนผลิตย้ายตามไปด้วย · ชม.ของรายการปรับตามสัดส่วน */
 function setPlan(i, k, v) {
   var st = S.draft.steps[i], cur = planView(st), items = st.items || [];
+  st.planAuto = ''; // PPC แก้วันเอง = จัดคิวอัตโนมัติ (โหมดปกติ) จะไม่ย้ายวันนี้
   if (k === 'clear') { st.planStart = ''; st.planEnd = ''; items.forEach(function (it) { delete it.ps; delete it.pe; }); }
   else if (k === 'planHrs') {
     var h = Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : '';
@@ -3608,8 +4485,8 @@ function loadOf(r, code, a, b, opt) {
 }
 /** กำลังผลิตต่อวันของแผนก (ผลรวม ชม./วัน ของเครื่องในแผนก) · อาทิตย์ = 0 */
 function deptCapDay(r, code, d, m) {
-  if (pcWd(d) === 0) return 0; var c = 0;
-  Object.keys(r.cap || {}).forEach(function (k) { if ((r.md || {})[k] === code && (!m || k === m)) c += Number(r.cap[k]) || 0; });
+  if (!pcWork(d)) return 0; var c = 0;
+  Object.keys(r.cap || {}).forEach(function (k) { if ((r.md || {})[k] === code && (!m || k === m)) c += pcCapR(r, k, d); });
   return c;
 }
 function loadCls(h, c, n) { return c > 0 ? (h <= 0.05 ? (n ? 'q' : 'e') : h > c + 0.05 ? 'r' : h >= 0.8 * c ? 'y' : 'g') : n ? 'q' : 'e'; }
@@ -4643,6 +5520,7 @@ function queueCard(it, d) {
     '<div class="kv"><div><b>กำหนดส่งลูกค้า</b>' + dueHtml(j.dueDate) + '</div><div><b>วันเปิดใบสั่ง</b>' + fmtDate(j.openDate) + '</div><div><b>จำนวนสั่ง</b>' + fmtN(j.qty) + ' ' + esc(j.unit) + '</div>' +
     (s.subtype ? '<div><b>' + (d.kind === 'print' ? 'เครื่อง' : 'ประเภท') + '</b>' + esc(s.subtype) + '</div>' : '') +
     (planRangeTxt(s) ? '<div><b>วันที่ผลิต</b>' + esc(planRangeTxt(s)) + '</div>' : '') +
+    (s.colorAppt && s.stage !== 'done' ? '<div><b>นัดลูกค้าดูสี</b>' + tag('\ue1dd ' + fmtDTs(s.colorAppt), s.colorAppt.slice(0, 10) <= pcToday() ? 'bad' : 'wa') + (s.colorNote ? '<div class="muted">' + esc(s.colorNote) + '</div>' : '') + '</div>' : '') +
     (s.assignee && s.stage !== 'ready' && s.stage !== 'upcoming' ? '<div><b>ผู้ปฏิบัติงาน</b>\ue0ee ' + esc(s.assignee) + '</div>' : '') +
     (j.paper ? '<div><b>กระดาษ</b>' + esc(j.paper) + '</div>' : '') + (j.size ? '<div><b>ขนาด</b>' + esc(j.size) + '</div>' : '') +
     '<div><b>ส่งต่อไป</b>' + (it.nextDepts.length ? esc(it.nextDepts.map(deptName).join(' + ')) : 'จบงาน') + '</div></div>' +
@@ -5542,7 +6420,7 @@ function pcIso(d) { return new Date(d * 864e5).toISOString().slice(0, 10); }
 function pcD2(s) { return s ? s.slice(8) + '/' + s.slice(5, 7) : ''; }
 function pcWd(d) { return ((d + 4) % 7 + 7) % 7; }
 function pcToday() { var t = new Date(); return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); }
-function pcCap(m, d) { return pcWd(d) === 0 ? 0 : ((pc.data.cap || {})[m] || 0); }
+function pcCap(m, d) { return pcCapR(pc.data, m, d); }
 
 function viewPlanCheck(code, doc) {
   pc.doc = doc === 'daily' || doc === 'load' ? doc : 'check'; if (doc === 'daily' && !pc.dsInit) { pc.dsInit = 1; pc.days = 1; }
@@ -5662,7 +6540,7 @@ function ldDoc() {
     any++;
     h += '<tr><td class="l"><span class="dot" style="background:' + esc(dp.color || '#94a3b8') + '"></span> ' + esc(dp.name) + '</td>' + days.map(function (d) {
       var o = L[d] || { h: 0, n: 0, j: {} }, c = deptCapDay(r, dp.code, d); tot += o.h; Object.keys(o.j).forEach(function (k) { jobs[k] = 1; });
-      var cl = pcWd(d) === 0 && !o.n ? 'x' : loadCls(o.h, c, o.n);
+      var cl = !pcWork(d) && !o.n ? 'x' : loadCls(o.h, c, o.n);
       return '<td class="' + cl + ' ldcell" onclick="ldOpen(\'' + dp.code + '\',' + d + ')" title="เปิดใบงานรายวัน">' + (o.n ? '<b>' + o.n + ' งาน</b><br><small>' + fmtN(Math.round(o.h * 10) / 10) + (c ? '/' + fmtN(c) : '') + ' ชม.</small>' + (o.late ? '<br><small class="bad">ค้าง ' + o.late + '</small>' : '') : c ? '<small>ว่าง /' + fmtN(c) + '</small>' : '') + '</td>';
     }).join('') + '<td><b>' + fmtN(Math.round(tot * 10) / 10) + '</b></td><td>' + Object.keys(jobs).length + '</td></tr>';
   });
@@ -5674,9 +6552,9 @@ function ldOpen(code, d) { pc.start = pcIso(d); pc.days = 1; pc.dsInit = 1; go('
 function dsHrs(x, d, carry) {
   if (!(x.h > 0)) return 0;
   if (carry) return x.h * (x.t > 0 ? Math.max(0, x.t - x.g) / x.t : 1);
-  var s = pcDn(x.si), e = pcDn(x.ei), n = 0; for (var k = s; k <= e; k++) if (pcWd(k) !== 0) n++;
+  var s = pcDn(x.si), e = pcDn(x.ei), n = 0; for (var k = s; k <= e; k++) if (pcWork(k)) n++;
   if (!n) return x.h / (e - s + 1);
-  return pcWd(d) === 0 ? 0 : x.h / n;
+  return !pcWork(d) ? 0 : x.h / n;
 }
 /** จัดเวลาตามกะ: เช้า 08:30–12:00 · 13:00–17:30 · OT 17:30–20:00 · ดึก 20:00–04:00 (เครื่องที่ทำงาน > 16 ชม./วัน) */
 function dsSlots(list, two) {
@@ -5728,6 +6606,7 @@ function dsDoc(code, L) {
       var rem = Math.max(0, x.t - x.g), l3 = [];
       if (x.fb) l3.push(esc(x.fb) + (x.st ? ' · ' + esc(x.st) : ''));
       if (x.q) l3.push('<span class="nw">' + Mb('order') + ' ' + fmtN(x.q) + ' ' + esc(x.qu || '') + '</span>');
+      if (x.ca) l3.push('<span class="nw"><b>\ue1dd ' + (L[0] === 'th' ? 'นัดดูสี' : 'Color check') + ' ' + fmtDTs(x.ca) + '</b>' + (x.cn ? ' ' + esc(x.cn) : '') + '</span>');
       if (x.g > 0) l3.push('<span class="nw">' + Mb('doneSoFar') + ' ' + fmtN(x.g) + ' / ' + fmtN(x.t) + ' ' + esc(u) + '</span>');
       return '<tr' + (x.urg ? ' class="dsu"' : '') + '><td class="c">' + (i + 1) + '</td><td class="dstm big">' + tm + tag + '</td><td class="c">' + sh.map(function (k) { return Mb(k); }).join('<br>→ ') + '</td>' +
         '<td class="dsdt big"><div><b>' + esc(x.j) + '</b> <span class="dsv">' + esc(x.nm) + '</span>' + (x.urg ? ' <span class="urg">' + Mb('urgent') + '</span>' : '') + '</div>' +
@@ -5764,6 +6643,880 @@ function pcPrint(all) {
   var done = function () { document.body.classList.remove('printing'); root.innerHTML = ''; var p = $('pcPage'); if (p) p.parentNode.removeChild(p); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   setTimeout(function () { window.print(); }, 60);
+}
+
+/* ===================== ฟีเจอร์จากระบบแผนผลิตเดิม ===================== */
+var TH_MON = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+var TH_MONF = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+var TH_WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+function J(v) { return esc(JSON.stringify(v)); }
+function isQcU() { return isAdmin() || S.user.dept === 'QC'; }
+function isDlvU() { return isAdmin() || S.user.dept === 'DLV'; }
+function isGraU() { return isAdmin() || S.user.dept === 'GRA'; }
+function errView(e) { $('view').innerHTML = '<div class="card"><p style="color:var(--bad)">' + esc(e.message) + '</p></div>'; }
+function loadingView(t) { $('view').innerHTML = '<div class="card"><p class="muted">' + (t || 'กำลังโหลด…') + '</p></div>'; }
+function fail2(e) { toast(e.message, true); }
+/** วันทำงาน: ไม่ใช่วันอาทิตย์ และไม่ใช่วันหยุดบริษัท */
+function pcWork(d) { return pcWd(d) !== 0 && !(S.holidays || {})[pcIso(d)]; }
+/** กำลังเครื่องของวัน = ชม./วัน − ชม.หยุดซ่อม (ทั้งเครื่อง และทั้งแผนก) */
+function pcCapR(r, m, d) {
+  if (!pcWork(d)) return 0;
+  var iso = pcIso(d), dt = r.dt || {}, k = '@' + ((r.md || {})[m] || '');
+  return Math.max(0, ((r.cap || {})[m] || 0) - ((dt[m] || {})[iso] || 0) - ((dt[k] || {})[iso] || 0));
+}
+function thMonthTxt(ym) { var p = ym.split('-'); return TH_MONF[+p[1] - 1] + ' ' + (+p[0] + 543); }
+function ymAdd(ym, n) { var p = ym.split('-'), m = +p[0] * 12 + (+p[1] - 1) + n; return Math.floor(m / 12) + '-' + ('0' + (m % 12 + 1)).slice(-2); }
+function weekStart(iso) { var d = pcDn(iso || pcToday()); return d - ((pcWd(d) + 6) % 7); } // วันจันทร์
+function fmtDTs(v) { if (!v) return ''; var m = String(v).match(/^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d:\d\d))?/); return m ? +m[3] + ' ' + TH_MON[+m[2] - 1] + (m[4] ? ' ' + m[4] : '') : esc(v); }
+function tag(t, cls) { return '<span class="tag ' + (cls || '') + '">' + t + '</span>'; }
+/** พิมพ์เอกสาร HTML (A4) โดยใช้ #printRoot เหมือนตรวจแผน */
+function printDoc(html, orient) {
+  var root = $('printRoot'); if (!root) { root = document.createElement('div'); root.id = 'printRoot'; document.body.appendChild(root); }
+  root.innerHTML = '<section class="pcdoc xdoc keepIco">' + html + '</section>';
+  var old = $('pcPage'); if (old) old.parentNode.removeChild(old);
+  var pg = document.createElement('style'); pg.id = 'pcPage'; pg.textContent = '@page{size:A4 ' + (orient || 'landscape') + ';margin:8mm}'; document.head.appendChild(pg);
+  document.body.classList.add('printing');
+  var done = function () { document.body.classList.remove('printing'); root.innerHTML = ''; var p = $('pcPage'); if (p) p.parentNode.removeChild(p); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(function () { window.print(); }, 60);
+}
+function deptOpts(cur, all) { return S.depts.filter(workDept).map(function (d) { return '<option value="' + d.code + '"' + (d.code === cur ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join(''); }
+
+/* ---------- 6) งานวันนี้: ติ๊กเสร็จหลายรายการพร้อมกัน ---------- */
+var td = { dept: '', all: false, sel: {}, data: null };
+function viewToday() {
+  td.dept = isAdmin() ? td.dept || 'PRN' : S.user.dept; td.sel = {};
+  loadingView(); var seq = routeSeq;
+  call('planCheck', S.token, isAdmin() ? '' : td.dept).then(function (r) { if (seq !== routeSeq) return; td.data = r; renderToday(); }).catch(errView);
+}
+function renderToday() {
+  var r = td.data, T = pcDn(pcToday()), by = {};
+  r.rows.forEach(function (x) {
+    if (x.d !== td.dept || !x.sid) return;
+    if (!td.all && (!x.si || pcDn(x.si) > T)) return;
+    var o = by[x.sid] = by[x.sid] || { x: x, items: [], h: 0 }; o.items.push(x.nm); o.h += x.h || 0;
+  });
+  var list = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.x.urg - a.x.urg || String(a.x.si || '9').localeCompare(String(b.x.si || '9')) || String(a.x.m).localeCompare(String(b.x.m)); });
+  td.ids = list.map(function (o) { return o.x.sid; });
+  var groups = {}; list.forEach(function (o) { var m = o.x.m || deptName(td.dept); (groups[m] = groups[m] || []).push(o); });
+  var nSel = Object.keys(td.sel).length;
+  $('view').innerHTML = '<div class="card">' + secHead('\ue226', 'งานวันนี้', 'ติ๊กงานที่ทำเสร็จแล้วหลายรายการ แล้วกดบันทึกครั้งเดียว · งานซ่อม (Rework) ติ๊กได้ด้วย', '#dcfce7') +
+    '<div class="pcRow">' + (isAdmin() ? '<label class="f">แผนก<select onchange="td.dept=this.value;td.sel={};renderToday()">' + deptOpts(td.dept) + '</select></label>' : '') +
+    '<label class="pcChk"><input type="checkbox"' + (td.all ? ' checked' : '') + ' onchange="td.all=this.checked;renderToday()"> แสดงงานที่ยังไม่ถึงวัน / ยังไม่มีวันผลิตด้วย</label></div>' +
+    (list.length ? '<label class="pcChk"><input type="checkbox" onchange="todayAll(this.checked)"' + (nSel && nSel === list.length ? ' checked' : '') + '> เลือกทั้งหมด (' + list.length + ')</label>' : '') + '</div>' +
+    (list.length ? Object.keys(groups).sort().map(function (m) {
+      return '<div class="card"><h3 style="margin:0 0 4px">\ue154 ' + esc(m) + ' <small class="muted">' + groups[m].length + ' รายการ</small></h3>' + groups[m].map(function (o) {
+        var x = o.x, late = x.ei && pcDn(x.ei) < T;
+        return '<label class="ckrow' + (x.urg ? ' urgrow' : '') + '"><input type="checkbox"' + (td.sel[x.sid] ? ' checked' : '') + ' onchange="todaySel(' + J(x.sid) + ',this.checked)">' +
+          '<span class="grow"><b>' + esc(x.j) + '</b> ' + esc(x.n) + (x.rw ? ' ' + tag('งานซ่อม', 'bad') : x.urg ? ' ' + tag('ด่วน', 'bad') : '') + (x.run ? ' ' + tag('กำลังผลิต', 'in') : '') +
+          '<div class="muted">' + esc(o.items.slice(0, 4).join(' · ')) + (o.items.length > 4 ? ' …' : '') + '</div>' +
+          '<div class="muted">' + (x.si ? '\ue296 ' + pcD2(x.si) + (x.ei && x.ei !== x.si ? '–' + pcD2(x.ei) : '') : 'ยังไม่มีวันผลิต') + (late ? ' ' + tag('เลยวันแผน', 'bad') : '') +
+          (x.t ? ' · ' + fmtN(x.g) + '/' + fmtN(x.t) + ' ' + esc(x.u || '') : '') + (o.h ? ' · ' + fmtN(Math.round(o.h * 10) / 10) + ' ชม.' : '') + (x.due ? ' · ส่ง ' + pcD2(x.due) : '') +
+          (x.ca ? ' · ' + tag('\ue1dd นัดดูสี ' + fmtDTs(x.ca), 'wa') : '') + '</div></span></label>';
+      }).join('') + '</div>';
+    }).join('') : '<div class="card"><p class="muted">ไม่มีงานที่ถึงวันผลิตของแผนกนี้ \ue18a</p></div>') +
+    '<div class="bulkbar"><span class="grow">เลือก <b>' + nSel + '</b> รายการ</span><button class="btn ok"' + (nSel ? '' : ' disabled') + ' onclick="todaySave()">\ue226 บันทึกว่าเสร็จแล้ว</button></div>';
+}
+function todaySel(id, on) { if (on) td.sel[id] = 1; else delete td.sel[id]; renderToday(); }
+function todayAll(on) { td.sel = {}; if (on) td.ids.forEach(function (id) { td.sel[id] = 1; }); renderToday(); }
+function todaySave() {
+  var ids = Object.keys(td.sel);
+  ask('บันทึกว่าเสร็จแล้ว ' + ids.length + ' รายการ? ขั้นตอนที่ปิดจะส่งต่อให้แผนกถัดไปทันที', { ok: 'บันทึก' }).then(function (ok) {
+    if (!ok) return;
+    call('bulkComplete', S.token, ids).then(function (r) {
+      toast('บันทึกเสร็จ ' + r.ok + ' รายการ' + (r.errors.length ? ' · ไม่สำเร็จ ' + r.errors.length : ''), !!r.errors.length);
+      if (r.errors.length) toast(r.errors.filter(function (v, i, A) { return A.indexOf(v) === i; }).join(' · '), true);
+      viewToday();
+    }).catch(fail2);
+  });
+}
+
+/* ---------- 6) ขยับขั้นงานผลิต (หลายงานพร้อมกัน) ---------- */
+var pg = { q: '', ch: {}, jobs: null };
+function viewProgress() {
+  pg.ch = {}; loadingView(); var seq = routeSeq;
+  call('listJobs', S.token, { status: 'all' }).then(function (L) { if (seq !== routeSeq) return; pg.jobs = L.filter(function (j) { return j.status === 'active' || j.status === 'hold'; }); renderProgress(); }).catch(errView);
+}
+function curStepOf(j) { var s = j.steps.slice().sort(function (a, b) { return a.seq - b.seq; }).filter(function (s) { return s.stage !== 'done' && s.stage !== 'skipped'; })[0]; return s ? s.stepId : 'END'; }
+function renderProgress() {
+  var q = pg.q.toLowerCase(), n = Object.keys(pg.ch).length;
+  var L = pg.jobs.filter(function (j) { return !q || (j.jobNo + ' ' + j.jobName + ' ' + j.customer).toLowerCase().indexOf(q) >= 0; });
+  $('view').innerHTML = '<div class="card">' + secHead('\ue049', 'ขยับขั้นงานผลิต', 'ตั้งว่าตอนนี้งานอยู่ขั้นไหน — ขั้นก่อนหน้าจะถูกปิดเป็น "เสร็จ" ให้อัตโนมัติ (ใช้ตามงานที่บันทึกไม่ทัน)', '#e0e7ff') +
+    '<input placeholder="\ue151 ค้นหา เลขที่งาน / ชื่องาน / ลูกค้า" value="' + esc(pg.q) + '" oninput="pg.q=this.value;renderProgress()">' + '</div>' +
+    '<div class="card"><div class="tbl-wrap"><table><thead><tr><th>งาน</th><th>กำหนดส่ง</th><th>ตอนนี้อยู่ขั้น</th></tr></thead><tbody>' + (L.length ? L.map(function (j) {
+      var cur = curStepOf(j), v = pg.ch[j.jobId] || cur, st = j.steps.slice().sort(function (a, b) { return a.seq - b.seq; });
+      return '<tr' + (pg.ch[j.jobId] ? ' style="background:#fefce8"' : '') + '><td><b>' + esc(j.jobNo || '-') + '</b> ' + esc(j.jobName) + '<div class="muted">' + esc(j.customer) + '</div>' + routeHtml(j.steps) + '</td><td>' + dueHtml(j.dueDate) + '</td>' +
+        '<td style="min-width:200px"><select onchange="pgSet(' + J(j.jobId) + ',this.value,' + J(cur) + ')">' + st.map(function (s) {
+          return '<option value="' + esc(s.stepId) + '"' + (s.stepId === v ? ' selected' : '') + '>' + s.seq + '. ' + esc(deptName(s.dept)) + (s.subtype ? ' · ' + esc(s.subtype) : '') + (s.stage === 'done' ? ' ✓' : s.stage === 'skipped' ? ' (ข้าม)' : '') + '</option>';
+        }).join('') + '<option value="END"' + (v === 'END' ? ' selected' : '') + '>จบทุกขั้นตอนแล้ว</option></select></td></tr>';
+    }).join('') : '<tr><td colspan="3" class="muted">ไม่มีงานที่กำลังดำเนินการ</td></tr>') + '</tbody></table></div></div>' +
+    '<div class="bulkbar"><span class="grow">เปลี่ยน <b>' + n + '</b> งาน</span><button class="btn" onclick="pg.ch={};renderProgress()"' + (n ? '' : ' disabled') + '>ล้าง</button><button class="btn ok"' + (n ? '' : ' disabled') + ' onclick="pgSave()">\ue14d บันทึก</button></div>';
+  var inp = document.querySelector('#view input'); if (inp && pg.q) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+}
+function pgSet(id, v, cur) { if (v === cur) delete pg.ch[id]; else pg.ch[id] = v; renderProgress(); }
+function pgSave() {
+  var list = Object.keys(pg.ch).map(function (k) { return { jobId: k, stepId: pg.ch[k] }; });
+  ask('ขยับขั้นงาน ' + list.length + ' งาน? ขั้นก่อนหน้าจะถูกปิดเป็นเสร็จ และขั้นที่เลือกเป็นต้นไปจะเปิดใหม่', { ok: 'บันทึก' }).then(function (ok) {
+    if (ok) call('setJobProgress', S.token, list).then(function (n) { toast('ปรับสถานะแล้ว ' + n + ' ขั้นตอน'); viewProgress(); }).catch(fail2);
+  });
+}
+
+/* ---------- 7) Timeline งาน (Gantt) ---------- */
+var tl = { start: '', days: 28, q: '', jobs: null };
+function viewTimeline() {
+  tl.start = tl.start || pcIso(pcDn(pcToday()) - 3); loadingView(); var seq = routeSeq;
+  call('listJobs', S.token, { status: 'all' }).then(function (L) { if (seq !== routeSeq) return; tl.jobs = L.filter(function (j) { return ['active', 'hold', 'planning'].indexOf(j.status) >= 0; }); renderTimeline(); }).catch(errView);
+}
+function tlW() { return window.innerWidth < 600 ? 22 : 30; }
+/** แถบ Timeline ของขั้นตอน (ใช้ทั้งหน้า Timeline และในหน้ารายละเอียดงาน) */
+function tlBars(steps, a, days, due) {
+  var W = tlW(), h = '';
+  for (var d = 0; d < days; d++) { var n = a + d, iso = pcIso(n); h += '<div class="tlday' + (!pcWork(n) ? ' off' : '') + (iso === pcToday() ? ' now' : '') + '" style="left:' + d * W + 'px;width:' + W + 'px"></div>'; }
+  steps.forEach(function (s) {
+    if (!s.ps) return;
+    var x = pcDn(s.ps) - a, y = pcDn(s.pe || s.ps) - a;
+    if (y < 0 || x >= days) return;
+    x = Math.max(0, x); y = Math.min(days - 1, y);
+    var dp = dept(s.dept);
+    h += '<div class="tlbar' + (s.stage === 'done' || s.stage === 'skipped' ? ' done' : '') + '" style="left:' + (x * W + 1) + 'px;width:' + ((y - x + 1) * W - 2) + 'px;background:' + esc(dp.color) + '" title="' + esc(dp.name + (s.subtype ? ' · ' + s.subtype : '') + ' ' + pcD2(s.ps) + (s.pe && s.pe !== s.ps ? '–' + pcD2(s.pe) : '') + (s.ph ? ' · ' + s.ph + ' ชม.' : '')) + '">' + esc(dp.name) + '</div>';
+  });
+  if (due) { var k = pcDn(due) - a; if (k >= 0 && k < days) h += '<div class="tldue" style="left:' + ((k + 1) * W - 2) + 'px" title="กำหนดส่ง ' + pcD2(due) + '"></div>'; }
+  return '<div class="tlr" style="width:' + days * W + 'px">' + h + '</div>';
+}
+function tlHead(a, days) {
+  var W = tlW(), h = '';
+  for (var d = 0; d < days; d++) { var n = a + d, iso = pcIso(n); h += '<div class="tlday hd' + (!pcWork(n) ? ' off' : '') + (iso === pcToday() ? ' now' : '') + '" style="left:' + d * W + 'px;width:' + W + 'px" title="' + esc((S.holidays || {})[iso] || '') + '"><b>' + +iso.slice(8) + '</b><small>' + TH_WD[pcWd(n)] + '</small></div>'; }
+  return '<div class="tlrow tlhd"><div class="tll"><b>' + thMonthTxt(pcIso(a).slice(0, 7)) + '</b></div><div class="tlr" style="width:' + days * W + 'px">' + h + '</div></div>';
+}
+function renderTimeline() {
+  var a = pcDn(tl.start), q = tl.q.toLowerCase();
+  var L = tl.jobs.filter(function (j) { return !q || (j.jobNo + ' ' + j.jobName + ' ' + j.customer).toLowerCase().indexOf(q) >= 0; })
+    .sort(function (x, y) { return String(x.dueDate || '9999').localeCompare(String(y.dueDate || '9999')); });
+  $('view').innerHTML = '<div class="card">' + secHead('\ue087', 'Timeline งาน', 'แถบสี = ช่วงวันผลิตของแต่ละแผนก · เส้นแดง = กำหนดส่ง · ช่องเทา = วันอาทิตย์/วันหยุด', '#e0f2fe') +
+    '<div class="pcRow"><button class="btn sm" onclick="tlMove(-7)">\uf8f0 7 วัน</button><label class="f">เริ่มวันที่<input type="date" value="' + tl.start + '" onchange="tl.start=this.value||pcToday();renderTimeline()"></label><button class="btn sm" onclick="tlMove(7)">7 วัน \ue13c</button>' +
+    '<label class="f">จำนวนวัน<select onchange="tl.days=+this.value;renderTimeline()">' + [14, 28, 42, 60].map(function (n) { return '<option' + (n === tl.days ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f grow">ค้นหา<input value="' + esc(tl.q) + '" placeholder="เลขที่งาน / ชื่องาน / ลูกค้า" onchange="tl.q=this.value;renderTimeline()"></label></div>' +
+    '<div class="legend">' + S.depts.filter(workDept).map(function (d) { return '<span><span class="dot" style="background:' + esc(d.color) + '"></span> ' + esc(d.name) + '</span>'; }).join(' ') + '</div></div>' +
+    '<div class="card"><div class="tlwrap">' + tlHead(a, tl.days) + (L.length ? L.map(function (j) {
+      var nod = j.steps.filter(function (s) { return !s.ps && s.stage !== 'done' && s.stage !== 'skipped'; }).length;
+      return '<div class="tlrow"><a class="tll" href="#/job/' + j.jobId + '"><b>' + esc(j.jobNo || '-') + '</b>' + (j.status === 'planning' ? ' ' + tag('รอลงแผน') : '') + '<br><span class="muted">' + esc(String(j.jobName).slice(0, 40)) + '</span>' +
+        '<br><small class="' + (daysLeft(j.dueDate) < 0 ? 'bad' : 'muted') + '">ส่ง ' + (j.dueDate ? pcD2(j.dueDate) : '-') + (nod ? ' · ไม่มีวัน ' + nod + ' ขั้น' : '') + '</small></a>' + tlBars(j.steps, a, tl.days, j.dueDate) + '</div>';
+    }).join('') : '<p class="muted" style="padding:10px">ไม่มีงาน</p>') + '</div></div>';
+}
+function tlMove(n) { tl.start = pcIso(pcDn(tl.start) + n); renderTimeline(); }
+
+/* ---------- 8) ใบงานรายสัปดาห์ · ปฏิทินเครื่อง (เดือน/สัปดาห์) · ปฏิทินกำหนดส่ง ---------- */
+var cal = { tab: 'week', dept: '', week: '', ym: '', mc: '', mode: 'month', data: null, jobs: null };
+function viewCalendar(tab) {
+  cal.tab = ['week', 'machine', 'due'].indexOf(tab) >= 0 && (tab !== 'due' || isAdmin()) ? tab : cal.tab;
+  cal.dept = isAdmin() ? cal.dept || 'PRN' : S.user.dept; cal.week = cal.week || pcIso(weekStart()); cal.ym = cal.ym || pcToday().slice(0, 7);
+  loadingView(); var seq = routeSeq;
+  var p = cal.tab === 'due' ? call('listJobs', S.token, { status: 'all' }).then(function (L) { cal.jobs = L; }) : call('planCheck', S.token, isAdmin() ? '' : cal.dept).then(function (r) { cal.data = r; });
+  p.then(function () { if (seq === routeSeq) renderCalendar(); }).catch(errView);
+}
+function calSet(k, v) { cal[k] = v; if (k === 'dept') cal.mc = ''; renderCalendar(); }
+function renderCalendar() {
+  var t = cal.tab, body = t === 'week' ? calWeekDoc() : t === 'machine' ? calMachDoc() : calDueDoc();
+  var tabs = [['week', 'ใบงานรายสัปดาห์'], ['machine', 'ปฏิทินเครื่องจักร']].concat(isAdmin() ? [['due', 'ปฏิทินกำหนดส่ง']] : []);
+  var ms = cal.data ? Object.keys(cal.data.cap || {}).filter(function (m) { return cal.data.md[m] === cal.dept; }).sort() : [];
+  $('view').innerHTML = '<div class="card pcCtl">' + secHead('\ue296', 'ปฏิทิน / ใบงานรายสัปดาห์', 'ดูงานที่ลงวันผลิตไว้เป็นรายสัปดาห์ รายเดือน และวันกำหนดส่ง · พิมพ์ได้ (A4 แนวนอน)', '#fef9c3') +
+    '<div class="pcTabs">' + tabs.map(function (x) { return '<a class="btn sm' + (t === x[0] ? ' on' : '') + '" href="#/calendar/' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</div><div class="pcRow">' +
+    (t !== 'due' && isAdmin() ? '<label class="f">แผนก<select onchange="calSet(\'dept\',this.value)">' + deptOpts(cal.dept) + '</select></label>' : '') +
+    (t === 'week' ? '<button class="btn sm" onclick="calSet(\'week\',pcIso(pcDn(cal.week)-7))">\uf8f0</button><label class="f">สัปดาห์ที่เริ่ม (จันทร์)<input type="date" value="' + cal.week + '" onchange="calSet(\'week\',pcIso(weekStart(this.value)))"></label><button class="btn sm" onclick="calSet(\'week\',pcIso(pcDn(cal.week)+7))">\ue13c</button>' : '') +
+    (t === 'machine' ? '<label class="f">เครื่อง<select onchange="calSet(\'mc\',this.value)"><option value="">ทุกเครื่องในแผนก</option>' + ms.map(function (m) { return '<option' + (m === cal.mc ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="f">มุมมอง<select onchange="calSet(\'mode\',this.value)"><option value="month"' + (cal.mode === 'month' ? ' selected' : '') + '>รายเดือน</option><option value="week"' + (cal.mode === 'week' ? ' selected' : '') + '>รายสัปดาห์</option></select></label>' : '') +
+    (t !== 'week' && !(t === 'machine' && cal.mode === 'week') ? '<button class="btn sm" onclick="calSet(\'ym\',ymAdd(cal.ym,-1))">\uf8f0</button><b style="align-self:center">' + thMonthTxt(cal.ym) + '</b><button class="btn sm" onclick="calSet(\'ym\',ymAdd(cal.ym,1))">\ue13c</button>' : '') +
+    (t === 'machine' && cal.mode === 'week' ? '<button class="btn sm" onclick="calSet(\'week\',pcIso(pcDn(cal.week)-7))">\uf8f0</button><label class="f">สัปดาห์ที่เริ่ม<input type="date" value="' + cal.week + '" onchange="calSet(\'week\',pcIso(weekStart(this.value)))"></label><button class="btn sm" onclick="calSet(\'week\',pcIso(pcDn(cal.week)+7))">\ue13c</button>' : '') +
+    '</div><button class="btn pri" onclick="printDoc(document.getElementById(\'calDoc\').innerHTML)">\ue141 พิมพ์</button></div>' +
+    '<div class="card pcWrap"><div class="pcdoc xdoc keepIco" id="calDoc">' + body + '</div></div>';
+}
+/** แถวแผนของแผนก ในวัน d (ชม.ของวันนั้น) */
+function calDayRows(code, d, mc) {
+  return cal.data.rows.filter(function (x) { return x.d === code && x.si && (!mc || x.m === mc) && pcDn(x.si) <= d && pcDn(x.ei || x.si) >= d; })
+    .map(function (x) { return { x: x, h: dsHrs(x, d, false) }; }).filter(function (o) { return !(o.x.h > 0) || o.h > 0.001; });
+}
+function calJobList(R) {
+  var by = {}; R.forEach(function (o) { var k = o.x.j + '|' + o.x.sid; var g = by[k] = by[k] || { x: o.x, h: 0, n: 0 }; g.h += o.h; g.n++; });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.x.urg - a.x.urg || String(a.x.due || '9').localeCompare(String(b.x.due || '9')); });
+}
+function calWeekDoc() {
+  var a = pcDn(cal.week), days = [0, 1, 2, 3, 4, 5, 6].map(function (i) { return a + i; });
+  var r = cal.data, ms = Object.keys(r.cap || {}).filter(function (m) { return r.md[m] === cal.dept; }).sort();
+  if (r.rows.some(function (x) { return x.d === cal.dept && x.si && !x.m; })) ms.push('');
+  var hasSun = r.rows.some(function (x) { return x.d === cal.dept && x.si && pcDn(x.si) <= days[6] && pcDn(x.ei || x.si) >= days[6]; });
+  if (!hasSun) days.pop();
+  var be = function (d) { var s = pcIso(d); return pcD2(s) + '/' + (+s.slice(0, 4) + 543); };
+  var h = '<div class="pctitle">ใบงานรายสัปดาห์ — ' + esc(deptName(cal.dept)) + ' · ' + be(days[0]) + ' – ' + be(days[days.length - 1]) + '</div><table class="calwk"><tr><th style="width:110px">เครื่อง</th>' +
+    days.map(function (d) { var iso = pcIso(d), ho = (S.holidays || {})[iso]; return '<th' + (pcWork(d) ? '' : ' class="x"') + '>' + TH_WD[pcWd(d)] + ' ' + pcD2(iso) + (ho ? '<br><small>' + esc(ho) + '</small>' : '') + '</th>'; }).join('') + '</tr>';
+  var any = 0;
+  ms.forEach(function (m) {
+    var cells = days.map(function (d) {
+      var L = calJobList(calDayRows(cal.dept, d, m === '' ? null : m).filter(function (o) { return m !== '' || !o.x.m; })), tot = L.reduce(function (t, g) { return t + g.h; }, 0), c = m ? pcCapR(r, m, d) : 0;
+      if (L.length) any++;
+      return '<td class="' + (!pcWork(d) ? 'x' : '') + '">' + (L.length ? '<div class="cwh ' + (c ? loadCls(tot, c, L.length) : '') + '">' + fmtN(Math.round(tot * 10) / 10) + (c ? '/' + fmtN(c) : '') + ' ชม.</div>' : '') + L.map(function (g) {
+        return '<div class="cwj' + (g.x.urg ? ' u' : '') + '"><b>' + esc(g.x.j) + '</b> ' + esc(String(g.x.n || '').slice(0, 26)) + (g.h ? ' <small>' + fmtN(Math.round(g.h * 10) / 10) + 'ช.</small>' : '') + (g.x.ca && g.x.ca.slice(0, 10) === pcIso(d) ? ' <small class="wa">ดูสี ' + g.x.ca.slice(11) + '</small>' : '') + '</div>';
+      }).join('') + '</td>';
+    }).join('');
+    h += '<tr><td class="l">' + esc(m || deptName(cal.dept)) + '</td>' + cells + '</tr>';
+  });
+  if (!ms.length || !any) h += '<tr><td colspan="' + (days.length + 1) + '" class="mut">ยังไม่มีงานที่ลงวันผลิตในสัปดาห์นี้</td></tr>';
+  return h + '</table><div class="pcleg">ตัวเลข = ชม.ที่ลงแผน / กำลังเครื่องของวัน (หักหยุดซ่อมแล้ว) · เขียว ว่าง · เหลือง ≥ 80% · แดง เกินกำลัง</div>';
+}
+function calMonthGrid(ym, cellFn) {
+  var a = pcDn(ym + '-01'), b = pcDn(ymAdd(ym, 1) + '-01') - 1, s = weekStart(pcIso(a)), out = '<div class="calh">' + ['จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส', 'อา'].map(function (w) { return '<div>' + w + '</div>'; }).join('') + '</div><div class="calg">';
+  for (var d = s; d <= b || (d - s) % 7; d++) {
+    var iso = pcIso(d), ho = (S.holidays || {})[iso];
+    out += '<div class="calc' + (d < a || d > b ? ' out' : '') + (!pcWork(d) ? ' off' : '') + (iso === pcToday() ? ' now' : '') + '"><div class="dn">' + +iso.slice(8) + (ho ? ' <span class="hn">' + esc(ho) + '</span>' : '') + '</div>' + (d < a || d > b ? '' : cellFn(d, iso)) + '</div>';
+  }
+  return out + '</div>';
+}
+function calMachDoc() {
+  var r = cal.data, mc = cal.mc, title = esc(mc || 'ทุกเครื่อง · ' + deptName(cal.dept));
+  var cell = function (d) {
+    var L = calJobList(calDayRows(cal.dept, d, mc)), tot = L.reduce(function (t, g) { return t + g.h; }, 0), c = mc ? pcCapR(r, mc, d) : deptCapDay(r, cal.dept, d);
+    if (!L.length) return c ? '<div class="cwh e">ว่าง /' + fmtN(c) + '</div>' : '';
+    return '<div class="cwh ' + loadCls(tot, c, L.length) + '">' + fmtN(Math.round(tot * 10) / 10) + (c ? '/' + fmtN(c) : '') + ' ชม.</div>' + L.slice(0, 6).map(function (g) { return '<span class="cchip' + (g.x.urg ? ' late' : '') + '" title="' + esc(g.x.j + ' ' + g.x.n + ' · ' + g.x.nm) + '">' + esc(g.x.j) + (mc ? '' : ' · ' + esc(g.x.m || '')) + '</span>'; }).join('') + (L.length > 6 ? '<small>+' + (L.length - 6) + '</small>' : '');
+  };
+  if (cal.mode === 'month') return '<div class="pctitle">ปฏิทินเครื่องจักร — ' + title + ' · ' + thMonthTxt(cal.ym) + '</div>' + calMonthGrid(cal.ym, cell);
+  var a = pcDn(cal.week), h = '<div class="pctitle">ปฏิทินเครื่องจักร (สัปดาห์) — ' + title + '</div><div class="calh">' + [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<div>' + TH_WD[pcWd(a + i)] + ' ' + pcD2(pcIso(a + i)) + '</div>'; }).join('') + '</div><div class="calg wk">';
+  for (var i = 0; i < 7; i++) h += '<div class="calc' + (!pcWork(a + i) ? ' off' : '') + (pcIso(a + i) === pcToday() ? ' now' : '') + '">' + cell(a + i) + '</div>';
+  return h + '</div>';
+}
+function calDueDoc() {
+  var by = {};
+  cal.jobs.forEach(function (j) { if (j.dueDate && j.dueDate.slice(0, 7) === cal.ym && j.status !== 'cancelled') (by[j.dueDate] = by[j.dueDate] || []).push(j); });
+  return '<div class="pctitle">ปฏิทินกำหนดส่งลูกค้า · ' + thMonthTxt(cal.ym) + '</div>' + calMonthGrid(cal.ym, function (d, iso) {
+    return (by[iso] || []).map(function (j) {
+      var cl = j.status === 'completed' ? 'ok' : iso < pcToday() ? 'late' : j.status === 'planning' ? 'gr2' : '';
+      return '<a class="cchip ' + cl + '" href="#/job/' + j.jobId + '" title="' + esc(j.jobNo + ' ' + j.jobName + ' · ' + j.customer) + '">' + esc(j.jobNo || j.jobName) + '</a>';
+    }).join('');
+  }) + '<div class="pcleg">เขียว = เสร็จแล้ว · แดง = เลยกำหนดยังไม่เสร็จ · ฟ้า = กำลังผลิต</div>';
+}
+
+/* ---------- 10) จัดคิวอัตโนมัติ  /  11) จำลองงาน ---------- */
+var ap = { mode: 'empty', planning: false, release: false, onlyCh: true, res: null, info: null, sim: null, simRes: null };
+function viewAutoPlan() {
+  ap.res = null; ap.simRes = null;
+  ap.sim = ap.sim || { jobName: '', qty: '', dueDate: '', priority: '', steps: [{ dept: 'PRN', subtype: '', targetQty: '', planHrs: '' }] };
+  loadingView(); var seq = routeSeq;
+  call('autoPlanInfo', S.token).then(function (i) { if (seq !== routeSeq) return; ap.info = i; renderAutoPlan(); }).catch(errView);
+}
+function renderAutoPlan() {
+  var r = ap.res, modes = [['empty', 'เฉพาะขั้นที่ยังไม่มีวันผลิต', 'ไม่แตะวันที่ใส่ไว้แล้ว'], ['auto', 'ขั้นที่ยังไม่มีวัน + ขั้นที่ระบบเคยจัดให้', 'วันที่ PPC ใส่เองไม่ถูกเปลี่ยน'], ['all', 'เริ่มแผนใหม่ทั้งหมด', 'จัดวันใหม่ทุกขั้นที่ยังไม่เสร็จ (ล้างวันที่เดิม)']];
+  var list = r ? r.jobs.filter(function (j) { return !ap.onlyCh || j.late || j.steps.some(function (s) { return s.plan; }); }) : [];
+  var nPlan = r ? r.jobs.reduce(function (t, j) { return t + j.steps.filter(function (s) { return s.plan; }).length; }, 0) : 0;
+  var nLate = r ? r.jobs.filter(function (j) { return j.late; }).length : 0;
+  $('view').innerHTML = '<div class="card">' + secHead('', 'จัดคิวอัตโนมัติ', 'ระบบคิดวันผลิตให้ตามกำลังเครื่อง (ชม./วัน หักหยุดซ่อม) ข้ามวันอาทิตย์และวันหยุดบริษัท · งานด่วน → กำหนดส่งก่อน → ลงแผนก่อน', '#ede9fe') +
+    modes.map(function (m) { return '<label class="ckrow" style="padding:6px"><input type="radio" name="apm"' + (ap.mode === m[0] ? ' checked' : '') + ' onchange="ap.mode=\'' + m[0] + '\';ap.res=null;renderAutoPlan()"><span class="grow"><b>' + m[1] + '</b><div class="muted">' + m[2] + '</div></span></label>'; }).join('') +
+    '<label class="pcChk"><input type="checkbox"' + (ap.planning ? ' checked' : '') + ' onchange="ap.planning=this.checked;ap.res=null;renderAutoPlan()"> รวมงานที่ยังรอลงแผน</label>' +
+    '<div class="row" style="margin-top:8px"><button class="btn pri" onclick="apRun(false)"> ดูตัวอย่างแผน</button>' +
+    (ap.info && ap.info.lastAt ? '<button class="btn" onclick="apUndo()"> คืนแผนก่อนจัดล่าสุด (' + fmtDT(ap.info.lastAt) + ')</button>' : '') + '</div>' +
+    '<div class="muted" style="margin-top:6px">ปรับค่า ชม.ทำงาน/วัน วันรอแห้งหลังพิมพ์ วันรอกระดาษ ได้ที่ <a href="#/options">ตั้งค่าจัดคิว / รถ / อีเมล</a> · กำลังเครื่องมาจาก <a href="#/factory">เครื่องจักร</a></div></div>' +
+    (r ? '<div class="card"><div class="row"><h3 class="grow" style="margin:0">ตัวอย่างแผน · เริ่ม ' + fmtDate(r.from) + '</h3>' + tag('จัดวันให้ ' + nPlan + ' ขั้นตอน', 'in') + (nLate ? tag(nLate + ' งานเสร็จไม่ทันกำหนดส่ง', 'bad') : tag('ทันกำหนดส่งทุกงาน', 'ok')) + '</div>' +
+      '<label class="pcChk"><input type="checkbox"' + (ap.onlyCh ? ' checked' : '') + ' onchange="ap.onlyCh=this.checked;renderAutoPlan()"> แสดงเฉพาะงานที่ถูกจัดวัน / เสร็จไม่ทันกำหนด</label>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>งาน</th><th>กำหนดส่ง</th><th>จะเสร็จ</th><th>ขั้นตอน (วันผลิต)</th></tr></thead><tbody>' + (list.length ? list.map(function (j) {
+        return '<tr' + (j.late ? ' class="urgentRow"' : '') + '><td><b>' + esc(j.jobNo || '-') + '</b> ' + esc(j.jobName) + (j.status === 'planning' ? ' ' + tag('รอลงแผน') : '') + (Number(j.priority) > 0 ? ' ' + tag('ด่วน', 'bad') : '') + '</td><td>' + fmtDate(j.dueDate) + '</td>' +
+          '<td>' + (j.finish ? '<b class="' + (j.late ? 'bad' : 'ok') + '">' + fmtDate(j.finish) + '</b>' : '-') + '</td><td>' + apStepsHtml(j.steps) + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="muted">ไม่มีขั้นตอนที่ต้องจัดวัน</td></tr>') + '</tbody></table></div>' +
+      (nPlan ? '<div class="bulkbar">' + (ap.planning ? '<label class="pcChk grow"><input type="checkbox"' + (ap.release ? ' checked' : '') + ' onchange="ap.release=this.checked"> ลงแผนงานที่รอลงแผนด้วย (แผนกจะเห็นงาน)</label>' : '<span class="grow muted">บันทึกแล้วคืนแผนเดิมได้</span>') +
+        '<button class="btn ok" onclick="apRun(true)"> บันทึกแผนนี้</button></div>' : '') + '</div>' : '') +
+    simCardHtml();
+}
+function apStepsHtml(steps) {
+  return steps.map(function (s) {
+    var dp = dept(s.dept);
+    return '<div class="apst' + (s.plan ? ' on' : '') + '"><span class="dot" style="background:' + esc(dp.color) + '"></span> ' + esc(dp.name) + (s.subtype ? ' · ' + esc(s.subtype) : '') +
+      ' <b>' + (s.ps ? pcD2(s.ps) + (s.pe && s.pe !== s.ps ? '–' + pcD2(s.pe) : '') : 'ไม่มีวัน') + '</b>' + (s.h ? ' <small>' + (s.est ? '~' : '') + fmtN(s.h) + ' ชม.</small>' : '') +
+      (s.plan && s.was ? ' <small class="muted">(เดิม ' + s.was.split('~').map(pcD2).join('–') + ')</small>' : '') + (s.fixed ? ' <small class="muted">คงเดิม</small>' : '') + '</div>';
+  }).join('');
+}
+function apRun(apply) {
+  var go2 = function () {
+    call('autoPlan', S.token, { mode: ap.mode, planning: ap.planning, apply: apply, release: apply && ap.release }).then(function (r) {
+      if (apply) { toast('บันทึกแผนแล้ว ' + r.applied + ' ขั้นตอน' + (r.released ? ' · ลงแผน ' + r.released + ' งาน' : '')); ap.res = null; refreshPlanCount(); return viewAutoPlan(); }
+      ap.res = r; renderAutoPlan();
+    }).catch(fail2);
+  };
+  if (!apply) return go2();
+  ask(ap.mode === 'all' ? 'เริ่มแผนใหม่: วันที่เดิมของทุกขั้นที่ยังไม่เสร็จจะถูกแทนที่ (คืนแผนเดิมได้) ต้องการบันทึก?' : 'บันทึกวันผลิตตามตัวอย่างนี้?', { ok: 'บันทึกแผน', danger: ap.mode === 'all' }).then(function (ok) { if (ok) go2(); });
+}
+function apUndo() {
+  ask('คืนวันผลิตกลับเป็นแผนก่อนการจัดคิวอัตโนมัติครั้งล่าสุด?', { ok: 'คืนแผนเดิม' }).then(function (ok) {
+    if (ok) call('autoPlanUndo', S.token).then(function (r) { toast('คืนแผนเดิมแล้ว ' + r.restored + ' ขั้นตอน'); viewAutoPlan(); }).catch(fail2);
+  });
+}
+function simCardHtml() {
+  var m = ap.sim, r = ap.simRes, opts = S.depts.filter(workDept);
+  return '<div class="card">' + secHead('', 'จำลองงาน (ยังไม่รับงาน)', 'ใส่งานที่ลูกค้าถาม แล้วดูว่าถ้ารับวันนี้จะเสร็จวันไหน โดยต่อคิวหลังงานที่มีอยู่ — ไม่บันทึกอะไร', '#fce7f3') +
+    '<div class="grid tight"><label class="f">ชื่องาน<input value="' + esc(m.jobName) + '" oninput="ap.sim.jobName=this.value"></label>' +
+    '<label class="f">จำนวน<input type="number" value="' + esc(m.qty) + '" oninput="ap.sim.qty=this.value"></label>' +
+    '<label class="f">ลูกค้าต้องการวันที่<input type="date" value="' + esc(m.dueDate) + '" onchange="ap.sim.dueDate=this.value"></label>' +
+    '<label class="f">ความเร่งด่วน<select onchange="ap.sim.priority=this.value"><option value="">ปกติ</option><option value="1"' + (m.priority === '1' ? ' selected' : '') + '>ด่วน (แซงคิว)</option><option value="2"' + (m.priority === '2' ? ' selected' : '') + '>ด่วนมาก</option></select></label></div>' +
+    '<div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>#</th><th>แผนก</th><th>เครื่อง</th><th>ยอด</th><th>ชม. (ถ้ารู้)</th><th></th></tr></thead><tbody>' + m.steps.map(function (s, i) {
+      var subs = subsOf(dept(s.dept));
+      return '<tr><td>' + (i + 1) + '</td><td><select onchange="ap.sim.steps[' + i + '].dept=this.value;ap.sim.steps[' + i + '].subtype=\'\';renderAutoPlan()">' + opts.map(function (o) { return '<option value="' + o.code + '"' + (o.code === s.dept ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></td>' +
+        '<td>' + (subs.length ? '<select onchange="ap.sim.steps[' + i + '].subtype=this.value"><option value="">-</option>' + subs.map(function (x) { return '<option' + (x === s.subtype ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '-') + '</td>' +
+        '<td><input type="number" style="min-width:80px" value="' + esc(s.targetQty) + '" oninput="ap.sim.steps[' + i + '].targetQty=this.value"></td><td><input type="number" step="0.5" style="min-width:64px" value="' + esc(s.planHrs) + '" oninput="ap.sim.steps[' + i + '].planHrs=this.value"></td>' +
+        '<td><button class="btn sm" onclick="ap.sim.steps.splice(' + i + ',1);renderAutoPlan()"></button></td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="ap.sim.steps.push({dept:\'PRN\',subtype:\'\',targetQty:\'\',planHrs:\'\'});renderAutoPlan()"> เพิ่มขั้นตอน</button>' +
+    '<button class="btn sm" onclick="copyStepsPick(\'sim\')"> ใช้ขั้นตอนจากงานเก่า</button><span class="grow"></span><button class="btn pri" onclick="simRun()"> จำลอง</button></div>' +
+    (r ? '<div class="simres ' + (r.sim.late ? 'late' : 'ok') + '"><div><b>ถ้ารับงานวันนี้ จะเสร็จวันที่ ' + fmtDate(r.sim.finish) + '</b> ' + (r.sim.dueDate ? (r.sim.late ? tag('ไม่ทันวันที่ลูกค้าต้องการ', 'bad') : tag('ทันวันที่ลูกค้าต้องการ', 'ok')) : '') + '</div>' +
+      apStepsHtml(r.sim.steps) + (r.lateOthers ? '<div class="muted"> ตอนนี้มีงานอื่นที่เสร็จไม่ทันกำหนดอยู่แล้ว ' + r.lateOthers + ' งาน</div>' : '') +
+      '<div class="muted">~ = ประมาณจากค่าเริ่มต้น (ไม่มีอัตราเครื่อง/ชม.งาน)</div></div>' : '') + '</div>';
+}
+function simRun() {
+  call('simulateJob', S.token, ap.sim, ap.sim.steps.map(function (s, i) { return { seq: i + 1, dept: s.dept, subtype: s.subtype, targetQty: s.targetQty, planHrs: s.planHrs }; }))
+    .then(function (r) { ap.simRes = r; renderAutoPlan(); }).catch(fail2);
+}
+
+/* ---------- 9) คัดลอกขั้นตอนจากงานเก่า (ปรับยอดตามจำนวนสั่งใหม่) ---------- */
+var cp = { list: null, q: '', target: 'job' };
+function copyStepsPick(target) {
+  cp.target = target; cp.q = '';
+  var show = function () {
+    openModal('<h3> คัดลอกขั้นตอนจากงานเก่า</h3><p class="muted">ยอดของแต่ละขั้นปรับตามสัดส่วนจำนวนสั่ง (งานใหม่ ÷ งานเก่า) ให้อัตโนมัติ · ค้นได้ทั้งงานในคลังงานเก่า</p>' +
+      '<input id="cpq" placeholder=" เลขที่งาน / ชื่องาน / ลูกค้า" oninput="cp.q=this.value;cpList()"><div id="cpl" style="max-height:55vh;overflow:auto;margin-top:8px"></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">ปิด</button></div>');
+    cpList(); setTimeout(function () { var e = $('cpq'); if (e) e.focus(); }, 50);
+  };
+  if (cp.list) return show();
+  call('listJobs', S.token, { status: 'all', withArchived: true }).then(function (L) { cp.list = L.filter(function (j) { return j.steps.length; }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); }); show(); }).catch(fail2);
+}
+function cpList() {
+  var q = cp.q.toLowerCase(), L = cp.list.filter(function (j) { return !q || (j.jobNo + ' ' + j.jobName + ' ' + j.customer).toLowerCase().indexOf(q) >= 0; }).slice(0, 40);
+  $('cpl').innerHTML = L.length ? L.map(function (j) {
+    return '<button class="ltile" style="width:100%;--ic:#e0f2fe" onclick="copyStepsFrom(' + J(j.jobId) + ')"><span class="grow"><b>' + esc(j.jobNo || '-') + ' · ' + esc(j.jobName) + '</b><small>' + esc(j.customer) + ' · ' + fmtN(j.qty) + ' ' + esc(j.unit) + ' · ' + j.steps.length + ' ขั้นตอน' + (j.archived ? ' · คลังงานเก่า' : '') + '</small></span></button>';
+  }).join('') : '<p class="muted">ไม่พบงาน</p>';
+}
+function scaleSteps(steps, k) {
+  var sc = function (v) { return Number(v) > 0 ? Math.round(Number(v) * k) : v; }, sh = function (v) { return Number(v) > 0 ? Math.round(Number(v) * k * 100) / 100 : v; };
+  return steps.map(function (s) {
+    var c = JSON.parse(JSON.stringify(s));
+    ['stepId', 'jobId', 'stage', 'status', 'startedAt', 'finishedAt', 'assignee', 'waitingFor', 'updatedAt', 'createdAt', 'planStart', 'planEnd', 'planAuto', 'colorAppt', 'colorNote', 'paper', 'machineUsed'].forEach(function (x) { delete c[x]; });
+    c.goodQty = c.wasteQty = c.doneSigs = 0; c.targetQty = sc(c.targetQty); c.wasteAllow = sc(c.wasteAllow); c.planHrs = sh(c.planHrs);
+    if (Number(c.reams) > 0) c.reams = Math.ceil(Number(c.reams) * k * 10) / 10;
+    (c.items || []).forEach(function (it) { it.target = sc(it.target); it.hrs = sh(it.hrs); it.good = it.waste = 0; it.sigs = 0; it.done = false; delete it.ps; delete it.pe; });
+    return c;
+  });
+}
+function copyStepsFrom(id) {
+  call('getJob', S.token, id).then(function (j) {
+    var oldQ = Number(j.qty) || 0;
+    if (cp.target === 'sim') {
+      var k1 = oldQ > 0 && Number(ap.sim.qty) > 0 ? Number(ap.sim.qty) / oldQ : 1;
+      ap.sim.steps = scaleSteps(j.steps, k1).filter(function (s) { return s.dept !== 'DLV'; }).map(function (s) { return { dept: s.dept, subtype: s.subtype || '', targetQty: s.targetQty || '', planHrs: s.planHrs || '' }; });
+      if (!ap.sim.jobName) ap.sim.jobName = j.jobName; if (!ap.sim.qty) ap.sim.qty = j.qty;
+      closeModal(); toast('ใช้ขั้นตอนของ ' + (j.jobNo || j.jobName)); return renderAutoPlan();
+    }
+    var d = S.draft, newQ = Number(d.job.qty) || 0, k = oldQ > 0 && newQ > 0 ? newQ / oldQ : 1;
+    var go2 = function (replace) {
+      var st = scaleSteps(j.steps, k);
+      if (!replace) { var off = d.steps.reduce(function (m, s) { return Math.max(m, Number(s.seq) || 0); }, 0); st.forEach(function (s) { s.seq = (Number(s.seq) || 1) + off; }); d.steps = d.steps.concat(st); }
+      else d.steps = st;
+      ['unit', 'size', 'pages', 'paper', 'colors'].forEach(function (f) { if (!d.job[f] && j[f]) d.job[f] = j[f]; });
+      closeModal(); toast('คัดลอก ' + st.length + ' ขั้นตอนจาก ' + (j.jobNo || j.jobName) + (k !== 1 ? ' · ปรับยอด ×' + (Math.round(k * 100) / 100) : newQ ? '' : ' · ยังไม่ได้ใส่จำนวนสั่งของงานนี้ (ยอดเท่างานเก่า)'));
+      S.selStep = null; renderJobEdit();
+    };
+    if (!d.steps.length) return go2(true);
+    ask('งานนี้มี ' + d.steps.length + ' ขั้นตอนอยู่แล้ว — แทนที่ทั้งหมดด้วยขั้นตอนจากงานเก่า? (กด "ยกเลิก" = ต่อท้าย)', { ok: 'แทนที่' }).then(function (rep) { go2(rep); });
+  }).catch(fail2);
+}
+
+/* ---------- 2) รอบ QC ---------- */
+var qc = { list: null, jobs: null, f: { jobId: '', part: '', planDate: '', note: '' }, showAll: false };
+function viewQc() {
+  loadingView(); var seq = routeSeq;
+  Promise.all([call('qcList', S.token, {}), call('pickJobs', S.token)]).then(function (r) { if (seq !== routeSeq) return; qc.list = r[0]; qc.jobs = r[1]; renderQc(); }).catch(errView);
+}
+function jobOpts(list, cur, ph) { return '<option value="">' + (ph || '-- เลือกงาน --') + '</option>' + list.map(function (j) { return '<option value="' + esc(j.jobId) + '"' + (j.jobId === cur ? ' selected' : '') + '>' + esc((j.jobNo || '-') + ' · ' + j.jobName) + '</option>'; }).join(''); }
+function renderQc() {
+  var f = qc.f, jb = qc.jobs.filter(function (j) { return j.jobId === f.jobId; })[0], T = pcToday();
+  var open = qc.list.filter(function (r) { return !r.result; }), done = qc.list.filter(function (r) { return r.result; }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  var row = function (r) {
+    var res = r.result === 'pass' ? tag(' ผ่าน', 'ok') : r.result === 'fail' ? tag(' ไม่ผ่าน', 'bad') : r.planDate && r.planDate < T ? tag('เลยวันนัดตรวจ', 'bad') : tag('รอตรวจ', 'wa');
+    return '<tr><td><b>' + esc(r.job ? r.job.jobNo || '-' : '-') + '</b> ' + esc(r.job ? r.job.jobName : '(ลบงานแล้ว)') + '<div class="muted">' + esc(r.part || 'ทั้งงาน') + ' · รอบที่ ' + r.round + '</div></td>' +
+      '<td>' + (r.planDate ? fmtDate(r.planDate) : '-') + '</td><td>' + res + (r.result ? '<div class="muted">ตรวจ ' + fmtN(r.qty) + ' · เสีย ' + fmtN(r.defect) + '<br>' + esc(r.by) + ' ' + fmtDT(r.at) + '</div>' : '') + (r.note ? '<div class="muted"> ' + esc(r.note) + '</div>' : '') + '</td>' +
+      '<td class="act">' + (!r.result ? '<button class="btn sm ok" onclick="qcRes(' + J(r.qcId) + ',\'pass\')">ผ่าน</button><button class="btn sm bad" onclick="qcRes(' + J(r.qcId) + ',\'fail\')">ไม่ผ่าน</button>' : '<button class="btn sm" onclick="qcRes(' + J(r.qcId) + ',\'\')">แก้ผล</button>') +
+      (r.result === 'fail' ? '<button class="btn sm warn" onclick="rwForm({jobId:' + J(r.jobId) + ',part:' + J(r.part) + ',shortQty:' + r.defect + ',qcId:' + J(r.qcId) + ',cause:' + J('QC ไม่ผ่าน รอบที่ ' + r.round + (r.note ? ': ' + r.note : '')) + '})">ออกใบแก้ไขงาน</button>' : '') +
+      '<button class="btn sm ghost" onclick="qcDel(' + J(r.qcId) + ')">ลบ</button></td></tr>';
+  };
+  var tbl = function (L) { return '<div class="tbl-wrap"><table><thead><tr><th>งาน / ชิ้นส่วน</th><th>วันนัดตรวจ</th><th>ผล</th><th class="act"></th></tr></thead><tbody>' + L.map(row).join('') + '</tbody></table></div>'; };
+  $('view').innerHTML = '<div class="card">' + secHead('', 'รอบ QC', 'นัดตรวจคุณภาพเป็นรอบ แยกตามชิ้นส่วน (ปก/เนื้อใน …) · ไม่ผ่าน → ออกเอกสารแก้ไขงานส่งให้แผนกที่ต้องทำใหม่', '#dcfce7') +
+    '<div class="grid tight"><label class="f">งาน<select onchange="qc.f.jobId=this.value;qc.f.part=\'\';renderQc()">' + jobOpts(qc.jobs, f.jobId) + '</select></label>' +
+    '<label class="f">ชิ้นส่วน<input list="qcParts" value="' + esc(f.part) + '" placeholder="ทั้งงาน" oninput="qc.f.part=this.value"><datalist id="qcParts">' + (jb ? jb.parts.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') : '') + '</datalist></label>' +
+    '<label class="f">วันนัดตรวจ<input type="date" value="' + esc(f.planDate) + '" onchange="qc.f.planDate=this.value"></label>' +
+    '<label class="f">หมายเหตุ<input value="' + esc(f.note) + '" oninput="qc.f.note=this.value"></label></div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn pri" onclick="qcAdd()"> เพิ่มรอบ QC</button>' + (jb ? '<span class="muted">รอบถัดไปของ "' + esc(f.part || 'ทั้งงาน') + '" = รอบที่ ' + (qc.list.filter(function (r) { return r.jobId === f.jobId && r.part === f.part; }).reduce(function (m, r) { return Math.max(m, r.round); }, 0) + 1) + '</span>' : '') + '</div></div>' +
+    '<div class="card"><h3>รอตรวจ (' + open.length + ')</h3>' + (open.length ? tbl(open) : '<p class="muted">ไม่มีรอบที่รอตรวจ</p>') + '</div>' +
+    '<div class="card"><div class="row"><h3 class="grow" style="margin:0">ผลตรวจแล้ว (' + done.length + ')</h3>' + (done.length > 30 ? '<button class="btn sm" onclick="qc.showAll=!qc.showAll;renderQc()">' + (qc.showAll ? 'แสดง 30 ล่าสุด' : 'แสดงทั้งหมด') + '</button>' : '') + '</div>' +
+    (done.length ? tbl(qc.showAll ? done : done.slice(0, 30)) : '<p class="muted">ยังไม่มี</p>') + '</div>';
+}
+function qcAdd() {
+  if (!qc.f.jobId) return toast('กรุณาเลือกงาน', true);
+  call('qcSave', S.token, qc.f).then(function (r) { toast('เพิ่มรอบ QC รอบที่ ' + r.round + ' แล้ว'); qc.f.note = ''; viewQc(); }).catch(fail2);
+}
+function qcRes(id, res) {
+  if (!res) return call('qcResult', S.token, id, { result: '' }).then(viewQc).catch(fail2);
+  openModal('<h3>' + (res === 'pass' ? ' QC ผ่าน' : ' QC ไม่ผ่าน') + '</h3><div class="grid tight"><label class="f">จำนวนที่ตรวจ<input id="qq" type="number" min="0"></label><label class="f">จำนวนเสีย/ต้องแก้<input id="qd" type="number" min="0"></label></div>' +
+    '<label class="f" style="margin-top:8px">หมายเหตุ / ปัญหาที่พบ<textarea id="qn" rows="2"></textarea></label><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">ยกเลิก</button>' +
+    '<button class="btn ' + (res === 'pass' ? 'ok' : 'bad') + '" onclick="qcResSave(' + J(id) + ',' + J(res) + ')">บันทึกผล</button></div>');
+}
+function qcResSave(id, res) {
+  call('qcResult', S.token, id, { result: res, qty: val('qq'), defect: val('qd'), note: val('qn') }).then(function (r) {
+    closeModal(); toast('บันทึกผล QC แล้ว');
+    if (res === 'fail') ask('ออกเอกสารแก้ไขงานสำหรับรอบนี้เลยหรือไม่?', { ok: 'ออกใบแก้ไขงาน' }).then(function (ok) { if (ok) rwForm({ jobId: r.jobId, part: r.part, shortQty: r.defect, qcId: r.qcId, cause: 'QC ไม่ผ่าน รอบที่ ' + r.round + (r.note ? ': ' + r.note : '') }); else viewQc(); });
+    else if (curRoute.indexOf('#/qc') === 0) viewQc(); else route();
+  }).catch(fail2);
+}
+function qcDel(id) { ask('ลบรอบ QC นี้?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('qcDelete', S.token, id).then(function () { route(); }).catch(fail2); }); }
+
+/* ---------- 3) เอกสารแก้ไขงาน (Rework) ---------- */
+var rw = { list: null, jobs: null, open: true, doc: null };
+function viewRework() {
+  loadingView(); var seq = routeSeq;
+  Promise.all([call('rwList', S.token, {}), isQcU() ? call('pickJobs', S.token) : Promise.resolve([])]).then(function (r) { if (seq !== routeSeq) return; rw.list = r[0]; rw.jobs = r[1]; renderRework(); }).catch(errView);
+}
+function rwDocs(list) {
+  var by = {}, order = [];
+  list.forEach(function (r) { if (!by[r.docNo]) { by[r.docNo] = { docNo: r.docNo, job: r.job, jobId: r.jobId, part: r.part, shortQty: r.shortQty, unit: r.unit, cause: r.cause, qcId: r.qcId, by: r.by, createdAt: r.createdAt, lines: [] }; order.push(r.docNo); } by[r.docNo].lines.push(r); });
+  return order.map(function (k) { var d = by[k]; d.lines.sort(function (a, b) { return a.seq - b.seq; }); d.done = d.lines.every(function (l) { return l.status === 'done'; }); return d; });
+}
+function renderRework() {
+  var docs = rwDocs(rw.list).filter(function (d) { return !rw.open || !d.done; }), qcU = isQcU();
+  $('view').innerHTML = '<div class="card">' + secHead('', 'เอกสารแก้ไขงาน (Rework)', qcU ? 'งานที่ต้องทำใหม่/ซ่อม ส่งให้แผนกที่เกี่ยวข้อง — ขึ้นเป็นงานด่วนในตรวจแผน ใบงานรายวัน และงานวันนี้ของแผนกนั้น' : 'งานซ่อมที่ส่งมาให้แผนกของคุณ — ทำเสร็จแล้วติ๊ก "เสร็จ"', '#fee2e2') +
+    '<div class="row"><label class="pcChk grow"><input type="checkbox"' + (rw.open ? ' checked' : '') + ' onchange="rw.open=this.checked;renderRework()"> เฉพาะที่ยังไม่เสร็จ</label>' + (qcU ? '<button class="btn pri" onclick="rwForm({})"> ออกเอกสารแก้ไขงาน</button>' : '') + '</div></div>' +
+    (docs.length ? docs.map(function (d) {
+      return '<div class="card' + (d.done ? '' : ' jobcard sg-ready') + '"><div class="row"><div class="grow"><b>' + esc(d.docNo) + '</b> · <a href="#/job/' + esc(d.jobId) + '">' + esc(d.job ? (d.job.jobNo || '-') + ' ' + d.job.jobName : '(ลบงานแล้ว)') + '</a>' + (d.done ? ' ' + tag('เสร็จครบ', 'ok') : '') +
+        '<div class="muted">' + esc(d.part || 'ทั้งงาน') + (d.shortQty ? ' · ขาด/เสีย ' + fmtN(d.shortQty) + ' ' + esc(d.unit) : '') + ' · ออกโดย ' + esc(d.by) + ' ' + fmtDT(d.createdAt) + '</div>' + (d.cause ? '<div> ' + esc(d.cause) + '</div>' : '') + '</div>' +
+        (qcU ? '<button class="btn sm" onclick="rwPrint(' + J(d.docNo) + ')"> พิมพ์</button><button class="btn sm" onclick="rwForm(' + J(d.docNo) + ')"> แก้ไข</button><button class="btn sm ghost" onclick="rwDel(' + J(d.docNo) + ')">ลบ</button>' : '') + '</div>' +
+        '<div class="tbl-wrap"><table><thead><tr><th>#</th><th>แผนก / เครื่อง</th><th>สิ่งที่ต้องทำ</th><th>จำนวน</th><th>วันทำ</th><th>สถานะ</th></tr></thead><tbody>' + d.lines.map(function (l) {
+          var can = qcU || l.dept === S.user.dept;
+          return '<tr><td>' + l.seq + '</td><td><span class="dot" style="background:' + esc(dept(l.dept).color) + '"></span> ' + esc(deptName(l.dept)) + (l.machine ? '<div class="muted">' + esc(l.machine) + '</div>' : '') + '</td><td>' + esc(l.todo || '-') + '</td>' +
+            '<td>' + fmtN(l.qty) + ' ' + esc(l.unit) + (l.hrs ? '<div class="muted">' + fmtN(l.hrs) + ' ชม.</div>' : '') + '</td><td>' + (l.planDate ? fmtDate(l.planDate) : '-') + '</td>' +
+            '<td>' + (l.status === 'done' ? tag(' เสร็จ', 'ok') + '<div class="muted">' + esc(l.doneBy) + ' ' + fmtDT(l.doneAt) + '</div>' + (can ? '<button class="btn sm ghost" onclick="rwDone(' + J(l.rwId) + ',false)">ยกเลิก</button>' : '') : (can ? '<button class="btn sm ok" onclick="rwDone(' + J(l.rwId) + ',true)"> เสร็จ</button>' : tag('รอทำ', 'wa'))) + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+    }).join('') : '<div class="card"><p class="muted">ไม่มีเอกสารแก้ไขงาน' + (rw.open ? 'ที่ค้างอยู่' : '') + '</p></div>');
+}
+function rwDone(id, on) { call('rwDone', S.token, id, on).then(function () { toast(on ? 'บันทึกว่าเสร็จแล้ว' : 'ยกเลิกแล้ว'); route(); }).catch(fail2); }
+function rwDel(no) { ask('ลบเอกสาร ' + no + ' ทั้งฉบับ?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('rwDelete', S.token, no).then(function () { route(); }).catch(fail2); }); }
+/** ฟอร์มออก/แก้เอกสาร: pre = { jobId, part, shortQty, cause, qcId } หรือเลขเอกสาร */
+function rwForm(pre) {
+  var start = function () {
+    if (typeof pre === 'string') {
+      var d = rwDocs(rw.list).filter(function (x) { return x.docNo === pre; })[0];
+      rw.doc = { docNo: d.docNo, jobId: d.jobId, part: d.part, shortQty: d.shortQty, unit: d.unit, cause: d.cause, qcId: d.qcId, lines: d.lines.map(function (l) { return { rwId: l.rwId, dept: l.dept, machine: l.machine, qty: l.qty, todo: l.todo, planDate: l.planDate, hrs: l.hrs }; }) };
+    } else {
+      var j = (rw.jobs || []).filter(function (x) { return x.jobId === pre.jobId; })[0];
+      rw.doc = { docNo: '', jobId: pre.jobId || '', part: pre.part || '', shortQty: pre.shortQty || '', unit: j ? j.unit : '', cause: pre.cause || '', qcId: pre.qcId || '', lines: [{ dept: 'PRN', machine: '', qty: pre.shortQty || '', todo: '', planDate: pcToday(), hrs: '' }] };
+    }
+    rwFormRender();
+  };
+  if (rw.jobs && rw.jobs.length && rw.list) return start();
+  Promise.all([call('pickJobs', S.token), call('rwList', S.token, {})]).then(function (r) { rw.jobs = r[0]; rw.list = r[1]; start(); }).catch(fail2);
+}
+function rwFormRender() {
+  var d = rw.doc, j = rw.jobs.filter(function (x) { return x.jobId === d.jobId; })[0];
+  var set = function (k) { return 'oninput="rw.doc.' + k + '=this.value"'; };
+  openModal('<h3> ' + (d.docNo ? 'แก้ไขเอกสาร ' + esc(d.docNo) : 'ออกเอกสารแก้ไขงาน') + '</h3><div class="grid tight">' +
+    '<label class="f">งาน<select onchange="rw.doc.jobId=this.value;rwFormRender()">' + jobOpts(rw.jobs, d.jobId) + '</select></label>' +
+    '<label class="f">ชิ้นส่วน<input list="rwParts" value="' + esc(d.part) + '" ' + set('part') + ' placeholder="ทั้งงาน"><datalist id="rwParts">' + (j ? j.parts.map(function (p) { return '<option>' + esc(p) + '</option>'; }).join('') : '') + '</datalist></label>' +
+    '<label class="f">จำนวนที่ขาด/เสีย<input type="number" value="' + esc(d.shortQty) + '" ' + set('shortQty') + '></label><label class="f">หน่วย<input value="' + esc(d.unit || (j ? j.unit : '')) + '" ' + set('unit') + '></label></div>' +
+    '<label class="f" style="margin-top:8px">สาเหตุ / ปัญหา<textarea rows="2" ' + set('cause') + '>' + esc(d.cause) + '</textarea></label>' +
+    '<h4 style="margin:10px 0 4px">ขั้นตอนที่ต้องทำใหม่ (ส่งให้แต่ละแผนก)</h4>' + d.lines.map(function (l, i) {
+      var subs = subsOf(dept(l.dept)), p = 'rw.doc.lines[' + i + '].';
+      return '<div class="rwl"><b>' + (i + 1) + '</b><div class="grid tight grow"><label class="f">แผนก<select onchange="' + p + 'dept=this.value;' + p + 'machine=\'\';rwFormRender()">' + deptOpts(l.dept) + '</select></label>' +
+        (subs.length ? '<label class="f">เครื่อง<select onchange="' + p + 'machine=this.value"><option value="">-</option>' + subs.map(function (x) { return '<option' + (x === l.machine ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' : '') +
+        '<label class="f">สิ่งที่ต้องทำ<input value="' + esc(l.todo) + '" oninput="' + p + 'todo=this.value" placeholder="เช่น พิมพ์ปกใหม่"></label><label class="f">จำนวน<input type="number" value="' + esc(l.qty) + '" oninput="' + p + 'qty=this.value"></label>' +
+        '<label class="f">วันทำ<input type="date" value="' + esc(l.planDate) + '" onchange="' + p + 'planDate=this.value"></label><label class="f">ชม.งาน<input type="number" step="0.5" value="' + esc(l.hrs) + '" oninput="' + p + 'hrs=this.value"></label></div>' +
+        '<button class="btn sm" onclick="rw.doc.lines.splice(' + i + ',1);rwFormRender()"></button></div>';
+    }).join('') +
+    '<button class="btn sm" onclick="rw.doc.lines.push({dept:\'CUT\',machine:\'\',qty:rw.doc.shortQty,todo:\'\',planDate:pcToday(),hrs:\'\'});rwFormRender()"> เพิ่มขั้นตอน</button>' +
+    '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">ยกเลิก</button><button class="btn ok" onclick="rwSave()"> บันทึกเอกสาร</button></div>');
+}
+function rwSave() {
+  var d = rw.doc; if (!d.jobId) return toast('กรุณาเลือกงาน', true);
+  call('rwSave', S.token, d).then(function (L) {
+    closeModal(); toast('บันทึก ' + L[0].docNo + ' แล้ว — ส่งให้ ' + L.map(function (l) { return deptName(l.dept); }).filter(function (v, i, A) { return A.indexOf(v) === i; }).join(', '));
+    if (curRoute.indexOf('#/rework') === 0) viewRework(); else route();
+  }).catch(fail2);
+}
+function rwPrint(no) {
+  var d = rwDocs(rw.list).filter(function (x) { return x.docNo === no; })[0], j = d.job || {};
+  printDoc('<div class="fdoc"><h1>เอกสารแก้ไขงาน (Rework)</h1><table class="fkv"><tr><td>เลขที่เอกสาร</td><td><b>' + esc(d.docNo) + '</b></td><td>วันที่ออก</td><td>' + fmtDate(String(d.createdAt).slice(0, 10)) + '</td></tr>' +
+    '<tr><td>เลขที่งาน</td><td><b>' + esc(j.jobNo || '-') + '</b></td><td>ลูกค้า</td><td>' + esc(j.customer || '') + '</td></tr><tr><td>ชื่องาน</td><td colspan="3">' + esc(j.jobName || '') + '</td></tr>' +
+    '<tr><td>ชิ้นส่วน</td><td>' + esc(d.part || 'ทั้งงาน') + '</td><td>จำนวนขาด/เสีย</td><td>' + fmtN(d.shortQty) + ' ' + esc(d.unit) + '</td></tr><tr><td>สาเหตุ</td><td colspan="3">' + esc(d.cause) + '</td></tr><tr><td>กำหนดส่งลูกค้า</td><td colspan="3">' + fmtDate(j.dueDate) + '</td></tr></table>' +
+    '<table class="ftbl"><tr><th>#</th><th>แผนก</th><th>เครื่อง</th><th>สิ่งที่ต้องทำ</th><th>จำนวน</th><th>วันทำ</th><th>ชม.</th><th>ผู้ทำ / วันที่เสร็จ</th></tr>' + d.lines.map(function (l) {
+      return '<tr><td>' + l.seq + '</td><td>' + esc(deptName(l.dept)) + '</td><td>' + esc(l.machine) + '</td><td>' + esc(l.todo) + '</td><td>' + fmtN(l.qty) + '</td><td>' + (l.planDate ? fmtDate(l.planDate) : '') + '</td><td>' + (l.hrs || '') + '</td><td style="width:40mm">' + (l.status === 'done' ? esc(l.doneBy) + ' ' + fmtDT(l.doneAt) : '') + '</td></tr>';
+    }).join('') + '</table><div class="fsign"><span>ผู้ออกเอกสาร (QC) ....................</span><span>PPC ....................</span><span>ผู้รับงาน ....................</span></div></div>', 'portrait');
+}
+
+/* ---------- 4) แผนส่ง · แบ่งส่ง · งานฝาก  /  5) จัดรถ · ใบจัดรถ · ใบปะหน้าห่อ · ใบกำกับพาเลท ---------- */
+var dl = { tab: 'plan', from: '', to: '', date: '', data: null, jobs: null, f: null };
+function viewDelivery(tab) {
+  dl.tab = ['plan', 'consign', 'truck'].indexOf(tab) >= 0 ? tab : dl.tab;
+  var T = pcToday(); dl.from = dl.from || T; dl.to = dl.to || pcIso(pcDn(T) + 6); dl.date = dl.date || T;
+  loadingView(); var seq = routeSeq;
+  Promise.all([call('dlList', S.token, {}), call('pickJobs', S.token)]).then(function (r) { if (seq !== routeSeq) return; dl.data = r[0]; dl.jobs = r[1]; renderDelivery(); }).catch(errView);
+}
+function dlSumTxt(s, u) { return s ? 'ส่งแล้ว ' + fmtN(s.sent) + '/' + fmtN(s.qty) + ' ' + esc(u || '') + (s.left > 0 ? ' · เหลือ ' + fmtN(s.left) : ' · ครบ') : ''; }
+function dlRowHtml(r, showDate) {
+  var j = r.job || {}, sent = r.status === 'sent';
+  return '<tr' + (sent ? ' style="opacity:.7"' : '') + '><td>' + (showDate ? (r.planDate ? fmtDate(r.planDate) : '<span class="muted">ยังไม่ระบุวัน</span>') + '<br>' : '') + (r.planTime ? '<b>' + esc(r.planTime) + '</b>' : '') + (r.truck ? '<div>' + tag(' ' + esc(r.truck) + (r.tripSeq ? ' #' + r.tripSeq : ''), 'in') + '</div>' : '') + '</td>' +
+    '<td><a href="#/job/' + esc(r.jobId) + '"><b>' + esc(j.jobNo || '-') + '</b></a> ' + esc(j.jobName || '') + '<div class="muted">' + esc(j.customer || '') + ' · รอบที่ ' + r.round + '</div><div class="muted">' + dlSumTxt(r.sum, j.unit) + '</div></td>' +
+    '<td><b>' + fmtN(r.qty) + '</b> ' + esc(r.unit) + (r.pallets || r.kg ? '<div class="muted">' + (r.pallets ? r.pallets + ' พาเลท ' : '') + (r.kg ? fmtN(r.kg) + ' กก.' : '') + '</div>' : '') + '</td>' +
+    '<td>' + esc(r.place || '-') + (r.zone ? '<div>' + tag(esc(r.zone)) + '</div>' : '') + (r.contact ? '<div class="muted">' + esc(r.contact) + '</div>' : '') + (r.note ? '<div class="muted"> ' + esc(r.note) + '</div>' : '') + '</td>' +
+    '<td class="act">' + (sent ? tag(' ส่งแล้ว ' + fmtN(r.sentQty), 'ok') + '<button class="btn sm ghost" onclick="dlSent(' + J(r.dlId) + ',null)">ยกเลิก</button>' : '<button class="btn sm ok" onclick="dlSent(' + J(r.dlId) + ',' + r.qty + ')"> ส่งแล้ว</button>') +
+    '<button class="btn sm" onclick="dlForm(' + J(r.dlId) + ')"></button><button class="btn sm ghost" onclick="dlDel(' + J(r.dlId) + ')"></button></td></tr>';
+}
+function dlTable(rows, showDate) { return '<div class="tbl-wrap"><table><thead><tr><th>' + (showDate ? 'วัน/เวลา' : 'เวลา') + '</th><th>งาน</th><th>จำนวน</th><th>สถานที่ส่ง</th><th class="act"></th></tr></thead><tbody>' + rows.map(function (r) { return dlRowHtml(r, showDate); }).join('') + '</tbody></table></div>'; }
+function renderDelivery() {
+  var D = dl.data, t = dl.tab, body = '';
+  if (t === 'plan') {
+    var R = D.rows.filter(function (r) { return !r.planDate || (r.planDate >= dl.from && r.planDate <= dl.to) || (r.status === 'plan' && r.planDate < dl.from); });
+    var late = R.filter(function (r) { return r.status === 'plan' && r.planDate && r.planDate < pcToday(); });
+    body = '<div class="card"><div class="pcRow"><label class="f">ตั้งแต่<input type="date" value="' + dl.from + '" onchange="dl.from=this.value;renderDelivery()"></label><label class="f">ถึง<input type="date" value="' + dl.to + '" onchange="dl.to=this.value;renderDelivery()"></label>' +
+      '<button class="btn pri" onclick="dlForm(\'\')"> เพิ่มรอบส่ง</button></div>' + (late.length ? '<div class="planAlert urgent" style="margin:6px 0"><span class="pa-n">' + late.length + '</span><span class="grow"><b>รอบส่งที่เลยวันแล้วยังไม่ได้กด "ส่งแล้ว"</b></span></div>' : '') +
+      (R.length ? dlTable(R, true) : '<p class="muted">ไม่มีรอบส่งในช่วงนี้</p>') + '</div>';
+  } else if (t === 'consign') {
+    body = '<div class="card"><p class="muted" style="margin-top:0">งานที่ผลิตเสร็จแล้วแต่ยังส่งไม่ครบ (ฝากไว้ที่โรงงาน) · ใส่ที่เก็บเพื่อให้หาของง่าย</p><div class="tbl-wrap"><table><thead><tr><th>งาน</th><th>กำหนดส่ง</th><th>ยอด</th><th>ที่เก็บ</th><th class="act"></th></tr></thead><tbody>' +
+      (D.consign.length ? D.consign.map(function (j) {
+        return '<tr><td><a href="#/job/' + esc(j.jobId) + '"><b>' + esc(j.jobNo || '-') + '</b></a> ' + esc(j.jobName) + '<div class="muted">' + esc(j.customer) + '</div></td><td>' + dueHtml(j.dueDate) + '</td>' +
+          '<td>' + dlSumTxt(j.sum, j.unit) + (j.sum.planned > j.sum.sent ? '<div class="muted">ลงแผนส่งแล้ว ' + fmtN(j.sum.planned - j.sum.sent) + '</div>' : '') + '</td><td>' + esc(j.storeLoc || '-') + ' <button class="btn sm ghost" onclick="dlLoc(' + J(j.jobId) + ',' + J(j.storeLoc || '') + ')"></button></td>' +
+          '<td class="act"><button class="btn sm pri" onclick="dlForm(\'\',' + J(j.jobId) + ')"> วางแผนส่ง</button></td></tr>';
+      }).join('') : '<tr><td colspan="5" class="muted">ไม่มีงานฝาก</td></tr>') + '</tbody></table></div></div>';
+  } else {
+    var day = D.rows.filter(function (r) { return r.planDate === dl.date; }), trucks = {}, order = [];
+    day.forEach(function (r) { var k = r.truck || ''; if (!trucks[k]) { trucks[k] = []; order.push(k); } trucks[k].push(r); });
+    order.sort(function (a, b) { return !a ? 1 : !b ? -1 : a.localeCompare(b, 'th', { numeric: true }); });
+    var capP = Number(S.settings.truckPallets) || 0, capK = Number(S.settings.truckKg) || 0;
+    body = '<div class="card"><div class="pcRow"><label class="f">วันที่ส่ง<input type="date" value="' + dl.date + '" onchange="dl.date=this.value;renderDelivery()"></label>' +
+      '<button class="btn pri" onclick="dlAuto()"> จัดรถอัตโนมัติ</button></div><div class="muted">จัดตามโซน (โซนเดียวกันขึ้นคันเดียวกัน) เรียงตามเวลาที่ต้องถึง ไม่เกิน ' + (capP || '-') + ' พาเลท / ' + (capK ? fmtN(capK) : '-') + ' กก. ต่อคัน · เปลี่ยนคันเองได้ที่ปุ่มแก้ไข · ตั้งชื่อรถ/ความจุที่ <a href="#/options">ตั้งค่า</a></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn" onclick="dlPrintTruck()"' + (day.length ? '' : ' disabled') + '> ใบจัดรถ</button><button class="btn" onclick="dlPrintLabels()"' + (day.length ? '' : ' disabled') + '> ใบปะหน้าห่อ</button><button class="btn" onclick="dlPrintPallets()"' + (day.length ? '' : ' disabled') + '> ใบกำกับพาเลท</button></div></div>' +
+      (order.length ? order.map(function (k) {
+        var L = trucks[k], p = L.reduce(function (a, r) { return a + r.pallets; }, 0), kg = L.reduce(function (a, r) { return a + r.kg; }, 0);
+        return '<div class="card"><div class="row"><h3 class="grow" style="margin:0"> ' + esc(k || 'ยังไม่ได้จัดรถ') + '</h3>' + tag(p + (capP ? '/' + capP : '') + ' พาเลท', capP && p > capP ? 'bad' : '') + tag(fmtN(kg) + (capK ? '/' + fmtN(capK) : '') + ' กก.', capK && kg > capK ? 'bad' : '') + '</div>' + dlTable(L, false) + '</div>';
+      }).join('') : '<div class="card"><p class="muted">ไม่มีรอบส่งวันนี้</p></div>');
+  }
+  $('view').innerHTML = '<div class="card pcCtl">' + secHead('', 'แผนส่ง · งานฝาก · จัดรถ', 'แบ่งส่งหลายรอบได้ · ส่งครบยอดสั่ง = ปิดขั้นจัดส่งและจบงานให้อัตโนมัติ', '#e0f2fe') +
+    '<div class="pcTabs">' + [['plan', 'แผนส่ง'], ['consign', 'งานฝาก / รอส่ง (' + D.consign.length + ')'], ['truck', 'จัดรถ & พิมพ์เอกสาร']].map(function (x) { return '<a class="btn sm' + (t === x[0] ? ' on' : '') + '" href="#/delivery/' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</div></div>' + body;
+}
+function dlForm(id, jobId) {
+  var r = id ? dl.data.rows.filter(function (x) { return x.dlId === id; })[0] : null;
+  var start = function () {
+    var j0 = (dl.jobs || []).filter(function (x) { return x.jobId === (r ? r.jobId : jobId); })[0];
+    dl.f = r ? JSON.parse(JSON.stringify(r)) : { dlId: '', jobId: jobId || '', planDate: dl.tab === 'truck' ? dl.date : pcToday(), planTime: '', qty: '', unit: j0 ? j0.unit : '', place: '', zone: '', contact: '', pallets: '', kg: '', truck: '', note: '' };
+    dl.f.storeLoc = j0 ? j0.storeLoc || '' : '';
+    if (!r && j0) { var s = dl.data.consign.filter(function (c) { return c.jobId === j0.jobId; })[0]; dl.f.qty = s ? Math.max(0, s.sum.left - (s.sum.planned - s.sum.sent)) || s.sum.left : j0.qty; }
+    dlFormRender();
+  };
+  if (dl.jobs && dl.data) return start();
+  Promise.all([call('dlList', S.token, {}), call('pickJobs', S.token)]).then(function (x) { dl.data = x[0]; dl.jobs = x[1]; r = id ? dl.data.rows.filter(function (y) { return y.dlId === id; })[0] : null; start(); }).catch(fail2);
+}
+function dlFormRender() {
+  var f = dl.f, set = function (k) { return 'oninput="dl.f.' + k + '=this.value"'; };
+  var zones = (dl.data.rows || []).map(function (r) { return r.zone; }).filter(function (z, i, A) { return z && A.indexOf(z) === i; });
+  var places = (dl.data.rows || []).map(function (r) { return r.place; }).filter(function (z, i, A) { return z && A.indexOf(z) === i; });
+  openModal('<h3> ' + (f.dlId ? 'แก้ไขรอบส่ง รอบที่ ' + f.round : 'เพิ่มรอบส่ง') + '</h3><div class="grid tight">' +
+    '<label class="f" style="grid-column:1/-1">งาน<select onchange="dl.f.jobId=this.value;var j=dl.jobs.filter(function(x){return x.jobId===this.value},this)[0];if(j){dl.f.unit=j.unit;dl.f.storeLoc=j.storeLoc||\'\';dl.f.qty=dl.f.qty||j.qty}dlFormRender()"' + (f.dlId ? ' disabled' : '') + '>' + jobOpts(dl.jobs, f.jobId) + '</select></label>' +
+    '<label class="f">วันที่ส่ง<input type="date" value="' + esc(f.planDate) + '" onchange="dl.f.planDate=this.value"></label><label class="f">เวลาที่ต้องถึง<input type="time" value="' + esc(f.planTime) + '" onchange="dl.f.planTime=this.value"></label>' +
+    '<label class="f">จำนวนส่งรอบนี้<input type="number" value="' + esc(f.qty) + '" ' + set('qty') + '></label><label class="f">หน่วย<input value="' + esc(f.unit) + '" ' + set('unit') + '></label>' +
+    '<label class="f">สถานที่ส่ง<input list="dlPl" value="' + esc(f.place) + '" ' + set('place') + '><datalist id="dlPl">' + places.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('') + '</datalist></label>' +
+    '<label class="f">โซน / เส้นทาง<input list="dlZn" value="' + esc(f.zone) + '" ' + set('zone') + ' placeholder="เช่น บางนา"><datalist id="dlZn">' + zones.map(function (z) { return '<option>' + esc(z) + '</option>'; }).join('') + '</datalist></label>' +
+    '<label class="f">ผู้รับ / เบอร์โทร<input value="' + esc(f.contact) + '" ' + set('contact') + '></label>' +
+    '<label class="f">จำนวนพาเลท<input type="number" value="' + esc(f.pallets) + '" ' + set('pallets') + '></label><label class="f">น้ำหนัก (กก.)<input type="number" value="' + esc(f.kg) + '" ' + set('kg') + '></label>' +
+    '<label class="f">รถ<select onchange="dl.f.truck=this.value"><option value="">ยังไม่จัด</option>' + dl.data.trucks.map(function (t) { return '<option' + (t === f.truck ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">ที่เก็บของ (งานฝาก)<input value="' + esc(f.storeLoc) + '" ' + set('storeLoc') + ' placeholder="เช่น คลัง A ชั้น 2"></label></div>' +
+    '<label class="f" style="margin-top:8px">หมายเหตุ<input value="' + esc(f.note) + '" ' + set('note') + '></label>' +
+    '<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="closeModal()">ยกเลิก</button><button class="btn ok" onclick="dlSave()"> บันทึก</button></div>');
+}
+function dlAfter() { if (curRoute.indexOf('#/delivery') === 0) viewDelivery(dl.tab); else route(); }
+function dlSave() {
+  if (!dl.f.jobId) return toast('กรุณาเลือกงาน', true);
+  call('dlSave', S.token, dl.f).then(function (r) { closeModal(); toast('บันทึกรอบส่งที่ ' + r.round + ' แล้ว'); dlAfter(); }).catch(fail2);
+}
+function dlSent(id, qty) {
+  if (qty === null) return ask('ยกเลิกสถานะ "ส่งแล้ว" ของรอบนี้?', { ok: 'ยกเลิกการส่ง' }).then(function (ok) { if (ok) call('dlSent', S.token, id, null).then(dlAfter).catch(fail2); });
+  ask('จำนวนที่ส่งจริง', { input: true, ok: 'บันทึกว่าส่งแล้ว' }).then(function (v) {
+    if (v === null) return;
+    call('dlSent', S.token, id, Number(v) > 0 ? Number(v) : qty).then(function (r) { toast('ส่งแล้วรวม ' + fmtN(r.sent) + '/' + fmtN(r.qty) + (r.closed ? ' · ส่งครบ ปิดขั้นจัดส่งแล้ว' : '')); dlAfter(); }).catch(fail2);
+  });
+  setTimeout(function () { var e = $('dlgIn'); if (e) { e.type = 'number'; e.value = qty; e.select(); } }, 30);
+}
+function dlDel(id) { ask('ลบรอบส่งนี้?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('dlDelete', S.token, id).then(dlAfter).catch(fail2); }); }
+function dlLoc(jobId, cur) {
+  ask('ที่เก็บของงานนี้ (เช่น คลัง A ชั้น 2)', { input: true, ok: 'บันทึก' }).then(function (v) { if (v !== null) call('setStoreLoc', S.token, jobId, v).then(dlAfter).catch(fail2); });
+  setTimeout(function () { var e = $('dlgIn'); if (e) e.value = cur; }, 30);
+}
+function dlAuto() {
+  call('dlAutoTruck', S.token, dl.date).then(function (L) {
+    toast(L.length ? 'จัดแล้ว ' + L.length + ' คัน: ' + L.map(function (t) { return t.truck + ' (' + t.zone + ')'; }).join(', ') : 'ไม่มีรอบส่งที่ยังไม่ส่งในวันนี้', !L.length);
+    if (L.some(function (t) { return t.over; })) toast('มีรายการที่ใหญ่เกินความจุรถ 1 คัน — ตรวจสอบ', true);
+    viewDelivery('truck');
+  }).catch(fail2);
+}
+function dlDayRows() { return dl.data.rows.filter(function (r) { return r.planDate === dl.date; }).sort(function (a, b) { return (a.truck || 'ฮ').localeCompare(b.truck || 'ฮ', 'th', { numeric: true }) || a.tripSeq - b.tripSeq || (a.planTime || '99').localeCompare(b.planTime || '99'); }); }
+function dlPrintTruck() {
+  var L = dlDayRows(), by = {}, order = [];
+  L.forEach(function (r) { var k = r.truck || 'ยังไม่ได้จัดรถ'; if (!by[k]) { by[k] = []; order.push(k); } by[k].push(r); });
+  printDoc(order.map(function (k, i) {
+    var p = by[k].reduce(function (a, r) { return a + r.pallets; }, 0), kg = by[k].reduce(function (a, r) { return a + r.kg; }, 0);
+    return '<div class="fdoc"' + (i ? ' style="break-before:page;page-break-before:always"' : '') + '><h1>ใบจัดรถ — ' + esc(k) + '</h1><table class="fkv"><tr><td>วันที่ส่ง</td><td><b>' + fmtDate(dl.date) + '</b></td><td>คนขับ</td><td style="width:50mm"></td><td>ทะเบียนรถ</td><td style="width:35mm"></td></tr>' +
+      '<tr><td>รวม</td><td>' + by[k].length + ' จุด · ' + p + ' พาเลท · ' + fmtN(kg) + ' กก.</td><td>เวลาออก</td><td></td><td>เวลากลับ</td><td></td></tr></table>' +
+      '<table class="ftbl"><tr><th>ลำดับ</th><th>เวลาถึง</th><th>เลขที่งาน / ชื่องาน</th><th>ลูกค้า / สถานที่ส่ง</th><th>โซน</th><th>จำนวน</th><th>พาเลท</th><th>กก.</th><th>ผู้รับ / เบอร์</th><th style="width:32mm">ลงชื่อผู้รับ</th></tr>' + by[k].map(function (r, n) {
+        var j = r.job || {};
+        return '<tr><td>' + (r.tripSeq || n + 1) + '</td><td>' + esc(r.planTime) + '</td><td><b>' + esc(j.jobNo || '-') + '</b><br>' + esc(j.jobName || '') + ' (รอบ ' + r.round + ')</td><td>' + esc(j.customer || '') + '<br>' + esc(r.place) + '</td><td>' + esc(r.zone) + '</td>' +
+          '<td>' + fmtN(r.qty) + ' ' + esc(r.unit) + '</td><td>' + (r.pallets || '') + '</td><td>' + (r.kg ? fmtN(r.kg) : '') + '</td><td>' + esc(r.contact) + (r.note ? '<br><i>' + esc(r.note) + '</i>' : '') + '</td><td></td></tr>';
+      }).join('') + '</table><div class="fsign"><span>ผู้จัดรถ ....................</span><span>คนขับ ....................</span><span>รปภ. (ออก) ....................</span></div></div>';
+  }).join(''), 'landscape');
+}
+function dlPrintLabels() {
+  var L = dlDayRows().filter(function (r) { return r.status === 'plan'; });
+  if (!L.length) return toast('ไม่มีรอบที่ยังไม่ส่ง', true);
+  printDoc('<div class="lbls">' + L.map(function (r) {
+    var j = r.job || {};
+    return '<div class="lbl"><div class="lh">ใบปะหน้าห่อ · ' + fmtDate(r.planDate) + (r.truck ? ' · ' + esc(r.truck) : '') + '</div><div>ส่งถึง: <b class="big">' + esc(j.customer || '') + '</b></div><div>' + esc(r.place) + (r.zone ? ' (' + esc(r.zone) + ')' : '') + '</div>' + (r.contact ? '<div>ผู้รับ: ' + esc(r.contact) + '</div>' : '') +
+      '<div style="margin-top:2mm">งาน: <b>' + esc(j.jobNo || '-') + '</b> ' + esc(j.jobName || '') + '</div><div>จำนวนรอบนี้: <b>' + fmtN(r.qty) + ' ' + esc(r.unit) + '</b> (รอบที่ ' + r.round + ')</div>' +
+      '<div class="lrow">บรรจุห่อละ ........ ' + esc(r.unit) + ' &nbsp; ห่อที่ ........ / ........</div></div>';
+  }).join('') + '</div>', 'portrait');
+}
+function dlPrintPallets() {
+  var out = [];
+  dlDayRows().filter(function (r) { return r.status === 'plan'; }).forEach(function (r) {
+    var n = Math.max(1, Math.round(r.pallets) || 1), j = r.job || {};
+    for (var i = 1; i <= n; i++) out.push('<div class="pal"><div class="lh">ใบกำกับพาเลท · ' + fmtDate(r.planDate) + (r.truck ? ' · ' + esc(r.truck) : '') + '</div><div class="big">' + esc(j.jobNo || '-') + '</div><div style="font-size:20px">' + esc(j.jobName || '') + '</div>' +
+      '<div>ลูกค้า: <b>' + esc(j.customer || '') + '</b> · ' + esc(r.place) + '</div><div class="row" style="justify-content:space-between;margin-top:4mm"><span>พาเลทที่ <b class="big">' + i + ' / ' + n + '</b></span><span>จำนวนบนพาเลท ................ ' + esc(r.unit) + '</span></div>' +
+      '<div>รอบส่งที่ ' + r.round + ' · รวมรอบนี้ ' + fmtN(r.qty) + ' ' + esc(r.unit) + (j.storeLoc ? ' · ที่เก็บ ' + esc(j.storeLoc) : '') + '</div><div class="lrow">ผู้แพ็ค ................ ผู้ตรวจ ................</div></div>');
+  });
+  if (!out.length) return toast('ไม่มีรอบที่ยังไม่ส่ง', true);
+  printDoc(out.join(''), 'portrait');
+}
+
+/* ---------- 15) นัดส่งไฟล์งาน / อุปกรณ์จากลูกค้า ---------- */
+var FD_TYPES = ['ไฟล์งาน', 'อุปกรณ์/แม่พิมพ์', 'ตัวอย่าง/ปรู๊ฟ', 'กระดาษ/วัสดุ', 'อื่นๆ'], FD_STAT = ['รอเข้า', 'เลื่อน', 'เข้าแล้ว', 'ยกเลิก'];
+var fd = { ym: '', list: null, f: null };
+function fdCls(r) { return r.status === 'เข้าแล้ว' ? 'ok' : r.status === 'ยกเลิก' ? 'gr' : r.date < pcToday() ? 'late' : r.status === 'เลื่อน' ? 'wa' : ''; }
+function viewFileDue() {
+  fd.ym = fd.ym || pcToday().slice(0, 7); loadingView(); var seq = routeSeq;
+  call('fdList', S.token, {}).then(function (L) { if (seq !== routeSeq) return; fd.list = L; renderFileDue(); }).catch(errView);
+}
+function renderFileDue() {
+  var by = {}, open = fd.list.filter(function (r) { return r.status === 'รอเข้า' || r.status === 'เลื่อน'; });
+  fd.list.forEach(function (r) { (by[r.date] = by[r.date] || []).push(r); });
+  var chip = function (r) { return '<a class="cchip ' + fdCls(r) + '" href="javascript:void(0)" onclick="fdForm(' + J(r.fdId) + ')" title="' + esc(r.customer + ' · ' + r.item + ' (' + r.status + ')') + '">' + esc(r.customer || r.sales) + (r.item ? ' · ' + esc(r.item) : '') + '</a>'; };
+  $('view').innerHTML = '<div class="card pcCtl">' + secHead('', 'นัดส่งไฟล์งาน / อุปกรณ์จากลูกค้า', 'นัดวันที่ลูกค้าจะส่งไฟล์ อุปกรณ์ ตัวอย่าง หรือกระดาษเข้ามา · เลยวันแล้วยังไม่เข้า = แดง · ขึ้นในอีเมลเตือน PPC', '#fef3c7') +
+    '<div class="row"><button class="btn sm" onclick="fd.ym=ymAdd(fd.ym,-1);renderFileDue()"></button><b>' + thMonthTxt(fd.ym) + '</b><button class="btn sm" onclick="fd.ym=ymAdd(fd.ym,1);renderFileDue()"></button><span class="grow"></span>' +
+    '<button class="btn" onclick="printDoc(document.getElementById(\'fdCal\').innerHTML)"> พิมพ์</button><button class="btn pri" onclick="fdForm(\'\')"> เพิ่มนัด</button></div></div>' +
+    '<div class="card pcWrap"><div class="pcdoc xdoc keepIco" id="fdCal"><div class="pctitle">นัดส่งไฟล์งาน / อุปกรณ์ · ' + thMonthTxt(fd.ym) + '</div>' + calMonthGrid(fd.ym, function (d, iso) { return (by[iso] || []).map(chip).join(''); }) +
+    '<div class="pcleg">แดง = เลยวันนัดยังไม่เข้า · เหลือง = เลื่อน · เขียว = เข้าแล้ว</div></div></div>' +
+    '<div class="card"><h3>ยังไม่เข้า (' + open.length + ')</h3>' + (open.length ? '<div class="tbl-wrap"><table><thead><tr><th>วันนัด</th><th>ลูกค้า / เซลล์</th><th>รายการ</th><th>สถานะ</th><th class="act"></th></tr></thead><tbody>' + open.map(function (r) {
+      return '<tr><td>' + fmtDate(r.date) + (r.date < pcToday() ? '<br>' + tag('เลยวันนัด', 'bad') : '') + '</td><td><b>' + esc(r.customer) + '</b><div class="muted">' + esc(r.sales) + '</div></td><td>' + tag(esc(r.type)) + ' ' + esc(r.item) + (r.jobNo || r.jobName ? '<div class="muted">' + esc(r.jobNo + ' ' + r.jobName) + '</div>' : '') + (r.contact ? '<div class="muted">' + esc(r.contact) + '</div>' : '') + '</td>' +
+        '<td>' + tag(esc(r.status), fdCls(r) === 'late' ? 'bad' : fdCls(r) === 'wa' ? 'wa' : '') + '</td><td class="act"><button class="btn sm ok" onclick="fdSt(' + J(r.fdId) + ',\'เข้าแล้ว\')"> เข้าแล้ว</button><button class="btn sm" onclick="fdForm(' + J(r.fdId) + ')"></button></td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="muted">ไม่มีนัดค้าง</p>') + '</div>';
+}
+function fdForm(id) {
+  var r = id ? fd.list.filter(function (x) { return x.fdId === id; })[0] : null;
+  fd.f = r ? JSON.parse(JSON.stringify(r)) : { fdId: '', date: pcToday(), customer: '', sales: '', jobNo: '', jobName: '', item: '', type: FD_TYPES[0], contact: '', note: '', status: 'รอเข้า' };
+  var f = fd.f, set = function (k) { return 'oninput="fd.f.' + k + '=this.value"'; };
+  openModal('<h3> ' + (id ? 'แก้ไขนัด' : 'เพิ่มนัดส่งไฟล์/อุปกรณ์') + '</h3><div class="grid tight">' +
+    '<label class="f">วันนัด<input type="date" value="' + esc(f.date) + '" onchange="fd.f.date=this.value"></label><label class="f">ประเภท<select onchange="fd.f.type=this.value">' + FD_TYPES.map(function (t) { return '<option' + (t === f.type ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">ลูกค้า<input value="' + esc(f.customer) + '" ' + set('customer') + '></label><label class="f">เซลล์<input value="' + esc(f.sales) + '" ' + set('sales') + '></label>' +
+    '<label class="f">รายการที่จะส่งเข้ามา<input value="' + esc(f.item) + '" ' + set('item') + ' placeholder="เช่น ไฟล์ปก, แม่พิมพ์ปั๊ม"></label><label class="f">ผู้ติดต่อ / เบอร์<input value="' + esc(f.contact) + '" ' + set('contact') + '></label>' +
+    '<label class="f">เลขที่งาน (ถ้ามี)<input value="' + esc(f.jobNo) + '" ' + set('jobNo') + '></label><label class="f">ชื่องาน<input value="' + esc(f.jobName) + '" ' + set('jobName') + '></label>' +
+    '<label class="f">สถานะ<select onchange="fd.f.status=this.value">' + FD_STAT.map(function (t) { return '<option' + (t === f.status ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label></div>' +
+    '<label class="f" style="margin-top:8px">หมายเหตุ<input value="' + esc(f.note) + '" ' + set('note') + '></label>' +
+    '<div class="row" style="justify-content:flex-end;margin-top:12px">' + (id ? '<button class="btn ghost" onclick="fdDel(' + J(id) + ')">ลบ</button><span class="grow"></span>' : '') + '<button class="btn" onclick="closeModal()">ยกเลิก</button><button class="btn ok" onclick="fdSave()"> บันทึก</button></div>');
+}
+function fdSave() { call('fdSave', S.token, fd.f).then(function () { closeModal(); toast('บันทึกนัดแล้ว'); viewFileDue(); }).catch(fail2); }
+function fdSt(id, st) { call('fdStatus', S.token, id, st).then(function () { toast('บันทึก: ' + st); viewFileDue(); }).catch(fail2); }
+function fdDel(id) { ask('ลบนัดนี้?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('fdDelete', S.token, id).then(function () { closeModal(); viewFileDue(); }).catch(fail2); }); }
+
+/* ---------- 13) KPI รายเดือน ---------- */
+var kp = { ym: '' };
+function viewKpi() {
+  kp.ym = kp.ym || pcToday().slice(0, 7); loadingView(); var seq = routeSeq;
+  call('kpi', S.token, kp.ym).then(function (k) { if (seq !== routeSeq) return; renderKpi(k); }).catch(errView);
+}
+function renderKpi(k) {
+  var pct = function (a, b) { return b ? Math.round(a * 1000 / b) / 10 : 0; };
+  var good = k.depts.reduce(function (t, d) { return t + d.good; }, 0), waste = k.depts.reduce(function (t, d) { return t + d.waste; }, 0);
+  var mx = Math.max.apply(null, k.trend.map(function (t) { return t.good + t.waste; }).concat([1]));
+  $('view').innerHTML = '<div class="card pcCtl">' + secHead('', 'KPI รายเดือน', 'สรุปงานเสร็จตรงเวลา ยอดผลิต ของเสีย หยุดซ่อม งานซ่อม และผล QC ของแต่ละเดือน', '#e0e7ff') +
+    '<div class="row"><button class="btn sm" onclick="kp.ym=ymAdd(kp.ym,-1);viewKpi()"></button><b>' + thMonthTxt(k.ym) + '</b><button class="btn sm" onclick="kp.ym=ymAdd(kp.ym,1);viewKpi()"></button><span class="grow"></span><button class="btn" onclick="printDoc(document.getElementById(\'kpDoc\').innerHTML,\'portrait\')"> พิมพ์</button></div></div>' +
+    '<div id="kpDoc"><div class="pctitle kpt">KPI ประจำเดือน ' + thMonthTxt(k.ym) + '</div><div class="kpis">' +
+    '<div class="kpi" style="--kc:#15803d"><b>' + (k.jobs.done ? pct(k.jobs.onTime, k.jobs.done) + '%' : '-') + '</b><span>ส่งตรงเวลา (' + k.jobs.onTime + '/' + k.jobs.done + ' งาน)</span></div>' +
+    '<div class="kpi" style="--kc:#1d4ed8"><b>' + k.newJobs + '</b><span>งานเข้าใหม่</span></div>' +
+    '<div class="kpi" style="--kc:#dc2626"><b>' + pct(waste, good + waste) + '%</b><span>ของเสีย (' + fmtN(waste) + ')</span></div>' +
+    '<div class="kpi" style="--kc:#b45309"><b>' + (k.qc.pass + k.qc.fail ? pct(k.qc.pass, k.qc.pass + k.qc.fail) + '%' : '-') + '</b><span>QC ผ่าน (' + k.qc.pass + '/' + (k.qc.pass + k.qc.fail) + ' รอบ)</span></div></div>' +
+    '<div class="card"><h3>รายแผนก</h3><div class="tbl-wrap"><table><thead><tr><th>แผนก</th><th>ยอดดี</th><th>เสีย</th><th>% เสีย</th><th>ขั้นตอนที่ปิด</th><th>หยุดซ่อม (ชม.)</th><th>งานซ่อม</th></tr></thead><tbody>' +
+    (k.depts.length ? k.depts.map(function (d) {
+      var w = pct(d.waste, d.good + d.waste);
+      return '<tr><td><span class="dot" style="background:' + esc(d.color) + '"></span> ' + esc(d.name) + '</td><td>' + fmtN(d.good) + '</td><td>' + fmtN(d.waste) + '</td><td class="' + (w > 5 ? 'bad' : '') + '">' + w + '%</td><td>' + d.stepsDone + '</td><td>' + (d.dtHrs || '-') + '</td><td>' + (d.rework || '-') + '</td></tr>';
+    }).join('') : '<tr><td colspan="7" class="muted">ไม่มีข้อมูลเดือนนี้</td></tr>') + '</tbody></table></div></div>' +
+    '<div class="card"><h3>ยอดผลิตย้อนหลัง 12 เดือน</h3><div class="kbars">' + k.trend.map(function (t) {
+      return '<div class="kbar" title="ดี ' + fmtN(t.good) + ' · เสีย ' + fmtN(t.waste) + '"><small>' + (t.good >= 1e6 ? Math.round(t.good / 1e5) / 10 + 'M' : t.good >= 1e3 ? Math.round(t.good / 100) / 10 + 'K' : t.good) + '</small><i style="height:' + Math.round(t.good * 100 / mx) + '%"></i><i class="w" style="height:' + Math.max(t.waste ? 2 : 0, Math.round(t.waste * 100 / mx)) + '%"></i><span>' + TH_MON[+t.ym.slice(5) - 1] + '</span></div>';
+    }).join('') + '</div><div class="legend"><span><span class="dot" style="background:var(--pri2)"></span> ยอดดี</span> <span><span class="dot" style="background:var(--bad)"></span> ของเสีย</span></div></div>' +
+    '<div class="card"><h3>งานที่เสร็จในเดือนนี้ (' + k.jobs.done + ')</h3>' + (k.jobs.list.length ? '<div class="tbl-wrap"><table><thead><tr><th>งาน</th><th>กำหนดส่ง</th><th>เสร็จ</th><th></th></tr></thead><tbody>' + k.jobs.list.map(function (j) {
+      return '<tr><td><a href="#/job/' + esc(j.jobId) + '"><b>' + esc(j.jobNo || '-') + '</b></a> ' + esc(j.jobName) + '<div class="muted">' + esc(j.customer) + '</div></td><td>' + fmtDate(j.dueDate) + '</td><td>' + fmtDate(j.finish) + '</td><td>' + (j.ok ? tag('ตรงเวลา', 'ok') : tag('ช้า', 'bad')) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="muted">ยังไม่มี</p>') + '</div></div>';
+}
+
+/* ---------- 14) บันทึกหยุดซ่อมเครื่อง ---------- */
+var dt = { dept: '', list: null, f: null };
+function viewDowntime() {
+  dt.dept = isAdmin() ? dt.dept : S.user.dept;
+  dt.f = dt.f || { dtId: '', dept: dt.dept || (isAdmin() ? 'PRN' : S.user.dept), machine: '', date: pcToday(), start: '', end: '', hrs: '', cause: '' };
+  loadingView(); var seq = routeSeq;
+  call('dtList', S.token, { dept: isAdmin() ? dt.dept : '', from: pcIso(pcDn(pcToday()) - 90) }).then(function (L) { if (seq !== routeSeq) return; dt.list = L; renderDowntime(); }).catch(errView);
+}
+function renderDowntime() {
+  var f = dt.f, subs = subsOf(dept(f.dept)), set = function (k) { return 'oninput="dt.f.' + k + '=this.value"'; };
+  $('view').innerHTML = '<div class="card">' + secHead('', 'บันทึกหยุดซ่อมเครื่อง', 'ชั่วโมงที่เครื่องหยุดจะถูกหักออกจากกำลังผลิตของวันนั้น (ภาระงาน ตรวจแผน และจัดคิวอัตโนมัติ)', '#fee2e2') +
+    '<div class="grid tight">' + (isAdmin() ? '<label class="f">แผนก<select onchange="dt.f.dept=this.value;dt.f.machine=\'\';renderDowntime()">' + deptOpts(f.dept) + '</select></label>' : '') +
+    '<label class="f">เครื่อง<select onchange="dt.f.machine=this.value"><option value="">ทั้งแผนก (ทุกเครื่อง)</option>' + subs.map(function (x) { return '<option' + (x === f.machine ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="f">วันที่<input type="date" value="' + esc(f.date) + '" onchange="dt.f.date=this.value"></label><label class="f">เริ่ม<input type="time" value="' + esc(f.start) + '" onchange="dt.f.start=this.value"></label>' +
+    '<label class="f">ถึง<input type="time" value="' + esc(f.end) + '" onchange="dt.f.end=this.value"></label><label class="f">หรือใส่ชั่วโมง<input type="number" step="0.5" min="0" max="24" value="' + esc(f.hrs) + '" ' + set('hrs') + '></label></div>' +
+    '<label class="f" style="margin-top:8px">สาเหตุ<input value="' + esc(f.cause) + '" ' + set('cause') + ' placeholder="เช่น เปลี่ยนลูกยาง, ไฟดับ, รออะไหล่"></label>' +
+    '<div class="row" style="margin-top:8px"><button class="btn pri" onclick="dtSave()"> ' + (f.dtId ? 'บันทึกการแก้ไข' : 'บันทึก') + '</button>' + (f.dtId ? '<button class="btn" onclick="dt.f=null;viewDowntime()">ยกเลิก</button>' : '') + '</div></div>' +
+    '<div class="card"><div class="row"><h3 class="grow" style="margin:0">ย้อนหลัง 90 วัน</h3>' + (isAdmin() ? '<select style="width:auto" onchange="dt.dept=this.value;viewDowntime()"><option value="">ทุกแผนก</option>' + deptOpts(dt.dept) + '</select>' : '') + '</div>' +
+    (dt.list.length ? '<div class="tbl-wrap"><table><thead><tr><th>วันที่</th><th>แผนก / เครื่อง</th><th>เวลา</th><th>สาเหตุ</th><th class="act"></th></tr></thead><tbody>' + dt.list.map(function (r) {
+      return '<tr><td>' + fmtDate(r.date) + '</td><td>' + esc(deptName(r.dept)) + '<div class="muted">' + esc(r.machine || 'ทั้งแผนก') + '</div></td><td><b>' + fmtN(r.hrs) + ' ชม.</b>' + (r.start ? '<div class="muted">' + esc(r.start) + '–' + esc(r.end) + '</div>' : '') + '</td><td>' + esc(r.cause) + '<div class="muted">' + esc(r.by) + '</div></td>' +
+        '<td class="act"><button class="btn sm" onclick="dtEdit(' + J(r.dtId) + ')"></button><button class="btn sm ghost" onclick="dtDel(' + J(r.dtId) + ')"></button></td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="muted">ยังไม่มีบันทึก</p>') + '</div>';
+}
+function dtSave() { call('dtSave', S.token, dt.f).then(function (r) { toast('บันทึกหยุดซ่อม ' + r.hrs + ' ชม. แล้ว'); dt.f = null; viewDowntime(); }).catch(fail2); }
+function dtEdit(id) { var r = dt.list.filter(function (x) { return x.dtId === id; })[0]; dt.f = JSON.parse(JSON.stringify(r)); renderDowntime(); window.scrollTo(0, 0); }
+function dtDel(id) { ask('ลบบันทึกนี้?', { ok: 'ลบ', danger: true }).then(function (ok) { if (ok) call('dtDelete', S.token, id).then(viewDowntime).catch(fail2); }); }
+
+/* ---------- 1) วันหยุดประจำปีของบริษัท ---------- */
+var hd = { list: null, year: '' };
+var TH_FIXED_HOL = [['01-01', 'วันขึ้นปีใหม่'], ['04-06', 'วันจักรี'], ['04-13', 'วันสงกรานต์'], ['04-14', 'วันสงกรานต์'], ['04-15', 'วันสงกรานต์'], ['05-01', 'วันแรงงาน'], ['05-04', 'วันฉัตรมงคล'], ['06-03', 'วันเฉลิมพระชนมพรรษาพระราชินี'],
+  ['07-28', 'วันเฉลิมพระชนมพรรษา ร.10'], ['08-12', 'วันแม่แห่งชาติ'], ['10-13', 'วันนวมินทรมหาราช'], ['10-23', 'วันปิยมหาราช'], ['12-05', 'วันพ่อแห่งชาติ'], ['12-10', 'วันรัฐธรรมนูญ'], ['12-31', 'วันสิ้นปี']];
+function viewHolidays() {
+  hd.year = hd.year || pcToday().slice(0, 4); loadingView(); var seq = routeSeq;
+  call('holidays', S.token).then(function (L) { if (seq !== routeSeq) return; hd.list = L; renderHolidays(); }).catch(errView);
+}
+function renderHolidays() {
+  var L = hd.list.map(function (h, i) { return { h: h, i: i }; }).filter(function (o) { return !o.h.date || o.h.date.slice(0, 4) === hd.year; });
+  var years = hd.list.map(function (h) { return h.date.slice(0, 4); }).concat([pcToday().slice(0, 4), String(+pcToday().slice(0, 4) + 1)]).filter(function (y, i, A) { return y && A.indexOf(y) === i; }).sort();
+  $('view').innerHTML = '<div class="card">' + secHead('', 'วันหยุดประจำปีของบริษัท', 'วันหยุดไม่นับเป็นวันทำงาน: ภาระงาน ตรวจแผน ใบงานรายวัน ปฏิทิน และจัดคิวอัตโนมัติจะข้ามวันเหล่านี้ (วันอาทิตย์หยุดอยู่แล้ว)', '#fee2e2') +
+    '<div class="row"><label class="f">ปี<select onchange="hd.year=this.value;renderHolidays()">' + years.map(function (y) { return '<option value="' + y + '"' + (y === hd.year ? ' selected' : '') + '>' + (+y + 543) + '</option>'; }).join('') + '</select></label><span class="grow"></span>' +
+    '<button class="btn" onclick="hdFixed()"> ใส่วันหยุดราชการวันที่คงที่ของปีนี้</button></div><div class="muted" style="margin-top:4px">วันหยุดทางพระพุทธศาสนา (มาฆบูชา วิสาขบูชา อาสาฬหบูชา เข้าพรรษา) และวันหยุดชดเชย เปลี่ยนทุกปี — เพิ่มเองตามประกาศ</div></div>' +
+    '<div class="card"><div class="tbl-wrap"><table><thead><tr><th style="width:160px">วันที่</th><th>ชื่อวันหยุด</th><th></th></tr></thead><tbody>' + L.map(function (o) {
+      var d = o.h.date ? pcDn(o.h.date) : null;
+      return '<tr><td><input type="date" value="' + esc(o.h.date) + '" onchange="hd.list[' + o.i + '].date=this.value">' + (d !== null ? '<small class="muted">วัน' + ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'][pcWd(d)] + '</small>' : '') + '</td>' +
+        '<td><input value="' + esc(o.h.name) + '" oninput="hd.list[' + o.i + '].name=this.value"></td><td><button class="btn sm" onclick="hd.list.splice(' + o.i + ',1);renderHolidays()"></button></td></tr>';
+    }).join('') + '</tbody></table></div><div class="row" style="margin-top:8px"><button class="btn sm" onclick="hd.list.push({date:\'\',name:\'\'});renderHolidays()"> เพิ่มวันหยุด</button><span class="grow muted">' + L.length + ' วันในปี ' + (+hd.year + 543) + '</span>' +
+    '<button class="btn ok" onclick="hdSave()"> บันทึก</button></div></div>';
+}
+function hdFixed() {
+  var have = {}; hd.list.forEach(function (h) { have[h.date] = 1; }); var n = 0;
+  TH_FIXED_HOL.forEach(function (x) { var d = hd.year + '-' + x[0]; if (!have[d]) { hd.list.push({ date: d, name: x[1] }); n++; } });
+  hd.list.sort(function (a, b) { return String(a.date || '9').localeCompare(String(b.date || '9')); });
+  toast(n ? 'เพิ่ม ' + n + ' วัน — ตรวจแล้วกดบันทึก' : 'มีครบแล้ว'); renderHolidays();
+}
+function hdSave() {
+  call('saveHolidays', S.token, hd.list.filter(function (h) { return h.date; })).then(function (L) {
+    hd.list = L; S.holidays = {}; L.forEach(function (h) { S.holidays[h.date] = h.name || 'วันหยุดบริษัท'; }); toast('บันทึกวันหยุดแล้ว'); renderHolidays();
+  }).catch(fail2);
+}
+
+/* ---------- 17) คลังงานเก่า: ซ่อนงานที่จบแล้ว · ค้นหา · ดึงกลับ ---------- */
+var ar = { list: null, q: '', days: '' };
+function viewArchive() {
+  ar.days = ar.days === '' ? S.settings.archiveDays || '30' : ar.days; loadingView(); var seq = routeSeq;
+  call('listJobs', S.token, { status: 'archived' }).then(function (L) { if (seq !== routeSeq) return; ar.list = L.sort(function (a, b) { return String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)); }); renderArchive(); }).catch(errView);
+}
+function renderArchive() {
+  var q = ar.q.toLowerCase(), L = ar.list.filter(function (j) { return !q || (j.jobNo + ' ' + j.jobName + ' ' + j.customer).toLowerCase().indexOf(q) >= 0; });
+  $('view').innerHTML = '<div class="card">' + secHead('', 'คลังงานเก่า', 'งานที่เสร็จ/ยกเลิกนานแล้วจะถูกย้ายมาที่นี่ ไม่รกหน้ารายการงาน · ค้นหาและดึงกลับได้ตลอด (ข้อมูลไม่ถูกลบ)', '#f1f5f9') +
+    '<div class="row"><span>ย้ายงานที่เสร็จ/ยกเลิกเกิน</span><input type="number" min="0" style="width:80px" value="' + esc(ar.days) + '" oninput="ar.days=this.value"><span>วัน</span><button class="btn pri" onclick="arRun()"> ย้ายเข้าคลังตอนนี้</button></div>' +
+    '<div class="muted" style="margin-top:4px">ตั้งค่าเริ่มต้น ' + esc(S.settings.archiveDays || '30') + ' วัน ที่ <a href="#/options">ตั้งค่า</a></div></div>' +
+    '<div class="card"><input placeholder=" ค้นหางานเก่า: เลขที่งาน / ชื่องาน / ลูกค้า" value="' + esc(ar.q) + '" onchange="ar.q=this.value;renderArchive()"><div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>งาน</th><th>กำหนดส่ง</th><th>สถานะ</th><th class="act"></th></tr></thead><tbody>' +
+    (L.length ? L.slice(0, 200).map(function (j) {
+      return '<tr><td><a href="#/job/' + j.jobId + '"><b>' + esc(j.jobNo || '-') + '</b></a> ' + esc(j.jobName) + '<div class="muted">' + esc(j.customer) + ' · ' + fmtN(j.qty) + ' ' + esc(j.unit) + '</div></td><td>' + fmtDate(j.dueDate) + '</td><td>' + pill(j.status) + '</td>' +
+        '<td class="act"><button class="btn sm" onclick="arBack(' + J(j.jobId) + ')"> ดึงกลับ</button></td></tr>';
+    }).join('') : '<tr><td colspan="4" class="muted">' + (ar.list.length ? 'ไม่พบงาน' : 'คลังว่าง') + '</td></tr>') + '</tbody></table></div>' + (L.length > 200 ? '<p class="muted">แสดง 200 จาก ' + L.length + ' งาน — พิมพ์ค้นหาให้แคบลง</p>' : '') + '</div>';
+}
+function arRun() { call('archiveJobs', S.token, ar.days).then(function (n) { toast(n ? 'ย้าย ' + n + ' งานเข้าคลังแล้ว' : 'ไม่มีงานที่เข้าเงื่อนไข'); viewArchive(); }).catch(fail2); }
+function arBack(id) { call('unarchiveJob', S.token, id).then(function () { toast('ดึงงานกลับมาที่รายการงานแล้ว'); route(); }).catch(fail2); }
+
+/* ---------- ตั้งค่าจัดคิว / รถ / อีเมลอัตโนมัติ (12) ---------- */
+var op = null;
+function viewOptions() {
+  loadingView(); var seq = routeSeq;
+  call('bootstrap', S.token).then(function (b) { if (seq !== routeSeq) return; S.settings = b.settings; op = JSON.parse(JSON.stringify(b.settings)); renderOptions(); }).catch(errView);
+}
+function renderOptions() {
+  var f = function (k, label, type, ph, hint) { return '<label class="f">' + label + '<input type="' + (type || 'text') + '" value="' + esc(op[k] || '') + '" placeholder="' + esc(ph || '') + '" oninput="op.' + k + '=this.value">' + (hint ? '<small class="muted">' + hint + '</small>' : '') + '</label>'; };
+  var hr = function (k, label) { return '<label class="f">' + label + '<select onchange="op.' + k + '=this.value">' + Array.apply(null, Array(24)).map(function (x, h) { return '<option value="' + h + '"' + (String(op[k]) === String(h) ? ' selected' : '') + '>' + ('0' + h).slice(-2) + ':00</option>'; }).join('') + '</select></label>'; };
+  var where = window.SERVER_API ? 'เซิร์ฟเวอร์ในโรงงานส่งผ่าน Google Apps Script ที่เชื่อมไว้ (ต้องตั้ง "เซิร์ฟเวอร์ & สำรองข้อมูล" ก่อน) — เช็คทุก 5 นาที' : IS_GAS ? 'ใน Apps Script ให้รันฟังก์ชัน setupMailTrigger ครั้งเดียว (อนุญาตสิทธิ์ส่งอีเมล) — ระบบเช็คทุกชั่วโมง' : 'โหมดทดลองส่งอีเมลจริงไม่ได้ (ดูตัวอย่างได้)';
+  $('view').innerHTML = '<div class="card">' + secHead('', 'จัดคิวอัตโนมัติ', 'ค่าที่ใช้คิดวันผลิตเมื่อเครื่อง/แผนกไม่มีข้อมูลกำลังผลิต', '#ede9fe') + '<div class="grid tight">' +
+    f('schedDayHrs', 'ชม.ทำงาน/วัน (แผนกที่ไม่มีเครื่อง)', 'number') + f('schedDefHrs', 'ชม.งานเริ่มต้นต่อขั้นตอน', 'number', '', 'ใช้เมื่อไม่มีอัตราเครื่อง/ชม.งาน') +
+    f('schedDryDays', 'วันรอแห้งหลังพิมพ์', 'number') + f('schedPaperDays', 'วันรอกระดาษ (จัดซื้อ)', 'number') + f('schedSupDays', 'วันส่งจ้างนอก (ซัพ)', 'number') + f('archiveDays', 'ย้ายงานจบเข้าคลังหลัง (วัน)', 'number') + '</div></div>' +
+    '<div class="card">' + secHead('', 'รถส่งของ', 'ใช้ในจัดรถอัตโนมัติ', '#e0f2fe') + '<div class="grid tight">' + f('trucks', 'ชื่อรถ (คั่นด้วย ,)', 'text', 'คัน 1,คัน 2', 'เช่น 6 ล้อ 1, 4 ล้อ 2') + f('truckPallets', 'พาเลทสูงสุด/คัน', 'number') + f('truckKg', 'น้ำหนักสูงสุด/คัน (กก.)', 'number') + '</div></div>' +
+    '<div class="card">' + secHead('', 'อีเมลอัตโนมัติ', 'PPC: สรุปงานเลยกำหนด ใกล้ส่ง ค้าง นัดดูสี นัดไฟล์ QC งานซ่อม รอบส่งวันนี้ · บัญชี: สรุปติดตามงานราย Job + ไฟล์ CSV', '#fef9c3') +
+    '<label class="pcChk"><input type="checkbox"' + (op.mailOn === '1' ? ' checked' : '') + ' onchange="op.mailOn=this.checked?\'1\':\'\'"> เปิดส่งอีเมลอัตโนมัติทุกวัน (เว้นวันอาทิตย์และวันหยุดบริษัท)</label><div class="grid tight" style="margin-top:6px">' +
+    f('mailPpcTo', 'ผู้รับ PPC (หลายคนคั่นด้วย ,)', 'text', 'name@company.com') + hr('mailPpcHour', 'ส่ง PPC เวลา') +
+    f('mailAccTo', 'ผู้รับฝ่ายบัญชี', 'text', 'name@company.com') + f('mailAccCc', 'สำเนา (CC) บัญชี', 'text') + hr('mailAccHour', 'ส่งบัญชีเวลา') + '</div>' +
+    '<div class="muted" style="margin-top:6px"> ' + where + (op.mailLast_ppc || op.mailLast_acc ? ' · ส่งล่าสุด PPC ' + fmtDate(op.mailLast_ppc) + ' · บัญชี ' + fmtDate(op.mailLast_acc) : '') + '</div>' +
+    '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="mailPrev(\'ppc\')"> ตัวอย่างอีเมล PPC</button><button class="btn sm" onclick="mailPrev(\'acc\')"> ตัวอย่างอีเมลบัญชี</button>' +
+    '<button class="btn sm" onclick="mailNow(\'ppc\')">ส่ง PPC ตอนนี้</button><button class="btn sm" onclick="mailNow(\'acc\')">ส่งบัญชีตอนนี้</button></div></div>' +
+    '<div class="card row" style="position:sticky;bottom:0;z-index:5"><span class="grow"></span><button class="btn ok" onclick="opSave()"> บันทึกการตั้งค่า</button></div>';
+}
+function opSave() {
+  var o = {}; ['schedDayHrs', 'schedDefHrs', 'schedDryDays', 'schedPaperDays', 'schedSupDays', 'archiveDays', 'trucks', 'truckPallets', 'truckKg', 'mailOn', 'mailPpcTo', 'mailPpcHour', 'mailAccTo', 'mailAccCc', 'mailAccHour'].forEach(function (k) { o[k] = op[k] || ''; });
+  return call('saveOptions', S.token, o).then(function (st) { S.settings = st; op = JSON.parse(JSON.stringify(st)); toast('บันทึกการตั้งค่าแล้ว'); renderOptions(); }).catch(fail2);
+}
+function mailPrev(kind) {
+  call('mailPreview', S.token, kind).then(function (m) {
+    openModal('<h3>' + esc(m.subject) + '</h3><iframe sandbox="" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:8px;background:#fff" srcdoc="' + esc(m.html) + '"></iframe>' +
+      (m.csv ? '<div class="muted" style="margin-top:6px">แนบไฟล์ ' + esc(m.csvName) + ' <a href="data:text/csv;charset=utf-8,' + encodeURIComponent(m.csv) + '" download="' + esc(m.csvName) + '">ดาวน์โหลด CSV</a></div>' : '') +
+      '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">ปิด</button></div>');
+  }).catch(fail2);
+}
+function mailNow(kind) {
+  opSave().then(function () { return ask('ส่งอีเมล' + (kind === 'acc' ? 'ฝ่ายบัญชี' : ' PPC') + 'ตอนนี้?', { ok: 'ส่ง' }); })
+    .then(function (ok) { if (ok) call('mailSendNow', S.token, kind).then(function (r) { toast('ส่งถึง ' + r.to + ' แล้ว'); viewOptions(); }).catch(fail2); });
+}
+
+/* ---------- รายละเอียดงาน: QC · งานซ่อม · แผนส่ง · คลังงาน ---------- */
+function jobExtras(j) {
+  var box = $('jobExtra'); if (!box) return;
+  var ps = [isQcU() ? call('qcList', S.token, { jobId: j.jobId }) : null, isQcU() || isAdmin() ? call('rwList', S.token, { jobId: j.jobId }) : null, isDlvU() ? call('dlList', S.token, { jobId: j.jobId }) : null];
+  Promise.all(ps.map(function (p) { return p || Promise.resolve(null); })).then(function (r) {
+    if (!$('jobExtra')) return;
+    var q = r[0], w = r[1], d = r[2], h = '';
+    if (d) {
+      h += '<div class="card"><div class="row"><h3 class="grow" style="margin:0"> แผนส่ง</h3>' + (d.sum ? tag(dlSumTxt(d.sum, j.unit), d.sum.left > 0 ? 'wa' : 'ok') : '') + (j.storeLoc ? tag('ที่เก็บ ' + esc(j.storeLoc)) : '') +
+        '<button class="btn sm pri" onclick="dl.data=null;dlForm(\'\',' + J(j.jobId) + ')"> เพิ่มรอบส่ง</button></div>' + (d.rows.length ? dlTable(d.rows, true) : '<p class="muted">ยังไม่มีแผนส่ง</p>') + '</div>';
+    }
+    if (q) {
+      h += '<div class="card"><div class="row"><h3 class="grow" style="margin:0"> รอบ QC</h3><a class="btn sm" href="#/qc" onclick="qc.f.jobId=' + J(j.jobId) + '"> เพิ่มรอบ QC</a></div>' + (q.length ? '<div class="tbl-wrap"><table><tbody>' + q.map(function (x) {
+        return '<tr><td>' + esc(x.part || 'ทั้งงาน') + ' · รอบที่ ' + x.round + '</td><td>' + (x.planDate ? fmtDate(x.planDate) : '') + '</td><td>' + (x.result === 'pass' ? tag('ผ่าน', 'ok') : x.result === 'fail' ? tag('ไม่ผ่าน · เสีย ' + fmtN(x.defect), 'bad') : tag('รอตรวจ', 'wa')) + (x.note ? ' <span class="muted">' + esc(x.note) + '</span>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="muted">ยังไม่มีรอบ QC</p>') + '</div>';
+    }
+    if (w && w.length) {
+      h += '<div class="card"><h3> งานซ่อม (Rework)</h3><div class="tbl-wrap"><table><tbody>' + w.map(function (x) {
+        return '<tr><td><b>' + esc(x.docNo) + '</b><div class="muted">' + esc(x.cause) + '</div></td><td>' + esc(deptName(x.dept)) + '</td><td>' + esc(x.todo) + ' · ' + fmtN(x.qty) + ' ' + esc(x.unit) + '</td><td>' + (x.status === 'done' ? tag('เสร็จ', 'ok') : tag('รอทำ', 'wa')) + '</td></tr>';
+      }).join('') + '</tbody></table></div><a class="btn sm" href="#/rework">เปิดหน้างานซ่อม</a></div>';
+    }
+    box.innerHTML = h;
+  }).catch(function () { });
+}
+/** กล่องในหน้าภาพรวม: นัดดูสี 3 วัน · นัดส่งไฟล์ 7 วัน */
+function dashAppts() {
+  var box = $('dashAppt'); if (!box) return;
+  var T = pcToday(), end = pcIso(pcDn(T) + 2), ca = [];
+  (S.jobsCache || []).forEach(function (j) { j.steps.forEach(function (s) { if (s.colorAppt && s.colorAppt.slice(0, 10) >= T && s.colorAppt.slice(0, 10) <= end && s.stage !== 'done') ca.push({ j: j, s: s }); }); });
+  ca.sort(function (a, b) { return a.s.colorAppt.localeCompare(b.s.colorAppt); });
+  call('fdList', S.token, { open: 1 }).then(function (L) {
+    var lim = pcIso(pcDn(T) + 7), fdl = L.filter(function (r) { return r.date <= lim; });
+    if (!$('dashAppt')) return;
+    $('dashAppt').innerHTML = '<div class="card">' + secHead('', 'นัดหมาย', 'นัดดูสี 3 วัน · นัดส่งไฟล์/อุปกรณ์ 7 วัน', '#fce7f3') +
+      (ca.length ? ca.map(function (o) { return '<a class="urg" href="#/job/' + o.j.jobId + '"><span class="d">ดูสี ' + fmtDTs(o.s.colorAppt) + '</span><span class="grow"><b>' + esc(o.j.jobNo || '-') + '</b> ' + esc(deptName(o.s.dept)) + '<div class="muted">' + esc(o.s.colorNote || o.j.jobName) + '</div></span></a>'; }).join('') : '') +
+      (fdl.length ? fdl.slice(0, 8).map(function (r) { return '<a class="urg" href="#/filedue"><span class="d' + (r.date < T ? ' late' : '') + '">' + (r.date < T ? 'เลย ' : '') + pcD2(r.date) + '</span><span class="grow"><b>' + esc(r.customer || r.sales) + '</b><div class="muted">' + esc(r.type + ' · ' + r.item) + '</div></span></a>'; }).join('') : '') +
+      (!ca.length && !fdl.length ? '<p class="muted">ไม่มีนัดใกล้ ๆ นี้</p>' : '') + '</div>';
+  }).catch(function () { });
 }
 
 /** อีโมจิในคำตอบแชต → ไอคอนเส้น (ตัวที่ไม่รู้จักตัดทิ้ง) */

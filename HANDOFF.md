@@ -1,6 +1,6 @@
 # HANDOFF — คู่มือส่งต่องานให้ผู้ช่วย (Claude) คนถัดไป
 
-> อ่านไฟล์นี้ก่อนเริ่มงานทุกครั้ง · เวอร์ชันปัจจุบัน **2026.12.07-j** (APP_VERSION ใน `apps-script/Core.gs` = UI_VERSION ใน `apps-script/Index.html`)
+> อ่านไฟล์นี้ก่อนเริ่มงานทุกครั้ง · เวอร์ชันปัจจุบัน **2026.12.07-k** (APP_VERSION ใน `apps-script/Core.gs` = UI_VERSION ใน `apps-script/Index.html`)
 > repo นี้เป็น **PUBLIC** — ข้อมูลลับ (ID ชีตจริง, ชื่อพนักงาน, ไฟล์ระบบเพลท) อยู่ในไฟล์ "บันทึกส่วนตัว" ที่ผู้ใช้ส่งให้แยก ห้าม commit
 
 ## 1. ระบบนี้คืออะไร
@@ -26,6 +26,8 @@
 ## 3. โครงสร้างข้อมูล (SCHEMA ใน Core.gs)
 Users, Sessions, Departments (+division, headcount, phase, langs, waitPaper), Jobs, Steps (+items JSON, planStart/planEnd/planHrs), Logs, Settings(key,value), Machines, Staff
 - `Steps.items` = รายการย่อย JSON (ยกพิมพ์/กรอบเพลท) มี ps/pe/hrs ที่นำเข้าจากชีตแผน (PLAN_ITEM_KEYS) — **มีลำดับความสำคัญเหนือ** planStart/planEnd/planHrs ของขั้นตอน
+- ตารางเพิ่ม (2026.12.07-k): Holidays, QcRounds, Rework (เลขเอกสาร RW-yymm-###), Deliveries, Downtime, FileDue, PlanHist (ประวัติก่อนจัดคิวอัตโนมัติ 5 รอบ) · Steps +planAuto/colorAppt/colorNote · Jobs +archived/storeLoc
+- ค่าตั้งใหม่อยู่ใน `OPTION_DEFAULTS` (จัดคิว/รถ/อีเมล/คลังงาน) บันทึกผ่าน `saveOptions` · ค่า `mail*` ซ่อนจากผู้ที่ไม่ใช่ admin
 - Settings ที่สำคัญ: `plateUrl`, `factorySheetId` (ซ่อนจากผู้ที่ไม่ใช่ admin), ค่าตั้ง AI
 
 ## 4. ความสามารถ (สรุปตามลำดับที่ทำ)
@@ -40,6 +42,11 @@ Users, Sessions, Departments (+division, headcount, phase, langs, waitPaper), Jo
 - แท็บ **ภาระงานรายวัน** `#/deptload` (แผนก × วัน, สีเขียว/เหลือง/แดงตามกำลังผลิต)
 - **ติ๊กจบงาน** ในตารางขั้นตอนการผลิต (คอลัมน์ขวา ใต้ปุ่มข้าม) — ยืนยันก่อน → completeStep/reopenStep
 - ความปลอดภัย (ทำแล้ว): plate API ตรวจ Origin/Host (กัน CSRF/DNS rebinding) + token เทียบแบบ constant-time; onclick ใช้ `esc(JSON.stringify(v))`; ตัดอักขระอันตรายใน empId; ยกเลิก session เมื่อเปลี่ยนรหัส/บทบาท/แผนก; ล็อกการล็อกอิน (Apps Script 10 ครั้ง/ชื่อ, Node 10/IP + 30/ชื่อ, เชื่อ XFF เฉพาะจาก loopback); เตือนบัญชีรหัสอ่อน (`weakUsers`); `X-Frame-Options: SAMEORIGIN`
+
+- **ชุดฟีเจอร์จากระบบแผนเดิม (17 ข้อ)**: วันหยุดบริษัท `#/holidays` · รอบ QC `#/qc` · เอกสารแก้ไขงาน `#/rework` (ขึ้นเป็นงานด่วนใน planCheck แถว `rw:1`, sid `rw:<id>`) · แผนส่ง/งานฝาก/จัดรถ + ใบจัดรถ/ใบปะหน้าห่อ/ใบกำกับพาเลท `#/delivery` (ส่งครบยอด = ปิดขั้น DLV) · งานวันนี้ติ๊กหลายงาน `#/today` (`bulkComplete`) · ขยับขั้นงาน `#/progress` (`setJobProgress`) · Timeline `#/timeline` + การ์ดในหน้างาน · ปฏิทิน `#/calendar/week|machine|due` · คัดลอกขั้นตอนจากงานเก่า (ปรับยอดตามจำนวนสั่ง) · จัดคิวอัตโนมัติ + คืนแผน + จำลองงาน `#/autoplan` (`schedule()` ใน Core) · อีเมล PPC/บัญชี+CSV (`_mailTick`: Apps Script ใช้ trigger `setupMailTrigger`, Node เรียกใน backupTick แล้วส่งผ่านสะพาน action `mail`) · KPI `#/kpi` · หยุดซ่อมเครื่อง `#/downtime` (หักกำลังเครื่อง) · นัดส่งไฟล์ `#/filedue` · นัดดูสีในขั้นพิมพ์ · คลังงานเก่า `#/archive`
+- กำลังเครื่องฝั่งหน้าเว็บ: `pcWork(d)` (ไม่ใช่อาทิตย์/วันหยุด) และ `pcCapR(r,m,d)` (หักหยุดซ่อม) — ใช้ทั้งภาระงาน ตรวจแผน ใบงานรายวัน ปฏิทิน
+- สิทธิ์: QC = admin/แผนก QC · จัดส่ง = admin/DLV · นัดส่งไฟล์ = admin/GRA · หยุดซ่อม/งานซ่อม = แผนกตัวเอง
+- ไม่ได้ทำ: เวลาเดินทางจาก Google Maps (ต้องใช้ API key)
 
 ## 5. ข้อตกลงในการทำงาน (สำคัญ)
 1. **ตอบผู้ใช้เป็นภาษาไทย** อธิบายสั้น ชัด เป็นขั้นตอน (ผู้ใช้ไม่ใช่โปรแกรมเมอร์)

@@ -392,6 +392,32 @@ t('ขั้นตอนหลังจัดซื้อ/สั่งกระ�
   api('deleteJob', tok, j.jobId);
 });
 
+t('วันที่ผลิตของขั้นตอน → ตรวจแผน/ใบงานรายวัน · ชม.งานแบ่งตามยอด · ติ๊กจบงาน', () => {
+  const same = (x, y) => assert.deepStrictEqual(JSON.parse(JSON.stringify(x)), y);
+  const j = api('saveJob', tok, { jobNo: 'J-PDATE', jobName: 'ทดสอบวันผลิต' }, [
+    { seq: 1, dept: 'GRA', planStart: '2026-12-10', planEnd: '2026-12-08', planHrs: 4 },
+    { seq: 2, dept: 'PRN', subtype: 'พิมพ์ SM', planStart: '2026-12-11', planHrs: 6, items: [{ name: 'ยก 1', target: 100 }, { name: 'ยก 2', target: 200 }] },
+    { seq: 3, dept: 'CUT', planStart: 'xx', planHrs: -2 }], { noDelivery: true });
+  const st = api('getJob', tok, j.jobId).steps;
+  const gra = st.find(s => s.dept === 'GRA'), prn = st.find(s => s.dept === 'PRN'), cut = st.find(s => s.dept === 'CUT');
+  same([gra.planStart, gra.planEnd, gra.planHrs], ['2026-12-08', '2026-12-10', 4], 'วันจบก่อนวันเริ่ม = สลับ');
+  same([prn.planStart, prn.planEnd, cut.planStart, cut.planHrs], ['2026-12-11', '', '', 0]);
+  const rows = api('planCheck', tok, '').rows.filter(r => r.j === 'J-PDATE');
+  same(rows.filter(r => r.d === 'PRN').map(r => [r.nm, r.si, r.ei, r.h]), [['ยก 1', '2026-12-11', '2026-12-11', 2], ['ยก 2', '2026-12-11', '2026-12-11', 4]]);
+  same(rows.filter(r => r.d === 'GRA').map(r => [r.si, r.ei, r.h]), [['2026-12-08', '2026-12-10', 4]]);
+  assert.strictEqual(rows.find(r => r.d === 'CUT').si, '', 'ไม่ระบุวัน');
+  // ติ๊กจบงาน / เอาติ๊กออก
+  api('completeStep', tok, gra.stepId);
+  assert.strictEqual(api('getJob', tok, j.jobId).steps.find(s => s.dept === 'GRA').stage, 'done');
+  assert.strictEqual(api('getJob', tok, j.jobId).steps.find(s => s.dept === 'PRN').stage, 'ready');
+  api('reopenStep', tok, gra.stepId);
+  assert.strictEqual(api('getJob', tok, j.jobId).steps.find(s => s.dept === 'GRA').stage, 'in_progress');
+  // แก้งานโดยไม่ส่งวันที่ = ล้างวัน (ฟอร์มส่งทุกฟิลด์เสมอ) · ส่งวันเดิม = คงไว้
+  const st2 = api('getJob', tok, j.jobId).steps.map(s => Object.assign({}, s));
+  api('saveJob', tok, Object.assign({}, api('getJob', tok, j.jobId), { jobId: j.jobId }), st2, { noDelivery: true });
+  assert.strictEqual(api('getJob', tok, j.jobId).steps.find(s => s.dept === 'PRN').planStart, '2026-12-11');
+});
+
 t('แผนกตัดรอกระดาษจากจัดซื้อ + เพลท (นับเป็นงานเดียว) · แผนกอื่นเห็นสถานะกระดาษ แดง/ส้ม/เขียว', () => {
   const j = api('saveJob', tok, { jobNo: 'J-PAPER', jobName: 'ทดสอบกระดาษ' }, [{ seq: 1, dept: 'PUR', targetQty: 10 }, { seq: 1, dept: 'PLT' },
     { seq: 2, dept: 'CUT', subtype: 'ตัดกระดาษเข้าเครื่อง' }, { seq: 2, dept: 'PRN', targetQty: 100 }, { seq: 5, dept: 'CUT', subtype: 'ตัดปลิวงานสำเร็จ' }], { noDelivery: true });

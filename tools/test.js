@@ -418,6 +418,25 @@ t('วันที่ผลิตของขั้นตอน → ตรวจ
   assert.strictEqual(api('getJob', tok, j.jobId).steps.find(s => s.dept === 'PRN').planStart, '2026-12-11');
 });
 
+t('ความปลอดภัย: ตั้งรหัสใหม่ = ออกจากระบบเครื่องอื่น · เตือนบัญชีรหัสเริ่มต้น · ซ่อนข้อมูลภายในจากพนักงาน · กันสคริปต์ในรหัสพนักงาน', () => {
+  api('register', { username: 'sectest', password: 'pass9', displayName: 'ทดสอบ', dept: 'PRN' });
+  api('updateUser', tok, 'sectest', { status: 'approved' });
+  const t1 = api('login', 'sectest', 'pass9').token, t2 = api('login', 'sectest', 'pass9').token;
+  api('changePassword', t1, 'pass9', 'pass10');
+  assert.ok(api('bootstrap', t1).user, 'เครื่องที่เปลี่ยนรหัสยังใช้ได้');
+  assert.throws(() => api('bootstrap', t2), /SESSION_EXPIRED/, 'เครื่องอื่นต้องเข้าใหม่');
+  api('updateUser', tok, 'sectest', { resetPassword: '1234' });
+  assert.throws(() => api('bootstrap', t1), /SESSION_EXPIRED/, 'PPC ตั้งรหัสใหม่ = ออกทุกเครื่อง');
+  assert.ok(api('bootstrap', tok).user, 'PPC เองไม่หลุด');
+  const b = api('bootstrap', tok);
+  assert.ok(b.weakUsers.indexOf('sectest') >= 0, 'เตือนบัญชีรหัส 1234');
+  const u = api('login', 'sectest', '1234').token;
+  assert.strictEqual(api('bootstrap', u).weakUsers.length, 0, 'พนักงานไม่เห็นรายชื่อ');
+  api('saveStaff', u, { empId: "x');alert(1)//", name: 'ทดสอบ <b>' });
+  assert.ok(api('deptInfo', u).staff.some(p => p.empId === 'x);alert(1)//'), 'ตัดเครื่องหมายอันตรายออกจากรหัสพนักงาน');
+  api('deleteUser', tok, 'sectest');
+});
+
 t('แผนกตัดรอกระดาษจากจัดซื้อ + เพลท (นับเป็นงานเดียว) · แผนกอื่นเห็นสถานะกระดาษ แดง/ส้ม/เขียว', () => {
   const j = api('saveJob', tok, { jobNo: 'J-PAPER', jobName: 'ทดสอบกระดาษ' }, [{ seq: 1, dept: 'PUR', targetQty: 10 }, { seq: 1, dept: 'PLT' },
     { seq: 2, dept: 'CUT', subtype: 'ตัดกระดาษเข้าเครื่อง' }, { seq: 2, dept: 'PRN', targetQty: 100 }, { seq: 5, dept: 'CUT', subtype: 'ตัดปลิวงานสำเร็จ' }], { noDelivery: true });

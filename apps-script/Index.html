@@ -507,7 +507,7 @@ nav#nav a.on{background:var(--g-soft);color:var(--g-dark);box-shadow:inset 3px 0
 
 <script>
 /** เวอร์ชันหน้าเว็บ — ต้องตรงกับ APP_VERSION ใน Core.gs */
-var UI_VERSION = '2026.12.07-i';
+var UI_VERSION = '2026.12.07-j';
 /* ===================== การเชื่อมต่อ backend ===================== */
 var IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 /* ---- ลดไอคอน: ตัดอีโมจิหน้าข้อความของปุ่ม เมนู และหัวข้อ (ข้อความผู้ใช้ไม่ถูกแตะ) ---- */
@@ -967,7 +967,7 @@ function logout() { var t = S.token; clearSession(); call('logout', t).catch(fun
 
 function boot() {
   return call('bootstrap', S.token).then(function (b) {
-    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.ai = b.ai || { enabled: false }; S.planningJobs = b.planningJobs || 0; S.staffCount = b.staffCount || {}; S.appVersion = b.appVersion || 'เก่ากว่า 2026.12.03'; renderChat();
+    S.user = b.user; S.depts = b.departments; S.settings = b.settings; S.weakUsers = b.weakUsers || []; S.ai = b.ai || { enabled: false }; S.planningJobs = b.planningJobs || 0; S.staffCount = b.staffCount || {}; S.appVersion = b.appVersion || 'เก่ากว่า 2026.12.03'; renderChat();
     if (S.appVersion !== UI_VERSION) setTimeout(function () { toast('\ue193 อัปเดตไฟล์ไม่ครบ: หน้าเว็บ (Index.html) เวอร์ชัน ' + UI_VERSION + ' แต่ Core.gs เวอร์ชัน ' + S.appVersion + ' — คัดลอก Core.gs / Code.gs / Index.html ใหม่ทั้ง 3 ไฟล์ แล้ว Deploy เวอร์ชันใหม่', true); }, 600);
     if (!isAdmin()) return loadTeam(S.user.dept).catch(function () { });
     if (isAdmin()) return call('listUsers', S.token).then(function (us) { S.pendingUsers = us.filter(function (u) { return u.status === 'pending'; }).length; });
@@ -1041,7 +1041,8 @@ function viewDashboard() {
       lt('#/server', '\ue14d', '#fef9c3', 'สำรองข้อมูล / Google Sheets', window.SERVER_API ? 'ส่งข้อมูลขึ้นชีตอัตโนมัติ' : IS_GAS ? 'บันทึกลงชีตโดยตรงอยู่แล้ว' : 'ใช้ในเซิร์ฟเวอร์ในโรงงาน') +
       '<button class="ltile" style="--ic:#f1f5f9" onclick="seedDemo()"><span class="ic">\ue0d5</span><span class="grow"><b>สร้างข้อมูลทดสอบ</b><small>ผู้ใช้ทุกแผนก + งานตัวอย่าง</small></span></button></div>';
 
-    $('view').innerHTML =
+    var weak = S.weakUsers || [];
+    $('view').innerHTML = (weak.length ? '<div class="planAlert" style="margin:0 0 12px;background:#fef2f2;border-color:#fecaca"><span class="pa-n" style="background:#dc2626">!</span><span class="grow"><b>บัญชีที่ยังใช้รหัสผ่านเริ่มต้น (' + weak.length + ')</b><br>' + esc(weak.slice(0, 12).join(', ')) + (weak.length > 12 ? ' …' : '') + ' — คนอื่นเดารหัสแล้วเข้าระบบแทนได้ ให้ตั้งรหัสใหม่ หรือลบบัญชีทดลองที่ไม่ใช้</span><a class="btn" href="#/users">จัดการผู้ใช้</a></div>' : '') +
       '<div class="hero"><div class="grow"><div class="hk">ภาพรวมการผลิต · ' + esc(today) + '</div><h2>สวัสดี ' + esc(S.user.displayName) + '</h2>' +
       '<div class="hs">งานเปิดอยู่ ' + open.length + ' งาน · กำลังผลิต ' + tot.prog + ' ขั้นตอน' + (plan.length ? ' · รอลงแผน ' + plan.length + ' งาน' : '') + '</div></div>' +
       '<div class="ha"><a class="btn hp" href="#/inbox">\ue13d อัปโหลดใบสั่งเข้าระบบ</a><a class="btn hq" href="#/monitor">มอนิเตอร์การผลิต \ue049</a></div></div>' +
@@ -1114,7 +1115,7 @@ function viewJob(id) {
       if (!j.limited && ph !== lastPh) { lastPh = ph; phRow = '<tr class="phrow" style="--pc:' + PH[ph].c + ';--pb:' + PH[ph].bg + '"><td colspan="6">' + PH[ph].n + '. ' + PH[ph].ic + PH[ph].t + ' <small>' + PH[ph].en + ' · ' + (phs[ph].d === phs[ph].n ? 'เสร็จครบ \ue06c' : 'เสร็จ ' + phs[ph].d + '/' + phs[ph].n + ' ขั้นตอน') + '</small></td></tr>'; }
       var pct = s.targetQty ? Math.min(100, Math.round(s.goodQty * 100 / s.targetQty)) : (s.stage === 'done' ? 100 : 0);
       var canT = j.status !== 'planning' && s.stage !== 'skipped' && (isAdmin() || (s.dept === S.user.dept && s.stage !== 'upcoming'));
-      var tick = (canT ? '<label class="tick' + (s.stage === 'done' ? ' on' : '') + '" title="' + (s.stage === 'done' ? 'เอาเครื่องหมายออก = เปิดขั้นตอนนี้ใหม่' : 'ติ๊ก = จบงานขั้นตอนนี้') + '"><input type="checkbox"' + (s.stage === 'done' ? ' checked' : '') + ' onchange="tickStep(this,\'' + s.stepId + '\',\'' + j.jobId + '\',\'' + esc(d.name) + '\')"><span>จบงาน</span></label>' : s.stage === 'done' ? '<span class="tick on ro">\ue06c จบงานแล้ว</span>' : '');
+      var tick = (canT ? '<label class="tick' + (s.stage === 'done' ? ' on' : '') + '" title="' + (s.stage === 'done' ? 'เอาเครื่องหมายออก = เปิดขั้นตอนนี้ใหม่' : 'ติ๊ก = จบงานขั้นตอนนี้') + '"><input type="checkbox"' + (s.stage === 'done' ? ' checked' : '') + ' onchange="tickStep(this,\'' + s.stepId + '\',\'' + j.jobId + '\',' + esc(JSON.stringify(d.name)) + ')"><span>จบงาน</span></label>' : s.stage === 'done' ? '<span class="tick on ro">\ue06c จบงานแล้ว</span>' : '');
       return phRow + '<tr class="sg-' + s.stage + '"><td><b>' + s.seq + '</b></td><td><span class="dot" style="background:' + d.color + '"></span> <b>' + esc(d.name) + '</b>' + (s.subtype ? '<div class="muted">' + esc(s.subtype) + '</div>' : '') + (planRangeTxt(s) ? '<div class="spl">\ue296 ' + esc(planRangeTxt(s)) + '</div>' : '') + '</td>' +
         '<td>' + (j.status === 'planning' ? pill('planning') : pill(s.stage)) + (s.stage === 'upcoming' && j.status !== 'planning' ? '<div class="muted">รอ: ' + esc(s.waitingFor.map(deptName).join(', ')) + '</div>' : '') + (s.assignee ? '<div class="muted">โดย ' + esc(s.assignee) + '</div>' : '') + '</td>' +
         '<td style="min-width:180px">' + stepSpecHtml(s, d) + '</td>' +
@@ -3005,7 +3006,7 @@ function renderFactory() {
               '<td>' + (m.hrsPerDay || '-') + (m.pmHrs ? '<div class="muted fnote">PM ' + m.pmHrs + ' ชม.</div>' : '') + '</td><td>' + esc(m.substitutes || '-') + '</td></tr>';
           }).join('') + '</tbody></table></div>' : '') +
         '<div class="fstaff">' + (ps.length ? ps.map(function (p) {
-          return '<span class="fp" onclick="editStaff(\'' + esc(p.empId).replace(/'/g, '&#39;') + '\')" title="แก้ไข">' + esc(p.name) + (p.group ? ' <i>' + esc(p.group) + '</i>' : '') +
+          return '<span class="fp" onclick="editStaff(' + esc(JSON.stringify(p.empId)) + ')" title="แก้ไข">' + esc(p.name) + (p.group ? ' <i>' + esc(p.group) + '</i>' : '') +
             (p.shift && p.shift !== 'เช้า' ? ' <i>กะ' + esc(p.shift) + '</i>' : '') + '</span>';
         }).join('') : '<span class="muted">ยังไม่มีรายชื่อพนักงาน</span>') +
         '<button class="btn sm ghost" onclick="editStaff(null,\'' + d.code + '\')">+ เพิ่มคน</button></div></div>';
@@ -3024,7 +3025,7 @@ function renderFactory() {
     '<select style="max-width:220px" onchange="fac.dept=this.value;renderFactory()"><option value="">ทุกแผนก</option>' + depts.map(function (d) { return '<option value="' + d.code + '"' + (fac.dept === d.code ? ' selected' : '') + '>' + esc(d.name) + '</option>'; }).join('') + '</select></div></div>' +
     '<div class="card">' + (body || '<p class="muted">ไม่พบข้อมูล</p>') + '</div>' +
     (left.length ? '<div class="card"><details><summary><b>พนักงานที่ไม่อยู่ในชีตล่าสุด / ลาออก (' + left.length + ')</b></summary><div class="fstaff" style="margin-top:8px">' +
-      left.map(function (p) { return '<span class="fp off" onclick="editStaff(\'' + esc(p.empId).replace(/'/g, '&#39;') + '\')">' + esc(p.name) + ' <i>' + esc(deptName(p.dept)) + '</i></span>'; }).join('') + '</div></details></div>' : '');
+      left.map(function (p) { return '<span class="fp off" onclick="editStaff(' + esc(JSON.stringify(p.empId)) + ')">' + esc(p.name) + ' <i>' + esc(deptName(p.dept)) + '</i></span>'; }).join('') + '</div></details></div>' : '');
 }
 function editStaff(empId, deptCode) {
   var p = empId ? fac.data.staff.filter(function (x) { return x.empId === empId; })[0] : null;
@@ -3388,7 +3389,7 @@ function pcSaveLangs() {
 function pcDoc(code, L) {
   var r = pc.data, T = pcToday(), a = pcDn(pc.start || T), b = a + pc.days - 1, mc = code === pc.dept ? pc.mc : '';
   var all = r.rows.filter(function (x) { return x.d === code; });
-  var R = all.filter(function (x) { if (mc && x.m !== mc) return false; if (!x.si) return true; var de = pcDn(x.ei); if (de < a && !pc.ovd) return false; return pcDn(x.si) <= b; });
+  var R = all.filter(function (x) { if (mc && x.m !== mc) return false; if (!x.si) return true; var de = pcDn(x.ei); if (de < a && (!pc.ovd || de >= pcDn(T))) return false; return pcDn(x.si) <= b; });
   var dN = pcName(PC_DEPT, deptName(code), code), wd = function (d) { return PC_WD[pcIdx(L[0])][pcWd(d)]; };
   var be = function (s) { return pcD2(s) + '/' + (L[0] === 'th' ? +s.slice(0, 4) + 543 : s.slice(0, 4)); };
   var title = pcMulti(PC_T.title.map(function (t, i) { return t + ' — ' + dN[i] + (mc ? ' · ' + mc : '') + ' · ' + pcD2(pcIso(a)) + ' – ' + be(pcIso(b)) + ' (' + pc.days + ' ' + PC_T.days[i] + ')'; }), L, true);
@@ -3505,7 +3506,7 @@ function dsDoc(code, L) {
   for (var d = a; d <= b; d++) ms.forEach(function (m) {
     var cap = (r.cap || {})[m] || 0, R = [];
     all.filter(function (x) { return mName(x) === m; }).forEach(function (x) {
-      var s = pcDn(x.si), e = pcDn(x.ei), carry = e < a && d === a && pc.ovd;
+      var s = pcDn(x.si), e = pcDn(x.ei), carry = e < a && e < pcDn(pcToday()) && d === a && pc.ovd;
       if (!carry && (d < s || d > e)) return;
       var h = dsHrs(x, d, carry); if (x.h > 0 && h <= 0.001) return;
       R.push({ x: x, h: Math.round(h * 100) / 100, carry: carry, cont: !carry && s < d });

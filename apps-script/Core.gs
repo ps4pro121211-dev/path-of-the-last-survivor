@@ -8,7 +8,7 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-i';
+var APP_VERSION = '2026.12.07-j';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
@@ -565,7 +565,13 @@ function createCore(store) {
     ensureSeed();
     var ai = aiConfig();
     var planning = u.role === 'admin' ? store.read('Jobs').filter(function (j) { return j.status === 'planning'; }).length : 0;
-    return { user: publicUser(u), departments: departments(), settings: settings(), ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount(), appVersion: APP_VERSION };
+    var st = settings();
+    if (u.role !== 'admin') delete st.factorySheetId;
+    // บัญชีที่ยังใช้รหัสผ่านเริ่มต้น/บัญชีทดลอง (1234, admin1234) — แจ้งเตือน PPC
+    var weak = u.role !== 'admin' ? [] : store.read('Users').filter(function (x) {
+      return str(x.status) === 'approved' && ['1234', 'admin1234'].some(function (pw) { return x.passHash === hashPw(pw, x.salt); });
+    }).map(function (x) { return x.username; });
+    return { user: publicUser(u), departments: departments(), settings: st, weakUsers: weak, ai: { enabled: !!ai.key, model: ai.model }, planningJobs: planning, staffCount: staffCount(), appVersion: APP_VERSION };
   };
 
   api.changePassword = function (token, oldPw, newPw) {
@@ -574,8 +580,14 @@ function createCore(store) {
     if (str(newPw).length < 4) fail('รหัสผ่านใหม่ต้องยาวอย่างน้อย 4 ตัวอักษร');
     var salt = store.uuid();
     store.update('Users', 'username', u.username, { salt: salt, passHash: hashPw(str(newPw), salt) });
+    // เปลี่ยนรหัสแล้ว: ออกจากระบบทุกเครื่องอื่น (เหลือเครื่องที่ใช้อยู่)
+    revokeSessions(u.username, token);
     return true;
   };
+  function revokeSessions(username, keep) {
+    store.read('Sessions').filter(function (s) { return s.username === username && s.token !== keep; })
+      .forEach(function (s) { store.remove('Sessions', 'token', s.token); });
+  }
 
   // ----- ผู้ใช้ (admin) -----
   api.listUsers = function (token) {
@@ -603,10 +615,8 @@ function createCore(store) {
       var salt = store.uuid(); p.salt = salt; p.passHash = hashPw(str(patch.resetPassword), salt);
     }
     store.update('Users', 'username', username, p);
-    if (p.status && p.status !== 'approved') {
-      store.read('Sessions').filter(function (s) { return s.username === username; })
-        .forEach(function (s) { store.remove('Sessions', 'token', s.token); });
-    }
+    // ระงับบัญชี / ตั้งรหัสใหม่ / เปลี่ยนสิทธิ์-แผนก → ต้องเข้าสู่ระบบใหม่
+    if ((p.status && p.status !== 'approved') || p.passHash || (p.role && p.role !== u.role) || (p.dept && p.dept !== u.dept)) revokeSessions(username, username === admin.username ? token : '');
     return true;
   };
 
@@ -1078,7 +1088,7 @@ function createCore(store) {
       if (str(p.origId) && origRow && str(origRow.dept) !== me.dept) fail('แก้ไขได้เฉพาะพนักงานในแผนกตัวเอง');
       if (!str(p.origId) && origRow) fail('รหัสพนักงานนี้มีอยู่แล้ว (' + str(origRow.name) + ')');
     }
-    var o = { empId: str(p.empId), name: str(p.name), dept: str(p.dept), group: str(p.group), division: str(p.division), shift: str(p.shift),
+    var o = { empId: str(p.empId).replace(/[<>"'`\\]/g, '').slice(0, 40), name: str(p.name).slice(0, 120), dept: str(p.dept), group: str(p.group), division: str(p.division), shift: str(p.shift),
       active: p.active === false ? 'FALSE' : 'TRUE', updatedAt: nowIso() };
     if (!o.name) fail('กรุณากรอกชื่อพนักงาน');
     if (!o.empId) o.empId = 'N:' + o.name;

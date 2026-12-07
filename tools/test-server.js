@@ -113,6 +113,17 @@ async function api(method, ...args) {
       assert.strictEqual((await fetch(base + '/api/data?key=..%2Fconfig')).status, 400);
       assert.strictEqual((await fetch(base + '/api/data?key=x', { headers: { 'cf-connecting-ip': '1.2.3.4' } })).status, 403, 'ผ่านลิงก์ภายนอกต้องมีรหัส');
       assert.ok(fs.existsSync(path.join(DATA, 'plate', 'data', 'controlSheets.json')));
+      // หน้าเว็บอื่นห้ามอ่าน/เขียนข้อมูลเพลท (CSRF) · ชื่อโดเมนแปลกที่ชี้มาเครื่องนี้ห้ามใช้ (DNS rebinding)
+      const raw = (pth, method, headers, body) => new Promise((ok, no) => { const q = http.request(base + pth, { method, headers }, r => { let b = ''; r.on('data', c => b += c); r.on('end', () => ok({ status: r.statusCode, h: r.headers, b })); }); q.on('error', no); q.end(body); });
+      let r = await raw('/api/data?key=controlSheets', 'POST', { Origin: 'http://evil.example', 'Content-Type': 'text/plain' }, '[]');
+      assert.strictEqual(r.status, 403, 'POST จากเว็บอื่นต้องถูกปฏิเสธ');
+      assert.deepStrictEqual(await (await fetch(base + '/api/data?key=controlSheets')).json(), [{ id: 1 }], 'ข้อมูลต้องไม่ถูกเขียนทับ');
+      r = await raw('/api/data?key=controlSheets', 'GET', { Host: 'evil.example:' + PORT });
+      assert.strictEqual(r.status, 403, 'DNS rebinding');
+      r = await raw('/api/data?key=controlSheets', 'GET', { Origin: 'http://127.0.0.1:' + PORT });
+      assert.deepStrictEqual([r.status, r.h['access-control-allow-origin']], [200, 'http://127.0.0.1:' + PORT], 'หน้าระบบเพลทเอง (ต้นทางเดียวกัน) ใช้ได้');
+      r = await raw('/api/data?key=controlSheets', 'GET', { Host: 'plate-pc:' + PORT });
+      assert.strictEqual(r.status, 200, 'ชื่อเครื่องในวง LAN ใช้ได้');
       const html = await (await fetch(base + '/')).text();
       assert.ok(html.includes('window.PLATE_URL = "plate/"') && html.includes('window.PLATE_DEPT = "PLT"'));
     });

@@ -31,6 +31,7 @@ function api(method, args) {
   var core = createCore(new SheetStore(getSpreadsheet_()));
   if (typeof core[method] !== 'function') throw new Error('Unknown method: ' + method);
   if (PropertiesService.getScriptProperties().getProperty('MOVED_TO')) throw new Error('ระบบย้ายไปใช้เซิร์ฟเวอร์ในโรงงานแล้ว — กรุณาเปิดลิงก์ใหม่ (ข้อมูลในชีตนี้เป็นสำเนาสำรองเท่านั้น)');
+  if (method === 'login') return loginGuarded_(core, args || []);
   if (!WRITE_METHODS[method]) return core[method].apply(null, args || []);
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
@@ -275,4 +276,24 @@ function SheetStore(ss) {
     var blob = Utilities.newBlob(Utilities.base64Decode(base64), mime, fileName);
     return folder.createFile(blob).getUrl();
   };
+}
+
+/** กันเดารหัสผ่าน: ผิด 10 ครั้งใน 15 นาที (ต่อชื่อผู้ใช้) → ล็อก 15 นาที */
+function loginGuarded_(core, args) {
+  var cache = CacheService.getScriptCache(), k = 'lf:' + String(args[0] || '').toLowerCase().slice(0, 40);
+  var n = Number(cache.get(k) || 0);
+  if (n >= 10) throw new Error('ใส่รหัสผ่านผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var r = core.login.apply(null, args);
+    SpreadsheetApp.flush();
+    cache.remove(k);
+    return r;
+  } catch (e) {
+    if (/ไม่ถูกต้อง/.test(String(e && e.message))) cache.put(k, String(n + 1), 900);
+    throw e;
+  } finally {
+    lock.releaseLock();
+  }
 }

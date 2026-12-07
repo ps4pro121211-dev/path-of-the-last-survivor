@@ -335,14 +335,17 @@ const SERVER_METHODS = {
 
 /* ===================== กันเดารหัสผ่าน ===================== */
 const fails = new Map();
+/** IP จริงของผู้ใช้: เชื่อหัว cf-connecting-ip / x-forwarded-for เฉพาะคำขอที่มาจากเครื่องนี้เอง (cloudflared) — กันปลอมหัวเพื่อเลี่ยงการล็อก */
 function ipOf(req) {
-  return String(req.headers['cf-connecting-ip'] || (req.headers['x-forwarded-for'] || '').split(',')[0] || req.socket.remoteAddress || '').trim();
+  const sock = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+  const local = sock === '::1' || /^127\./.test(sock);
+  return String((local && (req.headers['cf-connecting-ip'] || (req.headers['x-forwarded-for'] || '').split(',')[0])) || sock).trim();
 }
-function loginBlocked(ip) {
+function loginBlocked(ip, max) {
   const f = fails.get(ip);
   if (!f) return false;
   if (Date.now() - f.first > 15 * 60e3) { fails.delete(ip); return false; }
-  return f.n >= 10;
+  return f.n >= (max || 10);
 }
 function loginFailed(ip) {
   const f = fails.get(ip);
@@ -407,11 +410,30 @@ function plateWrite(key, text) {
   fs.writeFileSync(tmp, text, 'utf8');
   fs.renameSync(tmp, f);
 }
+function safeEq(a, b) { a = Buffer.from(String(a)); b = Buffer.from(String(b)); return a.length === b.length && crypto.timingSafeEqual(a, b); }
 function isLanIp(ip) {
   ip = String(ip || '').replace(/^::ffff:/, '');
   return ip === '::1' || /^127\./.test(ip) || /^10\./.test(ip) || /^192\.168\./.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || /^169\.254\./.test(ip) || /^f[cd]|^fe80/i.test(ip);
 }
-function plateCors(extra) { return Object.assign({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' }, extra || {}); }
+/** หน้าเว็บอื่น (เว็บแปลกๆ ที่พนักงานเปิดในเครื่องโรงงาน) ห้ามอ่าน/เขียนข้อมูลเพลท: อนุญาตเฉพาะหน้าระบบเพลทเอง (ต้นทางเดียวกัน) หรือที่ตั้งใน config.plateOrigins */
+function plateCors(extra, origin) {
+  const o = origin ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' } : {};
+  return Object.assign(o, { 'Cache-Control': 'no-store' }, extra || {});
+}
+function hostOnly(h) { return String(h || '').toLowerCase().replace(/^\[|\](:\d+)?$/g, '').replace(/:\d+$/, ''); }
+function plateOriginOk(req) {
+  const origin = String(req.headers.origin || '');
+  if (!origin) return true; // แอป/สคริปต์ที่ไม่ใช่เบราว์เซอร์
+  const allow = [].concat(config.plateOrigins || []).map(String);
+  if (allow.indexOf(origin) >= 0) return true;
+  try { return hostOnly(new URL(origin).host) === hostOnly(req.headers.host); } catch (e) { return false; }
+}
+/** กัน DNS rebinding: ในวง LAN ต้องเข้าด้วย IP / ชื่อเครื่อง (ไม่มีจุด) / ชื่อ .local .lan .home .internal หรือชื่อที่ตั้งใน config.plateHosts */
+function plateHostOk(req) {
+  const h = hostOnly(req.headers.host);
+  if (!h || /^[\d.]+$/.test(h) || h.indexOf(':') >= 0 || h.indexOf('.') < 0 || /\.(local|lan|home|internal|corp|localdomain|home\.arpa)$/.test(h)) return true;
+  return [].concat(config.plateHosts || []).map(x => String(x).toLowerCase()).indexOf(h) >= 0;
+}
 let platePage = null, platePageMtime = 0;
 function plateIndex() {
   const f = path.join(PLATE_WEB, 'index.html'), m = fs.statSync(f).mtimeMs;
@@ -428,29 +450,35 @@ async function plateHandle(req, res, url, atRoot) {
     return true;
   }
   if (p !== '/api/ping' && p !== '/api/data') return false;
-  if (req.method === 'OPTIONS') { res.writeHead(204, plateCors()); res.end(); return true; }
+  const external = !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']) || !isLanIp(req.socket.remoteAddress);
+  const ro = String(req.headers.origin || ''), cors = x => plateCors(x, ro);
+  if (!plateOriginOk(req) || (!external && !plateHostOk(req))) {
+    res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ error: 'ไม่อนุญาตให้หน้าเว็บอื่นเข้าถึงข้อมูลเพลท — ถ้าต้องเปิดจากที่อยู่อื่น ให้เพิ่มใน config.json: plateOrigins / plateHosts' }));
+    return true;
+  }
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors()); res.end(); return true; }
   const token = String(config.plateToken || '');
   if (p === '/api/ping') {
-    send(req, res, 200, JSON.stringify({ ok: true, server: 'plate-local', version: 1, computer: os.hostname(), tokenRequired: !!token }), 'application/json; charset=utf-8', plateCors());
+    send(req, res, 200, JSON.stringify({ ok: true, server: 'plate-local', version: 1, computer: os.hostname(), tokenRequired: !!token }), 'application/json; charset=utf-8', cors());
     return true;
   }
   // ผ่านลิงก์ภายนอก (Cloudflare Tunnel) หรือมาจากนอกวง LAN → ต้องมีรหัส
-  const external = !!(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for']) || !isLanIp(req.socket.remoteAddress);
-  const bad = msg => send(req, res, 403, JSON.stringify({ error: msg }), 'application/json; charset=utf-8', plateCors());
+  const bad = msg => send(req, res, 403, JSON.stringify({ error: msg }), 'application/json; charset=utf-8', cors());
   if (external && !token) { bad('ระบบเพลทใช้ได้เฉพาะในโรงงาน — ถ้าจะใช้จากภายนอก ให้ตั้ง plateToken ใน data/config.json'); return true; }
-  if (token && url.searchParams.get('token') !== token) { bad('Token ไม่ถูกต้อง'); return true; }
+  if (token && !safeEq(url.searchParams.get('token') || '', token)) { bad('Token ไม่ถูกต้อง'); return true; }
   const key = String(url.searchParams.get('key') || '');
-  if (!PLATE_KEY.test(key)) { send(req, res, 400, '{"error":"invalid key"}', 'application/json', plateCors()); return true; }
+  if (!PLATE_KEY.test(key)) { send(req, res, 400, '{"error":"invalid key"}', 'application/json', cors()); return true; }
   if (req.method === 'GET') {
     const f = path.join(PLATE_DATA, key + '.json');
-    send(req, res, 200, fs.existsSync(f) ? fs.readFileSync(f) : 'null', 'application/json; charset=utf-8', plateCors());
+    send(req, res, 200, fs.existsSync(f) ? fs.readFileSync(f) : 'null', 'application/json; charset=utf-8', cors());
     return true;
   }
   if (req.method === 'POST') {
     const body = await readBody(req, 60e6), t = body.trimStart();
-    if (!(t[0] === '[' || t[0] === '{' || t === 'null')) { send(req, res, 400, '{"error":"body must be JSON"}', 'application/json', plateCors()); return true; }
+    if (!(t[0] === '[' || t[0] === '{' || t === 'null')) { send(req, res, 400, '{"error":"body must be JSON"}', 'application/json', cors()); return true; }
     plateWrite(key, body);
-    send(req, res, 200, '{"ok":true}', 'application/json', plateCors());
+    send(req, res, 200, '{"ok":true}', 'application/json', cors());
     return true;
   }
   return false;
@@ -466,7 +494,7 @@ const server = http.createServer(async (req, res) => {
       if (req.headers['if-none-match'] === p.etag) { res.writeHead(304, { ETag: p.etag }); return res.end(); }
       const gz = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
       const buf = gz ? p.gz : p.raw;
-      res.writeHead(200, Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': buf.length, ETag: p.etag, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' }, gz ? { 'Content-Encoding': 'gzip' } : {}));
+      res.writeHead(200, Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': buf.length, ETag: p.etag, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN' }, gz ? { 'Content-Encoding': 'gzip' } : {}));
       return res.end(req.method === 'HEAD' ? undefined : buf);
     }
     if (req.method === 'GET' && url.pathname.indexOf('/files/') === 0) {
@@ -483,12 +511,14 @@ const server = http.createServer(async (req, res) => {
         const body = JSON.parse(await readBody(req, 40e6) || '{}');
         method = String(body.method || ''); const args = Array.isArray(body.args) ? body.args : [];
         const ip = ipOf(req);
-        if (method === 'login' && loginBlocked(ip)) throw new Error('ใส่รหัสผ่านผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่');
+        const ukey = method === 'login' ? 'u:' + String(args[0] || '').toLowerCase().slice(0, 40) : '';
+        // ล็อกตาม IP (10 ครั้ง) และตามชื่อผู้ใช้ (30 ครั้ง — กันเดารหัสจากหลายเครื่อง)
+        if (method === 'login' && (loginBlocked(ip) || loginBlocked(ukey, 30))) throw new Error('ใส่รหัสผ่านผิดหลายครั้งเกินไป กรุณารอ 15 นาทีแล้วลองใหม่');
         let result;
         if (SERVER_METHODS[method]) result = await SERVER_METHODS[method].apply(null, args);
         else {
-          try { result = runApi(method, args); } catch (e) { if (method === 'login') loginFailed(ip); throw e; }
-          if (method === 'login') fails.delete(ip);
+          try { result = runApi(method, args); } catch (e) { if (method === 'login' && /ไม่ถูกต้อง/.test(e.message)) { loginFailed(ip); loginFailed(ukey); } throw e; }
+          if (method === 'login') { fails.delete(ip); fails.delete(ukey); }
         }
         return send(req, res, 200, JSON.stringify({ ok: true, result: result === undefined ? null : result }), 'application/json; charset=utf-8', { 'Cache-Control': 'no-store' });
       } catch (e) {

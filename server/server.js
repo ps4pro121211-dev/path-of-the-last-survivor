@@ -167,6 +167,13 @@ function RequestStore(touched) {
     fs.writeFileSync(path.join(PDF_DIR, name), Buffer.from(String(base64), 'base64'));
     return '/files/' + encodeURIComponent(name);
   };
+  /** อีเมลอัตโนมัติ — ส่งผ่านสะพาน Apps Script (MailApp ของบัญชี Google ที่ Deploy) */
+  this.sendMail = function (to, cc, subject, html, attachment) {
+    if (!config.bridgeUrl || !config.bridgeKey) throw new Error('ส่งอีเมลไม่ได้ — ต้องเชื่อมต่อ Google Sheets ก่อน (ตั้งค่า PDF / AI → เซิร์ฟเวอร์ในโรงงาน)');
+    const r = syncHttp({ url: config.bridgeUrl, method: 'POST', body: { key: config.bridgeKey, action: 'mail', to, cc, subject, html, attachment } });
+    let j; try { j = JSON.parse(r.text); } catch (e) { throw new Error('สะพาน Google Sheets ตอบกลับไม่ถูกต้อง (' + r.status + ')'); }
+    if (!j.ok) throw new Error(j.error || 'ส่งอีเมลไม่ได้');
+  };
   /** อ่านชีตแผนผลิตจาก Google Sheets ผ่านสะพาน Apps Script (ต้องตั้งค่าเชื่อมต่อก่อน) */
   this.readExternal = function (id, tab, cols) {
     if (!config.bridgeUrl || !config.bridgeKey) throw new Error('ยังไม่ได้เชื่อมต่อ Google Sheets — ตั้งค่าที่เมนู ตั้งค่า PDF / AI → เซิร์ฟเวอร์ในโรงงาน');
@@ -186,8 +193,8 @@ function syncHttp(req) {
 }
 
 /** เรียก API ของระบบ 1 ครั้ง (ทำในธุรกรรมเดียว ถ้าผิดพลาดจะยกเลิกทั้งหมด) */
-function runApi(method, args) {
-  if (typeof method !== 'string' || method.charAt(0) === '_') throw new Error('Unknown method');
+function runApi(method, args, internal) {
+  if (typeof method !== 'string' || (method.charAt(0) === '_' && !internal)) throw new Error('Unknown method');
   const touched = new Set();
   const core = ctx.createCore(new RequestStore(touched));
   if (typeof core[method] !== 'function') throw new Error('Unknown method: ' + method);
@@ -259,7 +266,14 @@ async function importFromSheets() {
 }
 // ตรวจทุก 10 นาที: ถึงเวลาสำรองของวันนี้แล้วแต่ยังไม่ได้สำรอง -> สำรอง
 let backupRunning = false;
+let mailBusy = false;
 async function backupTick() {
+  // อีเมลอัตโนมัติ: Core ตัดสินเองว่าถึงเวลาส่งหรือยัง (วันละครั้ง)
+  if (!mailBusy && config.bridgeUrl && config.bridgeKey) {
+    mailBusy = true;
+    try { const r = runApi('_mailTick', [], true); if (r && r.length) log('อีเมลอัตโนมัติ: ' + r.join(' · ')); } catch (e) { log('อีเมลอัตโนมัติผิดพลาด: ' + e.message); }
+    mailBusy = false;
+  }
   if (backupRunning) return;
   // ส่งขึ้น Google Sheets ระหว่างวัน: ทุก N นาที เมื่อมีการบันทึกใหม่หลังส่งครั้งล่าสุด
   const every = Number(config.sheetsEveryMin) || 0;

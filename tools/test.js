@@ -806,4 +806,153 @@ t('นำเข้างาน + ขั้นตอนจากชีตแผ�
   assert.strictEqual(S('P-1').find(s => s.dept === 'GRA').stage, 'in_progress');
   assert.strictEqual(J('P-3').status, 'completed');
 });
+
+t('ฟีเจอร์ระบบแผนเดิม: วันหยุด · หยุดซ่อม · จัดคิวอัตโนมัติ · จำลองงาน · คืนแผนเดิม', () => {
+  const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
+  const st = new ctx.LocalStore('sched_');
+  const core = ctx.createCore(st);
+  core._setup();
+  const tk = core.login('admin', 'admin1234').token;
+  const dn = s => { const p = s.split('-'); return Math.round(Date.UTC(+p[0], p[1] - 1, +p[2]) / 864e5); };
+  const iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+  const wd = n => ((n + 4) % 7 + 7) % 7;
+  const t0 = new Date(), today = dn(t0.getFullYear() + '-' + ('0' + (t0.getMonth() + 1)).slice(-2) + '-' + ('0' + t0.getDate()).slice(-2));
+  let hol = {};
+  const work = n => wd(n) !== 0 && !hol[iso(n)];
+  const next = n => { while (!work(n)) n++; return n; };
+  // วันหยุด: วันทำงานที่ 2 นับจากวันนี้
+  const w1 = next(today), w2 = next(w1 + 1), w3 = next(w2 + 1);
+  same(core.saveHolidays(tk, [{ date: iso(w2), name: 'หยุดทดสอบ' }, { date: 'xx' }, { date: iso(w2), name: 'ซ้ำ' }]), [{ date: iso(w2), name: 'หยุดทดสอบ' }]);
+  hol[iso(w2)] = 1;
+  assert.strictEqual(core.planCheck(tk, '').hol[iso(w2)], 'หยุดทดสอบ');
+  assert.strictEqual(core.bootstrap(tk).holidays[iso(w2)], 'หยุดทดสอบ');
+  // งาน: พิมพ์ CD 360,000 แผ่น = 45 ชม. + ตั้งเครื่อง 0.5 (22.5 ชม./วัน) → 3 วันทำงาน · พับ 1.5 ชม. หลังพิมพ์ + รอแห้ง 1 วัน
+  const j = core.saveJob(tk, { jobNo: 'SC-1', jobName: 'จัดคิว', dueDate: iso(today + 3), qty: 1000 }, [
+    { seq: 1, dept: 'PRN', subtype: 'พิมพ์ CD', targetQty: 360000 }, { seq: 2, dept: 'FLD', subtype: 'เครื่องพับ 1', targetQty: 12000 }]);
+  let r = core.autoPlan(tk, { mode: 'empty' });
+  let jr = r.jobs.find(x => x.jobId === j.jobId), prn = jr.steps.find(x => x.dept === 'PRN'), fld = jr.steps.find(x => x.dept === 'FLD'), dlv = jr.steps.find(x => x.dept === 'DLV');
+  same([prn.ps, prn.pe, prn.h], [iso(w1), iso(next(w3 + 1)), 45.5]); // ข้ามวันหยุด w2 → w1, w3, w4
+  const w4 = next(w3 + 1), dryEnd = next(w4 + 1);
+  same([fld.ps, fld.pe, fld.h], [iso(next(dryEnd + 1)), iso(next(dryEnd + 1)), 1.5]);
+  same(dlv.ps, iso(next(dn(fld.pe) + 1)));
+  assert.ok(jr.late && jr.finish === dlv.pe);
+  assert.ok(!core.getJob(tk, j.jobId).steps[0].planStart, 'preview ไม่บันทึก');
+  // หยุดซ่อมเครื่องทั้งวันแรก → พิมพ์เริ่มวันถัดไป
+  const u = core.login('admin', 'admin1234').token;
+  assert.throws(() => core.dtSave(tk, { dept: 'PRN', machine: 'พิมพ์ CD', date: iso(w1) }), /ชั่วโมง/);
+  const dt = core.dtSave(tk, { dept: 'PRN', machine: 'พิมพ์ CD', date: iso(w1), start: '08:00', end: '06:30', cause: 'ซ่อมลูกยาง' });
+  same([dt.hrs, dt.date], [22.5, iso(w1)]);
+  assert.strictEqual(core.planCheck(tk, '').dt['พิมพ์ CD'][iso(w1)], 22.5);
+  r = core.autoPlan(tk, { mode: 'empty' });
+  prn = r.jobs.find(x => x.jobId === j.jobId).steps.find(x => x.dept === 'PRN');
+  assert.strictEqual(prn.ps, iso(w3));
+  core.dtDelete(tk, dt.dtId);
+  // บันทึกแผน → วันลงขั้นตอน + ตรวจแผนเห็นวัน · คืนแผนเดิมได้
+  r = core.autoPlan(tk, { mode: 'empty', apply: true });
+  assert.ok(r.applied >= 3);
+  let s = core.getJob(tk, j.jobId).steps;
+  same([s[0].planStart, s[0].planEnd, s[0].planHrs, s[0].planAuto], [iso(w1), iso(w4), 45.5, '1']);
+  assert.ok(core.planCheck(tk, 'PRN').rows.some(x => x.j === 'SC-1' && x.si === iso(w1) && x.ei === iso(w4)));
+  // รอบถัดไป (empty) ไม่แตะขั้นที่มีวันแล้ว · โหมด auto จัดใหม่ได้
+  assert.strictEqual(core.autoPlan(tk, { mode: 'empty' }).jobs.find(x => x.jobId === j.jobId).steps.filter(x => x.plan).length, 0);
+  assert.strictEqual(core.autoPlan(tk, { mode: 'auto' }).jobs.find(x => x.jobId === j.jobId).steps.filter(x => x.plan).length, 3);
+  // จำลองงาน: งานใหม่ต่อคิวหลังงานเดิมที่จองเครื่องไว้
+  const sim = core.simulateJob(tk, { jobName: 'ลองรับงาน', dueDate: iso(today + 30) }, [{ dept: 'PRN', subtype: 'พิมพ์ CD', targetQty: 80000 }]);
+  same([sim.sim.steps[0].ps, sim.sim.steps[0].h, sim.sim.late], [iso(w1), 10.5, false]); // แผนเดิมกระจาย 45.5/3 ≈ 15.2 ชม./วัน → w1 ยังว่าง ~7.3 ชม.
+  assert.strictEqual(core.getJob(tk, j.jobId).steps.length, 3, 'จำลองไม่บันทึก');
+  const und = core.autoPlanUndo(tk);
+  assert.ok(und.restored >= 3);
+  assert.strictEqual(core.getJob(tk, j.jobId).steps[0].planStart, '');
+  assert.throws(() => core.autoPlanUndo(tk), /ไม่มีแผนเดิม/);
+  // ตั้งค่า: อีเมลกรองรูปแบบ · ชั่วโมงอยู่ใน 0–23
+  const op = core.saveOptions(tk, { mailPpcTo: 'ppc@example.com, bad, x@y', mailPpcHour: 30, schedDryDays: -2, hack: 1 });
+  same([op.mailPpcTo, op.mailPpcHour, op.schedDryDays, op.hack], ['ppc@example.com', '23', '0', null]);
+});
+t('ฟีเจอร์ระบบแผนเดิม: QC · งานซ่อม · แผนส่ง/งานฝาก · จัดรถ · งานวันนี้ · ขยับขั้น · นัดดูสี · นัดส่งไฟล์ · KPI · คลังงาน · อีเมล', () => {
+  const same = (a, b) => assert.deepStrictEqual(JSON.parse(JSON.stringify(a)), b);
+  const st = new ctx.LocalStore('glph_');
+  const core = ctx.createCore(st);
+  core._setup();
+  const tk = core.login('admin', 'admin1234').token;
+  const mk = (u, d) => { core.register({ username: u, password: 'pass1', displayName: u, dept: d }); core.updateUser(tk, u, { status: 'approved' }); return core.login(u, 'pass1').token; };
+  const qc = mk('qc1', 'QC'), cut = mk('cut1', 'CUT'), dlvU = mk('dlv1', 'DLV'), prnU = mk('prn1', 'PRN');
+  const j = core.saveJob(tk, { jobNo: 'G-1', jobName: 'หนังสือ', customer: 'ลูกค้า ก', qty: 1000, unit: 'เล่ม', dueDate: '2026-12-20' }, [
+    { seq: 1, dept: 'PRN', targetQty: 2000, colorAppt: '2026-12-10 14:30', colorNote: 'ลูกค้าดูสีปก', items: [{ name: 'ยก 1', target: 1000, part: 'ปก' }, { name: 'ยก 2', target: 1000, part: 'เนื้อใน' }] },
+    { seq: 2, dept: 'CUT' }, { seq: 3, dept: 'QC' }]);
+  const sid = d => core.getJob(tk, j.jobId).steps.find(s => s.dept === d).stepId;
+  // นัดดูสี
+  same([core.getJob(tk, j.jobId).steps[0].colorAppt, core.getJob(tk, j.jobId).steps[0].colorNote], ['2026-12-10T14:30', 'ลูกค้าดูสีปก']);
+  assert.strictEqual(core.listJobs(tk, { status: 'all' }).find(x => x.jobNo === 'G-1').steps[0].colorAppt, '2026-12-10T14:30');
+  // QC: รอบต่อชิ้นส่วนนับเอง · แผนกอื่นใช้ไม่ได้
+  assert.throws(() => core.qcSave(cut, { jobId: j.jobId }), /QC/);
+  same(core.pickJobs(qc).find(x => x.jobId === j.jobId).parts, ['ปก', 'เนื้อใน']);
+  const q1 = core.qcSave(qc, { jobId: j.jobId, part: 'ปก', planDate: '2026-12-08' }), q2 = core.qcSave(qc, { jobId: j.jobId, part: 'ปก' }), q3 = core.qcSave(qc, { jobId: j.jobId, part: 'เนื้อใน' });
+  same([q1.round, q2.round, q3.round], [1, 2, 1]);
+  same(core.qcResult(qc, q1.qcId, { result: 'fail', defect: 30, note: 'สีเพี้ยน' }).result, 'fail');
+  assert.throws(() => core.qcResult(qc, q2.qcId, { result: 'maybe' }), /ไม่ถูกต้อง/);
+  same(core.qcList(qc, { open: 1 }).map(r => r.qcId).sort(), [q2.qcId, q3.qcId].sort());
+  // งานซ่อม: เลขเอกสาร RW-yymm-001 · ขึ้นตรวจแผนของแผนกเป็นงานด่วน · แผนกติ๊กเสร็จเอง
+  const rw = core.rwSave(qc, { jobId: j.jobId, part: 'ปก', shortQty: 30, unit: 'เล่ม', cause: 'QC ไม่ผ่าน', qcId: q1.qcId,
+    lines: [{ dept: 'CUT', qty: 30, todo: 'ตัดใหม่', planDate: '2026-12-09', hrs: 1 }, { dept: 'PRN', qty: 30, todo: 'พิมพ์ซ่อม', hrs: 2 }] });
+  assert.ok(/^RW-\d{4}-001$/.test(rw[0].docNo) && rw.length === 2);
+  const pcr = core.planCheck(cut, '').rows.find(x => x.rw);
+  same([pcr.d, pcr.urg, pcr.si, pcr.h, pcr.j], ['CUT', 1, '2026-12-09', 1, 'G-1']);
+  same(core.rwList(cut).map(r => r.dept), ['CUT']);
+  assert.throws(() => core.rwDone(cut, rw.find(r => r.dept === 'PRN').rwId, true), /ไม่ใช่ของแผนก/);
+  // งานวันนี้: ติ๊กหลายรายการ (ขั้นตอน + งานซ่อม) ในครั้งเดียว
+  core.completeStep(tk, sid('PRN'));
+  const bk = core.bulkComplete(cut, [sid('CUT'), 'rw:' + rw.find(r => r.dept === 'CUT').rwId, sid('QC')]);
+  same([bk.ok, bk.errors.length], [2, 1]);
+  assert.strictEqual(core.rwList(qc, { open: 1 }).length, 1);
+  // ขยับขั้นงานผลิต: กลับไปอยู่ขั้นตัด แล้วจบทั้งงาน (ยกเว้นจัดส่ง)
+  core.setJobProgress(tk, [{ jobId: j.jobId, stepId: sid('CUT') }]);
+  same(core.getJob(tk, j.jobId).steps.map(s => s.dept + ':' + s.stage), ['PRN:done', 'CUT:in_progress', 'QC:upcoming', 'DLV:upcoming']);
+  core.setJobProgress(tk, [{ jobId: j.jobId, stepId: sid('DLV') }]);
+  same(core.getJob(tk, j.jobId).steps.map(s => s.stage), ['done', 'done', 'done', 'ready']);
+  // แผนส่ง: แบ่งส่ง 2 รอบ → งานฝาก → ส่งครบ = ปิดขั้นจัดส่ง + งานเสร็จ
+  assert.throws(() => core.dlSave(cut, { jobId: j.jobId }), /จัดส่ง/);
+  let L = core.dlList(dlvU, {});
+  assert.ok(L.consign.some(x => x.jobId === j.jobId && x.sum.left === 1000));
+  const d1 = core.dlSave(dlvU, { jobId: j.jobId, planDate: '2026-12-15', planTime: '09:00', qty: 600, place: 'คลังลูกค้า', zone: 'บางนา', pallets: 8, kg: 3000, storeLoc: 'คลัง A' });
+  const d2 = core.dlSave(dlvU, { jobId: j.jobId, planDate: '2026-12-15', planTime: '13:00', qty: 400, zone: 'บางนา', pallets: 6, kg: 1000 });
+  const d3j = core.saveJob(tk, { jobNo: 'G-2', jobName: 'ใบปลิว', qty: 50 }, [{ seq: 1, dept: 'PCK' }]);
+  core.dlSave(dlvU, { jobId: d3j.jobId, planDate: '2026-12-15', planTime: '10:00', qty: 50, zone: 'รังสิต', pallets: 1 });
+  same([d1.round, d2.round, d1.unit], [1, 2, 'เล่ม']);
+  same(core.dlAutoTruck(dlvU, '2026-12-15').map(t => [t.truck, t.zone, t.pallets, t.n]), [['คัน 1', 'บางนา', 8, 1], ['คัน 2', 'บางนา', 6, 1], ['คัน 3', 'รังสิต', 1, 1]]);
+  same(core.dlSent(dlvU, d1.dlId, 600), { sent: 600, qty: 1000, closed: false });
+  L = core.dlList(dlvU, { jobId: j.jobId });
+  same([L.sum.sent, L.sum.left, L.rows[0].job.storeLoc], [600, 400, 'คลัง A']);
+  assert.strictEqual(core.getJob(tk, j.jobId).steps.find(s => s.dept === 'DLV').stage, 'in_progress');
+  same(core.dlSent(dlvU, d2.dlId).closed, true);
+  same([core.getJob(tk, j.jobId).status, core.dlList(dlvU, {}).consign.some(x => x.jobId === j.jobId)], ['completed', false]);
+  // นัดส่งไฟล์งาน
+  assert.throws(() => core.fdSave(cut, { date: '2026-12-09', customer: 'ก' }), /กราฟฟิก/);
+  assert.throws(() => core.fdSave(tk, { date: '2026-12-09' }), /ลูกค้า/);
+  const fd = core.fdSave(tk, { date: '2026-12-09', customer: 'ลูกค้า ก', sales: 'เซลล์ ข', item: 'ไฟล์ปก', type: 'ไฟล์งาน' });
+  same([fd.status, fd.type], ['รอเข้า', 'ไฟล์งาน']);
+  core.fdStatus(tk, fd.fdId, 'เข้าแล้ว');
+  same(core.fdList(tk, { open: 1 }).length, 0);
+  // KPI รายเดือน
+  const k = core.kpi(tk, new Date().toISOString().slice(0, 7));
+  assert.ok(k.jobs.done >= 1 && k.qc.fail === 1 && k.depts.some(d => d.code === 'CUT' && d.rework === 1));
+  // คลังงานเก่า: ย้ายงานเสร็จออกจากรายการปกติ → ค้นได้ในคลัง → ดึงกลับได้
+  assert.strictEqual(core.archiveJobs(tk, 0), 1);
+  assert.ok(!core.listJobs(tk, { status: 'all' }).some(x => x.jobNo === 'G-1'));
+  assert.ok(core.listJobs(tk, { status: 'archived' }).some(x => x.jobNo === 'G-1'));
+  core.unarchiveJob(tk, j.jobId);
+  assert.ok(core.listJobs(tk, { status: 'all' }).some(x => x.jobNo === 'G-1'));
+  // อีเมล: ร่างได้ · โหมดทดลองส่งไม่ได้ · ส่งผ่าน store.sendMail วันละครั้งเมื่อเปิดใช้
+  const mp = core.mailPreview(tk, 'acc');
+  assert.ok(/ติดตามงาน/.test(mp.subject) && mp.csv.indexOf('G-2') > 0);
+  assert.ok(core.mailPreview(tk, 'ppc').html.indexOf('ไม่มีรายการ') > 0 || core.mailPreview(tk, 'ppc').any);
+  core.saveOptions(tk, { mailPpcTo: 'ppc@example.com', mailAccTo: 'acc@example.com', mailPpcHour: 0, mailAccHour: 0 });
+  assert.throws(() => core.mailSendNow(tk, 'ppc'), /ส่งอีเมลไม่ได้/);
+  const sent = []; st.sendMail = (to, cc, subj, html, att) => sent.push([to, subj, !!att]);
+  same(core._mailTick(), []); // ยังไม่เปิดใช้
+  core.saveOptions(tk, { mailOn: '1' });
+  const tick = core._mailTick(), d = new Date().getDay();
+  if (d !== 0) { same(tick, ['ppc: ok', 'acc: ok']); same(core._mailTick(), []); same(sent.map(x => [x[0], x[2]]), [['ppc@example.com', false], ['acc@example.com', true]]); }
+  // พนักงานแผนกไม่เห็นอีเมล/ชีตในค่าตั้ง
+  assert.ok(!('mailPpcTo' in core.bootstrap(cut).settings) && core.bootstrap(tk).settings.mailPpcTo === 'ppc@example.com');
+});
 console.log(`\nผ่านทั้งหมด ${n} ชุดทดสอบ`);

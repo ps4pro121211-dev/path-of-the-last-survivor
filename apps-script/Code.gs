@@ -13,6 +13,9 @@ var WRITE_METHODS = {
   register: 1, login: 1, logout: 1, changePassword: 1, updateUser: 1, deleteUser: 1, saveDepartments: 1, applyFactoryDefaults: 1, importFactory: 1, saveStaff: 1, deleteStaff: 1, saveDepartment: 1,
   saveSettings: 1, saveJob: 1, setJobStatus: 1, deleteJob: 1, startStep: 1, logProduction: 1,
   completeStep: 1, reopenStep: 1, skipStep: 1, seedDemo: 1, registerInfo: 1, saveAiConfig: 1, releaseJobs: 1, importPlanJobs: 1, addDeliverySteps: 1, setDeptLangs: 1, setPlateUrl: 1,
+  saveOptions: 1, saveHolidays: 1, dtSave: 1, dtDelete: 1, qcSave: 1, qcResult: 1, qcDelete: 1, rwSave: 1, rwDone: 1, rwDelete: 1,
+  dlSave: 1, dlSent: 1, dlDelete: 1, setStoreLoc: 1, dlAutoTruck: 1, bulkComplete: 1, setJobProgress: 1, autoPlan: 1, autoPlanUndo: 1,
+  archiveJobs: 1, unarchiveJob: 1, fdSave: 1, fdStatus: 1, fdDelete: 1, mailSendNow: 1,
   bootstrap: 1 // ครั้งแรกหลังอัปเดตโค้ด จะอัปเกรดแผนก/เครื่องจักรตามโรงงานให้อัตโนมัติ
 };
 
@@ -52,12 +55,36 @@ function setup() {
   Logger.log('ตั้งค่าเรียบร้อย — ผู้ดูแลเริ่มต้น: admin / admin1234 (กรุณาเปลี่ยนรหัสผ่าน)');
 }
 
+/* ===================== อีเมลอัตโนมัติ (PPC รายวัน / สรุปบัญชี + CSV) =====================
+ * ตั้งผู้รับ/เวลาที่หน้า "ตั้งค่า > อีเมลอัตโนมัติ" แล้วรัน setupMailTrigger ครั้งเดียว (อนุญาตสิทธิ์ส่งอีเมล)
+ * ระบบจะเช็คทุกชั่วโมง และส่งวันละครั้งเมื่อถึงเวลาที่ตั้ง (ไม่ส่งวันอาทิตย์/วันหยุดบริษัท)
+ */
+function setupMailTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'mailTick') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('mailTick').timeBased().everyHours(1).create();
+  Logger.log('ตั้งเวลาส่งอีเมลอัตโนมัติแล้ว (เช็คทุกชั่วโมง)');
+}
+function mailTick() {
+  if (PropertiesService.getScriptProperties().getProperty('MOVED_TO')) return; // ย้ายไปเซิร์ฟเวอร์แล้ว เซิร์ฟเวอร์เป็นผู้ส่ง
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try { Logger.log(createCore(new SheetStore(getSpreadsheet_()))._mailTick().join(' · ') || 'ยังไม่ถึงเวลา / ส่งแล้ววันนี้'); SpreadsheetApp.flush(); }
+  finally { lock.releaseLock(); }
+}
+function sendMail_(to, cc, subject, html, att) {
+  var o = { to: String(to), subject: String(subject), htmlBody: String(html), name: 'ระบบติดตามงานพิมพ์' };
+  if (cc) o.cc = String(cc);
+  if (att && att.text) o.attachments = [Utilities.newBlob(String(att.text), 'text/csv', String(att.name || 'report.csv'))];
+  MailApp.sendEmail(o);
+}
+
 /* ===================== สะพานสำหรับเซิร์ฟเวอร์ในโรงงาน (server/server.js) =====================
  * เซิร์ฟเวอร์ส่งคำขอ POST มาที่ URL เว็บแอปนี้ พร้อม key ที่ได้จาก setupServerBridge
  *  - ping: ทดสอบการเชื่อมต่อ
  *  - export: ส่งข้อมูลทุกตารางในชีตให้เซิร์ฟเวอร์ (ย้ายข้อมูลจากระบบบน Google ไปเซิร์ฟเวอร์)
  *  - backup: เซิร์ฟเวอร์ส่งข้อมูลทั้งหมดมาเขียนทับในชีต (สำรองข้อมูลรายวัน) — หลังจากนี้ลิงก์เว็บแอปเดิมจะแจ้งให้ไปใช้ลิงก์ใหม่
  *  - readExternal: อ่านชีตแผนผลิต (นำเข้าเครื่องจักร/พนักงาน)
+ *  - mail: ส่งอีเมลอัตโนมัติแทนเซิร์ฟเวอร์ (ผ่านบัญชี Google ที่ Deploy)
  */
 function setupServerBridge() {
   var key = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
@@ -100,6 +127,7 @@ function doPost(e) {
         out = { ok: true, rows: rows, at: new Date().toISOString() };
       } finally { lock.releaseLock(); }
     } else if (req.action === 'readExternal') out = { ok: true, values: store.readExternal(String(req.id), String(req.tab), Number(req.cols) || 30) };
+    else if (req.action === 'mail') { sendMail_(req.to, req.cc, req.subject, req.html, req.attachment); out = { ok: true }; }
     else throw new Error('Unknown action');
   } catch (err) {
     out = { ok: false, error: String(err && err.message || err) };
@@ -254,6 +282,9 @@ function SheetStore(ss) {
     var props = PropertiesService.getScriptProperties();
     if (value) props.setProperty(name, value); else props.deleteProperty(name);
   };
+
+  /** อีเมลอัตโนมัติ (MailApp) — แนบ CSV ได้ */
+  this.sendMail = function (to, cc, subject, html, att) { sendMail_(to, cc, subject, html, att); };
 
   this.httpPost = function (url, headers, body) {
     var res = UrlFetchApp.fetch(url, {

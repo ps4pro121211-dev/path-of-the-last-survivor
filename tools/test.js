@@ -680,7 +680,12 @@ t('นำเข้างาน + ขั้นตอนจากชีตแผ�
     (base('P-3', 'ชิ้นงาน', { 'พิมพ์ SM|ยอดเป้าหมาย': '50' }))
   ];
   st.insert('Jobs', { jobId: 'pdf1', jobNo: 'PDF-1', jobName: 'จากใบสั่ง PDF', status: 'active', createdBy: 'admin' });
-  st.readExternal = (id, tab) => tab === 'งานผลิต' ? jobsTab : tab === 'วางขั้นตอนผลิต' ? planTab : null;
+  // แท็บ ตารางเวลา: แถว 1 = วันเริ่ม/วันเสร็จ, แถว 2 = ชื่อขั้นตอน, แถวตรงกับ วางขั้นตอนผลิต
+  const ttSteps = ['ตรวจเพลท', 'พิมพ์ SM', 'เครื่องพับ 1'];
+  const ttTab = [['', 'วันเริ่ม', '', '', 'วันเสร็จ', '', ''], ['เลขที่งาน', ...ttSteps, ...ttSteps],
+    ['P-1 (1)', '', '05/12/2026', '', '', '06/12/2026', ''], ['P-1 (2)', '', '', '', '', '', ''], ['P-2 (1)', '', '', '', '', '', '']];
+  planTab[2][h2.indexOf('ชม.', h2.indexOf('ยอดเป้าหมาย', h2.indexOf('ชิ้นเพลท')))] = '3:30';
+  st.readExternal = (id, tab) => tab === 'งานผลิต' ? jobsTab : tab === 'วางขั้นตอนผลิต' ? planTab : tab === 'ตารางเวลา' ? ttTab : null;
   const r = core.importPlanJobs(tk, 'https://docs.google.com/spreadsheets/d/1z-AbcdefghijklmnopqrstuvwxyzABCDEFGH/edit');
   same([r.stats.added, r.stats.skipped], [3, 1]); // P-4 ปิดแล้วไม่ดึง, PDF-1 ไม่แตะ
   const J = no => st.read('Jobs').find(j => j.jobNo === no), S = no => core.getJob(tk, J(no).jobId).steps;
@@ -691,6 +696,13 @@ t('นำเข้างาน + ขั้นตอนจากชีตแผ�
   same(s1.map(s => s.seq + s.dept), ['1GRA', '1PUR', '2PLT', '3CUT', '4PRN', '5FLD', '6BND', '7PCK', '8DLV']);
   const prn = s1.find(s => s.dept === 'PRN');
   same([prn.subtype, prn.targetQty, prn.targetSigs, prn.items.length, prn.items[0].name, prn.items[0].fb, prn.items[0].plates], ['พิมพ์ SM', 6600, 3, 2, 'ยก 1-2 · เนื้อใน', '1/1', 4]);
+  same([prn.items[0].ps, prn.items[0].pe, prn.items[0].hrs, prn.items[0].plan, prn.items[1].ps || ''], ['2026-12-05', '2026-12-06', 3.5, '2026-12-05', '']);
+  // ตรวจแผนรายแผนก: เฉพาะรายการที่มีวันในแผน + ตั้งภาษาแผนก
+  const pc = core.planCheck(tk, 'PRN');
+  same(pc.rows.map(r => [r.j, r.nm, r.si, r.ei, r.h]), [['P-1', 'ยก 1-2 · เนื้อใน', '2026-12-05', '2026-12-06', 3.5]]);
+  assert.ok(pc.depts.some(d => d.code === 'PRN' && d.langs === 'th'));
+  core.setDeptLangs(tk, 'PRN', 'my,th,xx');
+  same(core.planCheck(tk, 'PRN').depts.find(d => d.code === 'PRN').langs, 'th,my');
   const pur = s1.find(s => s.dept === 'PUR');
   same([pur.unit, pur.reams, pur.items[0].target], ['รีม', 12, 12]);
   same(s1.filter(s => s.stage === 'ready').map(s => s.dept), ['GRA', 'PUR']);

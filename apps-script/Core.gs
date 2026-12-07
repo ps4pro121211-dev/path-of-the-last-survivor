@@ -8,12 +8,12 @@
  */
 
 /** เวอร์ชันของระบบ — ต้องตรงกับ UI_VERSION ใน Index.html (ถ้าไม่ตรง แปลว่าอัปเดตไฟล์ไม่ครบ) */
-var APP_VERSION = '2026.12.07-a';
+var APP_VERSION = '2026.12.07-b';
 
 var SCHEMA = {
   Users: ['username', 'passHash', 'salt', 'displayName', 'dept', 'role', 'status', 'createdAt', 'approvedBy'],
   Sessions: ['token', 'username', 'expiresAt'],
-  Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount', 'phase'],
+  Departments: ['code', 'name', 'order', 'kind', 'subtypes', 'unit', 'sigLabel', 'keywords', 'color', 'active', 'division', 'headcount', 'phase', 'langs'],
   Jobs: ['jobId', 'jobNo', 'jobName', 'customer', 'openDate', 'dueDate', 'qty', 'unit', 'size', 'pages', 'paper',
     'colors', 'note', 'priority', 'status', 'pdfUrl', 'rawText', 'createdBy', 'createdAt', 'updatedAt', 'plannedBy', 'plannedAt'],
   Steps: ['stepId', 'jobId', 'seq', 'dept', 'subtype', 'detail', 'unit', 'targetQty', 'targetSigs', 'wasteAllow',
@@ -214,13 +214,19 @@ function createCore(store) {
   }
   function hashPw(pw, salt) { return store.hash(salt + '|' + pw); }
 
+  /** ภาษาในเอกสารพิมพ์ของแผนก: th / en / my (พม่า) — เรียงตามลำดับนี้ อย่างน้อย 1 ภาษา */
+  function normLangs(v) {
+    var a = (Array.isArray(v) ? v : str(v).split(/[,\s]+/)).map(function (x) { return str(x).toLowerCase(); });
+    var out = ['th', 'en', 'my'].filter(function (k) { return a.indexOf(k) >= 0; });
+    return (out.length ? out : ['th']).join(',');
+  }
   function departments() {
     var list = store.read('Departments').map(function (d) {
       return {
         code: str(d.code), name: str(d.name), order: num(d.order), kind: str(d.kind) || 'general',
         subtypes: str(d.subtypes), unit: str(d.unit), sigLabel: str(d.sigLabel), keywords: str(d.keywords),
         color: str(d.color) || '#64748b', active: str(d.active) !== 'FALSE' && d.active !== false,
-        division: str(d.division), headcount: num(d.headcount) || '', phase: deptPhaseKey(d)
+        division: str(d.division), headcount: num(d.headcount) || '', phase: deptPhaseKey(d), langs: normLangs(d.langs)
       };
     });
     list.sort(function (a, b) { return a.order - b.order; });
@@ -352,6 +358,7 @@ function createCore(store) {
    * รายการย่อยของขั้นตอน (เก็บเป็น JSON ในคอลัมน์ items) เช่น แผนกพิมพ์ = 1 รายการต่อ 1 ยก, เพลท = นับเป็นกรอบ
    * { name, target (ยอดดีที่ต้องได้), allow (เผื่อเสีย), sheets (แผ่นพิมพ์), after (เผื่อหลัง), unit, info, good, waste, done }
    */
+  var PLAN_ITEM_KEYS = ['plan', 'ps', 'pe', 'hrs', 'part', 'prev', 'prevEnd'];
   function normItems(v) {
     var list = v;
     if (typeof v === 'string') { try { list = v ? JSON.parse(v) : []; } catch (e) { list = []; } }
@@ -367,6 +374,13 @@ function createCore(store) {
       if (str(it.style)) o.style = str(it.style).slice(0, 80);
       if (num(it.plates)) o.plates = num(it.plates);
       if (str(it.colors)) o.colors = str(it.colors).slice(0, 80);
+      // แผนจากชีตแผนผลิต: วันที่ทำ (plan) · วันเริ่ม/วันเสร็จจากตารางเวลา (ps/pe) · ชม. · ชิ้นส่วน · ขั้นก่อนหน้า (+ วันเสร็จ ถ้ายังไม่เสร็จ)
+      PLAN_ITEM_KEYS.forEach(function (k) {
+        var v = it[k]; if (v === undefined || v === null || v === '') return;
+        if (k === 'hrs') { if (num(v)) o.hrs = Math.round(num(v) * 100) / 100; }
+        else if (/^(plan|ps|pe|prevEnd)$/.test(k)) { if (/^\d{4}-\d\d-\d\d$/.test(str(v))) o[k] = str(v); }
+        else o[k] = str(v).slice(0, 120);
+      });
       return o;
     });
   }
@@ -593,6 +607,7 @@ function createCore(store) {
         active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || '',
         phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
       };
+      if (d.langs !== undefined) row.langs = normLangs(d.langs);
       if (existing[d.code]) store.update('Departments', 'code', d.code, row); else store.insert('Departments', row);
     });
     // แผนกที่ถูกลบออกจากรายการ -> ปิดการใช้งาน (ไม่ลบเพื่อเก็บประวัติ)
@@ -807,7 +822,29 @@ function createCore(store) {
    * แปลงตารางจากชีตแผนผลิตเป็นงาน + ขั้นตอน (ไม่เขียนลงฐานข้อมูล)
    * jobsVals = แท็บ "งานผลิต", planVals = แท็บ "วางขั้นตอนผลิต" (ค่าตามที่แสดงในชีต แถว 1 = ชื่อขั้นตอน, แถว 2 = หัวคอลัมน์)
    */
-  function planToJobs(jobsVals, planVals) {
+  /** ชม. ในชีต: "1:30" หรือ 1.5 */
+  function hoursOf(v) { v = str(v); var m = v.match(/^(\d+):(\d\d)/); return m ? +m[1] + m[2] / 60 : num(v); }
+  /**
+   * แท็บ "ตารางเวลา" ของชีตแผนผลิต: แถวตรงกับ "วางขั้นตอนผลิต" · คอลัมน์ A = เลขที่งาน (ชิ้นส่วน)
+   * แถว 1 มีหัวกลุ่ม "วันเริ่ม" / "วันเสร็จ" · แถว 2 = ชื่อขั้นตอน → { rows[i]: { no, steps: { ขั้น: [เริ่ม, เสร็จ] } } }
+   * ขั้นที่ไม่มีวัน = ไม่ได้ใช้ หรือ ติ๊กเสร็จในชีตแล้ว
+   */
+  function planTimes(vals) {
+    var out = { rows: [] }; if (!vals || vals.length < 3) return out;
+    var h1 = vals[0].map(str), h2 = vals[1].map(str), s0 = h1.indexOf('วันเริ่ม'), e0 = h1.indexOf('วันเสร็จ');
+    if (s0 < 0 || e0 <= s0) return out;
+    for (var i = 2; i < vals.length; i++) {
+      var r = vals[i], no = str(r[0]); if (!no) continue;
+      var o = {}, any = false;
+      for (var c = s0; c < e0; c++) {
+        var a = dmyIso(r[c]), b = dmyIso(r[e0 + c - s0]);
+        if (h2[c] && (a || b)) { o[h2[c]] = [a || b, b || a]; any = true; }
+      }
+      out.rows[i] = { no: no, steps: any ? o : {} };
+    }
+    return out;
+  }
+  function planToJobs(jobsVals, planVals, ttVals) {
     var jt = sheetTable(jobsVals, ['ชื่องาน', 'ลูกค้า', 'กำหนดส่ง', 'สถานะ']);
     if (!jt) fail('ไม่พบแท็บ "งานผลิต" (ต้องมีคอลัมน์ ชื่องาน / ลูกค้า / กำหนดส่ง / สถานะ)');
     var depts = byKey(departments(), 'code'), mach = byKey(store.read('Machines'), 'machine'), res = deptResolver();
@@ -830,11 +867,13 @@ function createCore(store) {
     for (var c = Math.max(first + 1, 1); c < W; c++) if (h1[c] && planStage(h1[c]) && h1[c] !== 'กระดาษ') groups.push({ name: h1[c], start: c });
     groups.forEach(function (g, k) { g.end = k + 1 < groups.length ? groups[k + 1].start : W; });
     function col(name) { return h2.indexOf(name); }
+    var TT = planTimes(ttVals);
     var C = { no: col('เลขที่งาน'), part: col('ชิ้นส่วน'), paper: col('ชนิดกระดาษ'), gram: col('แกรม'), rel: col('ปล่อยเข้าแผน ✓'), cond: col('เงื่อนไข / ลำดับ / ดูสี') };
-    planVals.slice(hi + 1).forEach(function (r) {
+    planVals.slice(hi + 1).forEach(function (r, ri) {
       var no = str(r[C.no]); if (!no || !jobs[no]) return;
+      var tt = TT.rows[hi + 1 + ri]; if (tt && tt.no.indexOf(no) !== 0) tt = null;
       var g = function (c) { return c >= 0 ? str(r[c]) : ''; };
-      var part = { name: g(C.part) || 'ชิ้นงาน', paper: [g(C.paper), g(C.gram) ? g(C.gram) + ' แกรม' : ''].filter(Boolean).join(' · '), released: g(C.rel) === '✓', cond: g(C.cond), uses: [] };
+      var part = { tt: tt ? tt.steps : null, name: g(C.part) || 'ชิ้นงาน', paper: [g(C.paper), g(C.gram) ? g(C.gram) + ' แกรม' : ''].filter(Boolean).join(' · '), released: g(C.rel) === '✓', cond: g(C.cond), uses: [] };
       groups.forEach(function (gr) {
         var f = {};
         for (var c = gr.start; c < gr.end; c++) if (h2[c] && f[h2[c]] === undefined) f[h2[c]] = str(r[c]);
@@ -866,7 +905,10 @@ function createCore(store) {
         var items = list.map(function (x) {
           var f = x.use.f, sigs = Math.max(1, num(f['ยกรวม']) || num(f['จำนวนยก'])), info = [];
           var target = x.use.target || (dayType ? 1 : code === 'PCK' || code === 'QC' ? j.qty : 0);
-          var it = { name: x.part.label, target: target, unit: unit };
+          var it = { name: x.part.label, target: target, unit: unit, part: x.part.label, plan: dmyIso(f['วันที่ทำ']), hrs: hoursOf(f['ชม.']) };
+          var pi = x.part.uses.indexOf(x.use), pu = pi > 0 ? x.part.uses[pi - 1] : null, tp = x.part.tt;
+          if (tp && tp[gname]) { it.ps = tp[gname][0]; it.pe = tp[gname][1]; }
+          if (pu) { it.prev = pu.group; if (tp && tp[pu.group]) it.prevEnd = tp[pu.group][1]; }
           if (code === 'PCK' && f['หน่วย']) it.unit = f['หน่วย'];
           if (isPrint || kind === 'fold') {
             sigsTotal += sigs;
@@ -937,6 +979,7 @@ function createCore(store) {
         Object.assign(cur, row); st[status === 'completed' || status === 'cancelled' ? 'closed' : 'updated']++;
         var old = stepsOf[cur.jobId] || [];
         var started = old.some(function (s) { return s.status !== 'pending' && s.status !== 'done' || num(s.goodQty) || num(s.wasteQty); });
+        if (started && x.steps.length) refreshPlanDates(old, x.steps);
         if (started || status === 'completed' || status === 'cancelled' || !x.steps.length) return;
         old.forEach(function (s) { drop[s.stepId] = 1; });
         addSteps(cur.jobId, x);
@@ -948,6 +991,19 @@ function createCore(store) {
         addSteps(id, x);
       }
     });
+    /** งานที่เริ่มผลิตแล้ว (ไม่แทนขั้นตอน): อัปเดตเฉพาะวันที่/ชม.ตามแผนของรายการเดิม */
+    function refreshPlanDates(old, fresh) {
+      old.forEach(function (s) {
+        var nx = fresh.filter(function (f) { return f.dept === str(s.dept) && str(f.subtype) === str(s.subtype); })[0]; if (!nx) return;
+        var items = normItems(s.items), map = {}; (nx.items || []).forEach(function (it) { map[str(it.name)] = it; });
+        var changed = false;
+        items.forEach(function (it) {
+          var n = map[it.name]; if (!n) return;
+          PLAN_ITEM_KEYS.forEach(function (k) { var v = n[k] === undefined ? '' : n[k]; if ((it[k] === undefined ? '' : it[k]) !== v) { if (v === '') delete it[k]; else it[k] = v; changed = true; } });
+        });
+        if (changed) s.items = JSON.stringify(normItems(items));
+      });
+    }
     function addSteps(jobId, x) {
       x.steps.forEach(function (s) {
         var done = x.state === 'produced' && s.dept !== 'DLV';
@@ -973,7 +1029,8 @@ function createCore(store) {
     var jv = read('งานผลิต', 20), pv = read('วางขั้นตอนผลิต', 600);
     if (!jv) fail('ไม่พบแท็บ "งานผลิต" ในชีตนี้');
     if (!pv) fail('ไม่พบแท็บ "วางขั้นตอนผลิต" ในชีตนี้');
-    var st = applyPlanJobs(planToJobs(jv, pv));
+    var tv = null; try { tv = store.readExternal(id, 'ตารางเวลา', 400); } catch (e) { tv = null; }
+    var st = applyPlanJobs(planToJobs(jv, pv, tv));
     var note = 'งานใหม่ ' + st.added + ' งาน · อัปเดต ' + st.updated + ' · ปิดงาน ' + st.closed + ' · ขั้นตอน ' + st.steps + ' ขั้น' +
       (st.skipped ? ' · ข้าม ' + st.skipped + ' งาน (มีในระบบแล้วจากใบสั่ง PDF)' : '');
     setSetting('factorySheetId', id); setSetting('planImportedAt', nowIso()); setSetting('planImportNote', note);
@@ -1022,6 +1079,7 @@ function createCore(store) {
       active: d.active === false || d.active === 'FALSE' ? 'FALSE' : 'TRUE', division: str(d.division), headcount: num(d.headcount) || '',
         phase: PHASE_KEYS.indexOf(str(d.phase)) >= 0 ? str(d.phase) : ''
     };
+    if (d.langs !== undefined) row.langs = normLangs(d.langs);
     if (exists) store.update('Departments', 'code', code, row); else store.insert('Departments', row);
     return departments();
   };
@@ -1256,6 +1314,58 @@ function createCore(store) {
       return (a.job.dueDate || '9999').localeCompare(b.job.dueDate || '9999');
     });
     return out;
+  };
+
+  /**
+   * ตรวจแผนรายแผนก (ฟอร์มพิมพ์): 1 แถว = 1 ชิ้นส่วน ของขั้นตอนที่ยังไม่เสร็จ (งานที่ลงแผนแล้ว)
+   *  - วันเริ่ม/วันจบ จากตารางเวลาของชีตแผนผลิต (ps/pe) · งานที่สร้างในระบบเองยังไม่มีวัน → กลุ่ม "ยังไม่มีวันในแผน"
+   *  - ชิ้นส่วนที่นำเข้าจากแผนแต่ไม่มีวันในตารางเวลา = เสร็จ/ไม่ได้ใช้ในชีต → ไม่แสดง (เหมือนหน้าเดิมในชีต)
+   *  dept = '' (admin) → ทุกแผนก (พิมพ์ทุกแผนก)
+   */
+  api.planCheck = function (token, dept) {
+    var user = auth(token);
+    dept = user.role === 'admin' ? str(dept) : user.dept;
+    var jobs = byKey(store.read('Jobs').map(function (j) { return normJob(j); }), 'jobId'), steps = stepsByJob(), rows = [], dm = byKey(departments(), 'code');
+    var deptLabel = function (c) { return dm[c] ? dm[c].name : c; };
+    Object.keys(steps).forEach(function (jobId) {
+      var j = jobs[jobId]; if (!j || j.status !== 'active') return;
+      var all = steps[jobId].slice().sort(function (a, b) { return a.seq - b.seq; });
+      all.forEach(function (s) {
+        if ((dept && s.dept !== dept) || s.dept === 'DLV' || s.stage === 'done' || s.stage === 'skipped') return;
+        var items = s.items.length ? s.items : [{ name: s.subtype || deptLabel(s.dept), target: s.targetQty, unit: s.unit, good: s.goodQty }];
+        var before = all.filter(function (o) { return o.seq < s.seq; }), last = before.length ? before[before.length - 1] : null;
+        items.forEach(function (it) {
+          if (it.done) return;
+          var imported = it.part !== undefined || it.plan !== undefined || it.hrs !== undefined;
+          if (imported && !it.ps && !it.pe) return;
+          var pv = '', pe = '', pd = true;
+          if (it.prev) {
+            pv = it.prev;
+            var ps = all.filter(function (o) { return o.subtype === it.prev; })[0], pit = ps && ps.items.filter(function (x) { return x.part === it.part; })[0];
+            pd = ps ? ps.stage === 'done' || !!(pit && pit.done) : !it.prevEnd;
+            if (!pd) pe = it.prevEnd || '';
+          } else if (last) {
+            var lp = before.filter(function (o) { return o.seq === last.seq; });
+            pv = lp.map(function (o) { return o.subtype || deptLabel(o.dept); }).join(', ');
+            pd = lp.every(function (o) { return o.stage === 'done' || o.stage === 'skipped'; });
+          }
+          rows.push({ d: s.dept, m: s.subtype || '', j: j.jobNo || '-', n: j.jobName, nm: it.name, h: num(it.hrs), t: num(it.target), u: it.unit || s.unit,
+            g: num(it.good), q: j.qty, qu: j.unit, si: it.ps || it.pe || '', ei: it.pe || it.ps || '', due: j.dueDate, pv: pv, pd: pd ? 1 : 0, pe: pe,
+            urg: num(j.priority) > 0 ? 1 : 0, fb: it.fb || '', st: it.style || '', run: s.stage === 'in_progress' ? 1 : 0, sid: s.stepId });
+        });
+      });
+    });
+    var cap = {}; machines().forEach(function (m) { if (m.active !== false) cap[m.machine] = num(m.hrsPerDay); });
+    return { rows: rows, cap: cap, depts: departments().filter(function (d) { return d.active && d.code !== 'DLV'; })
+      .map(function (d) { return { code: d.code, name: d.name, color: d.color, langs: d.langs }; }) };
+  };
+  /** ภาษาของเอกสารพิมพ์ (ตรวจแผนรายแผนก) — admin ตั้งได้ทุกแผนก · พนักงานตั้งได้เฉพาะแผนกตัวเอง */
+  api.setDeptLangs = function (token, code, langs) {
+    var user = auth(token); code = str(code);
+    if (!canWorkDept(user, code)) fail('ตั้งค่าได้เฉพาะแผนกตัวเอง');
+    if (!byKey(departments(), 'code')[code]) fail('ไม่พบแผนก');
+    store.update('Departments', 'code', code, { langs: normLangs(langs) });
+    return departments();
   };
 
   /** opts: { assignee: 'ชื่อพนักงานที่ทำ (คั่นด้วย ,)', subtype: 'เครื่องที่ใช้' } */
@@ -1889,7 +1999,7 @@ function createCore(store) {
           { seq: 8, dept: 'QC', targetQty: 3000 },
           { seq: 9, dept: 'PCK', detail: 'แพ็คห่อละ 20 เล่ม', targetQty: 150 }
         ] },
-      { job: { jobNo: 'DEMO-6912-002', jobName: 'กล่องสบู่สมุนไพร', customer: 'บริษัท ตัวอย่าง จำกัด', openDate: d(-6), dueDate: d(2), qty: 10000, unit: 'ใบ', size: '8x5x3 ซม.', paper: 'กล่องแป้งหลังเทา 350 แกรม', colors: '4/0', priority: '2' },
+      { planShift: -1, job: { jobNo: 'DEMO-6912-002', jobName: 'กล่องสบู่สมุนไพร', customer: 'บริษัท ตัวอย่าง จำกัด', openDate: d(-6), dueDate: d(2), qty: 10000, unit: 'ใบ', size: '8x5x3 ซม.', paper: 'กล่องแป้งหลังเทา 350 แกรม', colors: '4/0', priority: '2' },
         steps: [
           { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'กล่องแป้ง 350g', paperType: 'กล่องแป้งหลังเทา 350g', paperBrand: 'SCG', paperSize: '25x36', reams: 12, unit: 'รีม', _status: 'done' },
           { seq: 2, dept: 'GRA', _status: 'done' },
@@ -1902,7 +2012,7 @@ function createCore(store) {
           { seq: 8, dept: 'QC', targetQty: 10000 },
           { seq: 9, dept: 'PCK', targetQty: 20 }
         ] },
-      { job: { jobNo: 'DEMO-6912-003', jobName: 'สมุดโน้ตปกแข็ง ห่วง', customer: 'ร้านเครื่องเขียนตัวอย่าง', openDate: d(-1), dueDate: d(14), qty: 500, unit: 'เล่ม', size: 'A5', pages: '100', paper: 'ถนอมสายตา 80 แกรม', colors: '1/1', priority: '' },
+      { planShift: 3, job: { jobNo: 'DEMO-6912-003', jobName: 'สมุดโน้ตปกแข็ง ห่วง', customer: 'ร้านเครื่องเขียนตัวอย่าง', openDate: d(-1), dueDate: d(14), qty: 500, unit: 'เล่ม', size: 'A5', pages: '100', paper: 'ถนอมสายตา 80 แกรม', colors: '1/1', priority: '' },
         steps: [
           { seq: 1, dept: 'PUR', subtype: 'สั่งกระดาษ', detail: 'ถนอมสายตา 80g', paperType: 'ถนอมสายตา 80 แกรม', paperBrand: 'Green Read', paperSize: '31x43', reams: 8, unit: 'รีม' },
           { seq: 2, dept: 'GRA' },
@@ -1930,6 +2040,13 @@ function createCore(store) {
       var saved = api.saveJob(token, smp.job, smp.steps, { draft: smp.draft });
       saved.steps.forEach(function (st, i) {
         var src = smp.steps.filter(function (x) { return x.seq === st.seq && x.dept === st.dept && (x.subtype || '') === st.subtype; })[0];
+        // วันเริ่ม–จบ/ชม. ตามแผน (ตัวอย่างสำหรับหน้า "ตรวจแผนรายแผนก")
+        if (!smp.draft && st.dept !== 'DLV' && (!src || src._status !== 'done')) {
+          var k0 = smp.planShift || 0, s0 = st.seq - 4 + k0, len = st.dept === 'PRN' || st.dept === 'BND' ? 1 : 0, its = st.items.length ? st.items : [{ name: st.subtype || st.dept, target: st.targetQty || st.reams || 1, unit: st.unit }];
+          its.forEach(function (it, n) { it.ps = d(s0 + (st.dept === 'PRN' ? n % 2 : 0)); it.pe = d(s0 + len + (st.dept === 'PRN' ? n % 2 : 0)); it.hrs = st.dept === 'PRN' ? 3.5 : st.dept === 'GRA' || st.dept === 'PUR' ? 0 : 2; });
+          st.items = normItems(its);
+          store.update('Steps', 'stepId', st.stepId, { items: JSON.stringify(st.items) });
+        }
         if (!src || !src._status || src._status === 'ready') return;
         var ago = function (min) { return new Date(Date.now() - min * 60000).toISOString(); };
         var p = { status: src._status, startedAt: ago(src._status === 'done' ? 300 : 95), assignee: st.dept.toLowerCase() };

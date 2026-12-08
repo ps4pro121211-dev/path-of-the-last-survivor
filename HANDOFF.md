@@ -1,6 +1,6 @@
 # HANDOFF — คู่มือส่งต่องานให้ผู้ช่วย (Claude) คนถัดไป
 
-> อ่านไฟล์นี้ก่อนเริ่มงานทุกครั้ง · เวอร์ชันปัจจุบัน **2026.12.07-k** (APP_VERSION ใน `apps-script/Core.gs` = UI_VERSION ใน `apps-script/Index.html`)
+> อ่านไฟล์นี้ก่อนเริ่มงานทุกครั้ง · เวอร์ชันปัจจุบัน **2026.12.07-l** (APP_VERSION ใน `apps-script/Core.gs` = UI_VERSION ใน `apps-script/Index.html`)
 > repo นี้เป็น **PUBLIC** — ข้อมูลลับ (ID ชีตจริง, ชื่อพนักงาน, ไฟล์ระบบเพลท) อยู่ในไฟล์ "บันทึกส่วนตัว" ที่ผู้ใช้ส่งให้แยก ห้าม commit
 
 ## 1. ระบบนี้คืออะไร
@@ -27,6 +27,7 @@
 Users, Sessions, Departments (+division, headcount, phase, langs, waitPaper), Jobs, Steps (+items JSON, planStart/planEnd/planHrs), Logs, Settings(key,value), Machines, Staff
 - `Steps.items` = รายการย่อย JSON (ยกพิมพ์/กรอบเพลท) มี ps/pe/hrs ที่นำเข้าจากชีตแผน (PLAN_ITEM_KEYS) — **มีลำดับความสำคัญเหนือ** planStart/planEnd/planHrs ของขั้นตอน
 - ตารางเพิ่ม (2026.12.07-k): Holidays, QcRounds, Rework (เลขเอกสาร RW-yymm-###), Deliveries, Downtime, FileDue, PlanHist (ประวัติก่อนจัดคิวอัตโนมัติ 5 รอบ) · Steps +planAuto/colorAppt/colorNote · Jobs +archived/storeLoc
+- เพิ่ม (2026.12.07-l): **SimSaved** (simId,name,data,info,by,at — ผลจำลองที่บันทึก เก็บล่าสุด 200) · **Deliveries** +slot/addr/hrs(ค่าเริ่ม 1)/fk/fkAt (fk = งานฝากรอเรียก) · OPTION_DEFAULTS +truckHrs/dlSlots/dlPlaces · ตัด `setJobProgress` และหน้า `#/progress` (ขยับขั้นงานผลิต) ออกแล้ว
 - ค่าตั้งใหม่อยู่ใน `OPTION_DEFAULTS` (จัดคิว/รถ/อีเมล/คลังงาน) บันทึกผ่าน `saveOptions` · ค่า `mail*` ซ่อนจากผู้ที่ไม่ใช่ admin
 - Settings ที่สำคัญ: `plateUrl`, `factorySheetId` (ซ่อนจากผู้ที่ไม่ใช่ admin), ค่าตั้ง AI
 
@@ -46,6 +47,8 @@ Users, Sessions, Departments (+division, headcount, phase, langs, waitPaper), Jo
 - **ชุดฟีเจอร์จากระบบแผนเดิม (17 ข้อ)**: วันหยุดบริษัท `#/holidays` · รอบ QC `#/qc` · เอกสารแก้ไขงาน `#/rework` (ขึ้นเป็นงานด่วนใน planCheck แถว `rw:1`, sid `rw:<id>`) · แผนส่ง-แบ่งส่ง-งานฝาก `#/delivery/{job|fark|done|car}[/jobId]` แบบหน้าต่างเดิม (`dlData`/`dlSaveBatch` · qty ว่าง = ที่เหลือ คิดใน `dlUse` · fk = งานฝากรอเรียก · ส่งครบยอด = ปิดขั้น DLV ผ่าน `dlSync`) + ใบจัดรถ/ใบปะหน้าห่อ/ใบกำกับพาเลท · จำลองงาน `#/sim` (`simulateJob(o)` ใช้ `schedule()` เดียวกับแผนจริง mode auto: งานจำลองต่อท้ายคิว / `rush` แทรกคิว + impact · ชิ้นส่วนขนานกัน · ex = เผื่อเวลา · `simSave/simList/simGet/simDelete` ตาราง SimSaved · `simCommit` สร้างงานรอลงแผน) · งานวันนี้ติ๊กหลายงาน `#/today` (`bulkComplete`) · Timeline `#/timeline` + การ์ดในหน้างาน · ปฏิทิน `#/calendar/week|machine|due` · คัดลอกขั้นตอนจากงานเก่า (ปรับยอดตามจำนวนสั่ง) · จัดคิวอัตโนมัติ + คืนแผน + จำลองงาน `#/autoplan` (`schedule()` ใน Core) · อีเมล PPC/บัญชี+CSV (`_mailTick`: Apps Script ใช้ trigger `setupMailTrigger`, Node เรียกใน backupTick แล้วส่งผ่านสะพาน action `mail`) · KPI `#/kpi` · หยุดซ่อมเครื่อง `#/downtime` (หักกำลังเครื่อง) · นัดส่งไฟล์ `#/filedue` · นัดดูสีในขั้นพิมพ์ · คลังงานเก่า `#/archive`
 - กำลังเครื่องฝั่งหน้าเว็บ: `pcWork(d)` (ไม่ใช่อาทิตย์/วันหยุด) และ `pcCapR(r,m,d)` (หักหยุดซ่อม) — ใช้ทั้งภาระงาน ตรวจแผน ใบงานรายวัน ปฏิทิน
 - สิทธิ์: QC = admin/แผนก QC · จัดส่ง = admin/DLV · นัดส่งไฟล์ = admin/GRA · หยุดซ่อม/งานซ่อม = แผนกตัวเอง
+- จำลองงาน `#/sim`: `simulateJob(token,o)` → `{start,finish,due,ok,late,parts,nEst,impact}` · `o.rush` = แทรกคิว (ดู `impact.jobs` งานจริงที่โดนเลื่อน) · `simCommit` สร้างงานรอลงแผน · `simSave/simList/simGet/simDelete` · หน้าเว็บจำค่าฟอร์มใน localStorage `pt_sim`
+- แผนส่ง `#/delivery/{job|fark|done|car}[/jobId]`: แก้หลายรอบแล้วกดบันทึกทีเดียว (`dlSaveBatch` ops `{t:'upd'|'add',...}`) · ที่เก็บงานฝาก `setStoreLoc` (เช่น "01/12/26 = 500") · จัดรถอัตโนมัติ `dlAutoTruck` (จำกัดน้ำหนัก/คิว/ชั่วโมงต่อคัน)
 - ไม่ได้ทำ: เวลาเดินทางจาก Google Maps (ต้องใช้ API key)
 
 ## 5. ข้อตกลงในการทำงาน (สำคัญ)
@@ -54,7 +57,7 @@ Users, Sessions, Departments (+division, headcount, phase, langs, waitPaper), Jo
 3. ไอคอน: ฟอนต์ PTLine (subset **76 glyph** เท่านั้น) ใช้ได้เฉพาะ codepoint ที่มีอยู่ เช่น `` (นาฬิกา ใช้แทนปฏิทิน — **ไม่มีไอคอนปฏิทิน**), ``, ``, ``, `` · ฟังก์ชัน `stripIco` ซ่อนไอคอนนำหน้าในเมนู/ปุ่ม/หัวข้อ ใช้คลาส `.keepIco` ถ้าต้องการให้แสดง · ไม่ใช้อีโมจิ
 4. ส่งค่าข้อความเข้า onclick ต้องใช้ `esc(JSON.stringify(v))` เสมอ (กัน XSS)
 5. แก้โค้ดแล้ว **เพิ่มเวอร์ชันทั้ง 2 ที่ให้ตรงกัน**: `APP_VERSION` (Core.gs) และ `UI_VERSION` (Index.html) รูปแบบ `YYYY.MM.DD-x`
-6. ลำดับก่อน commit: `node tools/test.js` (ต้องขึ้น "ผ่านทั้งหมด 32 ชุดทดสอบ") → `node tools/test-server.js` ("ผ่านทั้งหมด 11 ชุดทดสอบ (เซิร์ฟเวอร์)") → `node tools/build-demo.js` (สร้าง docs/index.html ใหม่) → commit
+6. ลำดับก่อน commit: `node tools/test.js` (ต้องขึ้น "ผ่านทั้งหมด 34 ชุดทดสอบ") → `node tools/test-server.js` ("ผ่านทั้งหมด 11 ชุดทดสอบ (เซิร์ฟเวอร์)") → `node tools/build-demo.js` (สร้าง docs/index.html ใหม่) → commit
 7. **ห้าม commit**: ชื่อพนักงานจริง, ID ชีตจริง, ข้อมูลแผน/ลูกค้า/PDF จริง, ไฟล์ระบบเพลท (`plate/` อยู่ใน .gitignore), ไฟล์ zip (`dist/` อยู่ใน .gitignore)
 8. ไม่เปิด PR เว้นแต่ผู้ใช้ขอ · ทำงานบน branch ที่ระบบกำหนดให้ (ประวัติเดิมอยู่ที่ `claude/print-job-tracking-system-m4bum7`)
 9. ทดสอบหน้าตาจริงด้วย Playwright ทั้งเดโมและเซิร์ฟเวอร์จริง แล้วส่งภาพให้ผู้ใช้ดูเมื่อเป็นงาน UI
@@ -89,5 +92,6 @@ zip ด้วย python `zipfile` (ชื่อไฟล์ภาษาไทย
 ## 10. วิธีเริ่มงานต่อ (สำหรับ Claude คนใหม่)
 1. อ่านไฟล์นี้ + `README.md` + `server/README-WINDOWS.md`
 2. อ่าน "บันทึกส่วนตัว" ที่ผู้ใช้แนบมา (ID ชีต, ไฟล์เพลท) — เก็บไว้ใช้ในเซสชันเท่านั้น
+   - โค้ดระบบแผนเดิมของโรงงาน (ใช้เป็นต้นแบบหน้าจอ/การคำนวณ เช่น จำลองงาน แผนส่ง) อยู่ในแพ็กส่วนตัวโฟลเดอร์ `โค้ดระบบแผนเดิม/` — อ่านอ้างอิงได้ แต่ **ห้าม commit / ห้ามคัดลอกอีเมลหรือ ID ในนั้น**
 3. `git log --oneline -20` ดูงานล่าสุด แล้วรันชุดทดสอบให้ผ่านก่อนแก้อะไร
 4. ถามผู้ใช้ว่าต่อจากเรื่องไหน
